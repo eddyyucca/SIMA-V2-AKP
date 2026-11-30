@@ -120,3 +120,11 @@ Jika B9/B10 gagal dan tidak teratasi dalam 30 menit: **rollback** (bagian D).
 Aturan impor yang bergantung data produksi ada di `config/sima_import.php`. Peta id lama→baru tersimpan di tabel `legacy_map` (jejak audit).
 
 Yang **tidak** dibawa dan alasannya: `action_logs` selain checkout/checkin (arsipkan dump SIMA), riwayat perintah agent selesai, `req_histories` (tiket lama tetap di arsip SIMA; ITERA mulai dari nol), kategori lisensi (tabel lisensi tidak memakai kategori), pengguna tanpa NIK yang tidak dirujuk data apa pun.
+
+## Log, metrik, dan anomali agent (v11)
+
+- Tabel baru: `asset_metric_logs` (titik per laporan, 14 hari), `asset_metric_hourly` (ringkasan per jam, 1 tahun), `asset_agent_events` (terpasang/diperbarui/di-uninstall/jeda), `asset_anomaly_logs` (anomali dengan mulai dan selesai). Migrasi hanya menambah tabel.
+- Terjadwal (butuh scheduler berjalan): `agent:detect-anomalies` tiap 5 menit, `agent:metrics-rollup` tiap jam (meringkas dan memangkas).
+- Pengaturan (`config/agent.php`, bisa lewat env): `AGENT_METRIC_RAW_DAYS` (14), `AGENT_METRIC_HOURLY_DAYS` (365), `AGENT_GAP_EVENT_HOURS` (6), `AGENT_STORE_TOP_PROCESSES` (true).
+- Notifikasi (in-app + Telegram bila dikonfigurasi) hanya untuk anomali `agent_uninstalled`.
+- Tampilan: tab **Log & Anomali** di detail perangkat dan menu **SIMA Agent > Log Anomali** (ekspor CSV).

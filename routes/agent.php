@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 // tidak ada data sensitif. Lihat docs/rencana-agent-monitoring-aset.md.
 Route::middleware(['throttle:agent-ip', AssetAgentToken::class, 'throttle:agent'])->prefix('api/agent/v1')->group(function () {
     Route::post('heartbeat', [AssetAgentController::class, 'heartbeat']);
+    Route::post('events', [AssetAgentController::class, 'event']);
 
     // Hasil perintah dari IT (daftar tetap, lihat App\Models\AssetAgentCommand).
     Route::post('commands/{id}/result', [AssetAgentController::class, 'commandResult'])->whereNumber('id');

@@ -10,7 +10,7 @@
         $status = $hb === null ? 'never_reported' : ($a->agent_status ?: 'never_reported');
         $statusLabel = ['online' => ['Online', 'ok'], 'offline' => ['Offline', ''], 'never_reported' => ['Belum pernah lapor', 'info']][$status] ?? [$status, ''];
         $ramUsed = ($hb && $hb->ram_total_bytes && $hb->ram_free_bytes !== null) ? (int) round(($hb->ram_total_bytes - $hb->ram_free_bytes) / $hb->ram_total_bytes * 100) : null;
-        $tabs = ['summary' => 'tab_summary', 'cpu' => 'tab_cpu_ram', 'storage' => 'tab_storage', 'network' => 'tab_network', 'security' => 'tab_security', 'software' => 'tab_software', 'actions' => 'tab_actions', 'changes' => 'tab_changes'];
+        $tabs = ['summary' => 'tab_summary', 'cpu' => 'tab_cpu_ram', 'storage' => 'tab_storage', 'network' => 'tab_network', 'security' => 'tab_security', 'software' => 'tab_software', 'actions' => 'tab_actions', 'changes' => 'tab_changes', 'log' => 'tab_log'];
         $cmdTone = ['pending' => 'warn', 'sent' => 'info', 'done' => 'ok', 'failed' => 'bad', 'expired' => '', 'cancelled' => ''];
         $catLabel = fn ($c) => trans('agent.cat_' . $c) !== 'agent.cat_' . $c ? trans('agent.cat_' . $c) : $c;
         $fieldLabel = fn ($f) => trans('agent.field_' . $f) !== 'agent.field_' . $f ? trans('agent.field_' . $f) : $f;
@@ -44,7 +44,8 @@
         @else
             <div class="am-tabs">
                 @foreach ($tabs as $key => $label)
-                    <button type="button" :class="{ on: tab === '{{ $key }}' }" x-on:click="tab = '{{ $key }}'; history.replaceState(null, '', '#{{ $key }}')">{{ trans('agent.'.$label) }}@if($key === 'software' && $hb->software_count) <span class="am-pill" style="margin-left:4px">{{ $hb->software_count }}</span>@endif</button>
+                    <button type="button" :class="{ on: tab === '{{ $key }}' }" x-on:click="tab = '{{ $key }}'; history.replaceState(null, '', '#{{ $key }}')">{{ trans('agent.'.$label) }}@if($key === 'log' && $anomaliesOpen) <span class="am-pill bad" style="margin-left:4px">{{ $anomaliesOpen }}</span> @endif
+                    @if($key === 'software' && $hb->software_count) <span class="am-pill" style="margin-left:4px">{{ $hb->software_count }}</span>@endif</button>
                 @endforeach
             </div>
 
@@ -223,6 +224,11 @@
                             <td style="word-break:break-word">{{ \Illuminate\Support\Str::limit((string) $c->old_value, 160) ?: $dash }}</td><td style="word-break:break-word">{{ \Illuminate\Support\Str::limit((string) $c->new_value, 160) ?: $dash }}</td></tr>@endforeach</tbody></table></div>
                     @if ($changesTotal > $changes->count())<p class="am-muted" style="margin:8px 0 0">{{ trans('agent.changes_limited', ['shown' => $changes->count(), 'total' => $changesTotal]) }}</p>@endif
                 @endif
+            </div>
+
+            {{-- LOG: grafik CPU/RAM, anomali, dan jejak agent --}}
+            <div x-show="tab === 'log'" x-cloak class="am-stack">
+                @include('filament.agent.device-log')
             </div>
         @endif
     </div>

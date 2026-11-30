@@ -216,6 +216,9 @@ class Asset extends Model
     public function agentHeartbeat() { return $this->hasOne(AssetHeartbeat::class); }
     public function chatSessions() { return $this->hasMany(AgentChatSession::class)->orderByDesc('id'); }
     public function agentCommands() { return $this->hasMany(AssetAgentCommand::class)->orderByDesc('id'); }
+    public function metricLogs() { return $this->hasMany(AssetMetricLog::class)->orderBy('reported_at'); }
+    public function agentEvents() { return $this->hasMany(AssetAgentEvent::class)->orderByDesc('occurred_at')->orderByDesc('id'); }
+    public function anomalyLogs() { return $this->hasMany(AssetAnomalyLog::class)->orderByDesc('detected_at')->orderByDesc('id'); }
     public function specChanges() { return $this->hasMany(AssetSpecChange::class)->orderByDesc('changed_at')->orderByDesc('id'); }
 
     public function category() { return $this->belongsTo(Category::class); }

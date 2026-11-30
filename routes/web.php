@@ -36,6 +36,7 @@ Route::get('/hardware/{id}/agent', function (string $id) {
 Route::middleware([Authenticate::class])->group(function () {
     Route::get('/agent/ekspor/rollout.csv', [\App\Http\Controllers\AgentExportController::class, 'rollout'])->name('agent.export.rollout');
     Route::get('/agent/ekspor/peringatan.csv', [\App\Http\Controllers\AgentExportController::class, 'alerts'])->name('agent.export.alerts');
+    Route::get('/agent/ekspor/anomali.csv', [\App\Http\Controllers\AgentExportController::class, 'anomalies'])->name('agent.export.anomalies');
     Route::get('/bast/{assignment}', [ReportController::class, 'bast'])->name('bast.download');
     Route::get('/bast/{assignment}/lihat', [ReportController::class, 'bastView'])->name('bast.view');
     Route::get('/bast-file/{file}', [ReportController::class, 'bastFile'])->name('bast.file');

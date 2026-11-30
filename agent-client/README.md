@@ -55,3 +55,9 @@ Lalu di SIMA, klik **"Revoke"** di baris Agent Token aset ini.
 Lihat tabel perbandingan di `docs/rencana-agent-monitoring-aset.md` § Fase 2. Intinya: skrip teks biasa
 bisa dibaca langsung oleh siapa pun di IT tanpa decompile, tidak perlu toolchain build terpisah, dan
 `Get-CimInstance`/`Invoke-RestMethod` sudah bawaan Windows.
+
+## Agent v11: log, metrik, dan pelaporan uninstall
+
+- **Metrik beban:** tiap laporan membawa rata-rata dan puncak CPU/RAM dari 5 cuplikan 1 detik (`metrics`). Saat beban tinggi, ikut 3 proses teratas CPU dan 2 teratas RAM (nama proses dan angka saja). Server bisa tidak menyimpannya: `AGENT_STORE_TOP_PROCESSES=false`.
+- **Uninstall:** `uninstall.ps1` mengirim peristiwa `uninstalled` (siapa, komputer, waktu) ke `/api/agent/v1/events` sebelum melepas Scheduled Task. Tanpa internet, pencopotan tetap jalan. Laptop yang sudah terpasang mendapat `uninstall.ps1` baru dari agent v11 sendiri (isinya harus sama dengan berkas ini; dijaga oleh tes).
+- **Rilis:** naikkan `$AgentVersion` (sudah 11), jalankan `agent-installer\tools\publish-agent-update.ps1 -Version 11`, bangun ulang installer `.exe` di Windows (`build-installer.ps1`) agar pemasangan baru ikut membawa `uninstall.ps1` v11.

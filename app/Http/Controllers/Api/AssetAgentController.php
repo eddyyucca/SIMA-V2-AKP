@@ -7,6 +7,8 @@ use App\Models\Asset;
 use App\Models\AssetAgentCommand;
 use App\Models\AssetHeartbeat;
 use App\Models\AssetHelperToken;
+use App\Services\AgentMetricRecorder;
+use App\Services\AgentUninstallReporter;
 use App\Services\AgentUpdateManifest;
 use App\Services\AssetSpecChangeRecorder;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +23,7 @@ use Illuminate\Http\Request;
 class AssetAgentController extends Controller
 {
     /** Versi skrip agen bila belum ada paket rilis (agent-updates/manifest.json). */
-    private const CURRENT_AGENT_VERSION = 9;
+    private const CURRENT_AGENT_VERSION = 11;
 
     /**
      * Manifest rilis agent (dibuat dan DITANDATANGANI oleh agent-installer/tools/publish-agent-update.ps1; kunci privat
@@ -135,6 +137,17 @@ class AssetAgentController extends Controller
             'gpus.*.resolution' => ['nullable', 'string', 'max:24'],
             'gpus.*.refresh_hz' => ['nullable', 'integer', 'between:0,1000'],
             'gpus.*.status' => ['nullable', 'string', 'max:32'],
+            // Agent v11: ringkasan beban selama jendela sampling singkat (rata-rata/maksimum) + proses teratas saat lonjakan
+            'metrics' => ['nullable', 'array'],
+            'metrics.samples' => ['nullable', 'integer', 'between:1,600'],
+            'metrics.cpu_avg' => ['nullable', 'integer', 'between:0,100'],
+            'metrics.cpu_max' => ['nullable', 'integer', 'between:0,100'],
+            'metrics.ram_avg' => ['nullable', 'integer', 'between:0,100'],
+            'metrics.ram_max' => ['nullable', 'integer', 'between:0,100'],
+            'metrics.top_processes' => ['nullable', 'array', 'max:5'],
+            'metrics.top_processes.*.name' => ['required', 'string', 'max:64'],
+            'metrics.top_processes.*.cpu' => ['nullable', 'integer', 'between:0,100'],
+            'metrics.top_processes.*.ram_mb' => ['nullable', 'integer', 'min:0'],
             // Software terpasang (inventaris harian)
             'software' => ['nullable', 'array', 'max:1500'],
             'software.*.name' => ['required', 'string', 'max:191'],
@@ -145,6 +158,10 @@ class AssetAgentController extends Controller
         // Bukan kolom heartbeat: hanya sinyal untuk pembuatan token program pembantu (dipakai di bawah).
         $helperMissing = (bool) ($data['helper_missing'] ?? false);
         unset($data['helper_missing']);
+
+        // Bukan kolom heartbeat: riwayat beban untuk asset_metric_logs (dipakai di bawah).
+        $metrics = $data['metrics'] ?? null;
+        unset($data['metrics']);
 
         // Inventaris (software, update tertunda) ditandai waktu kirimnya; bagian yang tidak dikirim tidak menimpa data lama.
         if (array_key_exists('software', $data) && $data['software'] !== null) {
@@ -166,8 +183,16 @@ class AssetAgentController extends Controller
 
         // Riwayat perubahan spesifikasi: bandingkan dengan laporan sebelumnya SEBELUM ditimpa. Kegagalan pencatatan
         // tidak boleh menggagalkan laporan agent.
+        $previous = $asset->agentHeartbeat()->first();
         try {
-            app(AssetSpecChangeRecorder::class)->record($asset, $asset->agentHeartbeat()->first(), $data);
+            app(AssetSpecChangeRecorder::class)->record($asset, $previous, $data);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // Riwayat (titik CPU/RAM, peristiwa terpasang/diperbarui/jeda): juga tidak boleh menggagalkan laporan.
+        try {
+            app(AgentMetricRecorder::class)->record($asset, $data, $previous, $metrics);
         } catch (\Throwable $e) {
             report($e);
         }
@@ -231,6 +256,38 @@ class AssetAgentController extends Controller
             'finished_at' => now(),
             'result' => mb_substr((string) ($data['result'] ?? ''), 0, AssetAgentCommand::RESULT_MAX),
         ]);
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Peristiwa dari agent sendiri: POST /api/agent/v1/events. Hanya jenis di AssetAgentEvent::AGENT_REPORTABLE (uninstall);
+     * jenis lain dicatat server dari heartbeat, jadi tidak bisa dipalsukan lewat endpoint ini.
+     */
+    public function event(Request $request): JsonResponse
+    {
+        /** @var Asset $asset */
+        $asset = $request->attributes->get('agent_asset');
+
+        $data = $request->validate([
+            'type' => ['required', 'string', 'in:'.implode(',', \App\Models\AssetAgentEvent::AGENT_REPORTABLE)],
+            'occurred_at' => ['nullable', 'date'],
+            'by' => ['nullable', 'string', 'max:191'],
+            'hostname' => ['nullable', 'string', 'max:191'],
+            'agent_version' => ['nullable', 'integer', 'min:0'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $at = isset($data['occurred_at']) ? \Illuminate\Support\Carbon::parse($data['occurred_at']) : now();
+        // Waktu dari laptop tidak dipercaya bila jauh dari jam server (jam salah / dipalsukan).
+        if ($at->gt(now()->addMinutes(5)) || $at->lt(now()->subDay())) {
+            $at = now();
+        }
+
+        app(AgentUninstallReporter::class)->report($asset, array_filter([
+            'by' => $data['by'] ?? null, 'hostname' => $data['hostname'] ?? null,
+            'agent_version' => $data['agent_version'] ?? null, 'note' => $data['note'] ?? null,
+        ], fn ($v) => $v !== null && $v !== ''), $at);
 
         return response()->json(['status' => 'ok']);
     }

@@ -37,6 +37,30 @@ class AgentExportController extends Controller
         return $this->csv($report->csvRows($severity), 'peringatan-agent-' . ($severity ?? 'semua') . '-' . now()->format('Ymd') . '.csv');
     }
 
+    /** Log anomali (tampil=open|all, tingkat=critical|warning|info). */
+    public function anomalies(Request $request): StreamedResponse
+    {
+        abort_unless(auth()->user()?->can('manage inventory'), 403);
+
+        $q = \App\Models\AssetAnomalyLog::with('asset')->orderByDesc('detected_at');
+        if ($request->query('tampil') !== 'all') {
+            $q->open();
+        }
+        if (in_array($request->query('tingkat'), ['critical', 'warning', 'info'], true)) {
+            $q->where('severity', $request->query('tingkat'));
+        }
+
+        $rows = [['Tag aset', 'Anomali', 'Kode', 'Tingkat', 'Mulai', 'Terakhir terlihat', 'Selesai']];
+        foreach ($q->limit(5000)->get() as $r) {
+            $rows[] = array_map([AgentAlertReport::class, 'safe'], [
+                (string) ($r->asset?->asset_tag ?? ''), trans('agent.anomaly_' . $r->code, $r->details ?? []), $r->code, trans('agent.sev_' . $r->severity),
+                $r->detected_at?->format('Y-m-d H:i') ?? '', $r->last_seen_at?->format('Y-m-d H:i') ?? '', $r->resolved_at?->format('Y-m-d H:i') ?? 'berlangsung',
+            ]);
+        }
+
+        return $this->csv($rows, 'anomali-agent-' . now()->format('Ymd') . '.csv');
+    }
+
     /** CSV UTF-8 dengan BOM supaya Excel membaca aksara non-Latin dengan benar. */
     private function csv(array $rows, string $filename): StreamedResponse
     {

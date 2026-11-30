@@ -53,4 +53,23 @@ class TelegramNotifier
             Log::warning('Gagal mengirim notifikasi Telegram: ' . $e->getMessage());
         }
     }
+
+    /** Pesan teks (HTML Telegram) ke grup Tim IT; tidak pernah melempar exception. */
+    public static function notifyText(string $html): void
+    {
+        $botToken = config('services.telegram.bot_token');
+        $chatId = config('services.telegram.chat_id');
+        if (! $botToken || ! $chatId) {
+            return;
+        }
+
+        try {
+            $response = Http::timeout(5)->post("https://api.telegram.org/bot{$botToken}/sendMessage", ['chat_id' => $chatId, 'text' => $html, 'parse_mode' => 'HTML']);
+            if ($response->failed()) {
+                Log::warning('Notifikasi Telegram ditolak API: ' . $response->body());
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim notifikasi Telegram: ' . $e->getMessage());
+        }
+    }
 }

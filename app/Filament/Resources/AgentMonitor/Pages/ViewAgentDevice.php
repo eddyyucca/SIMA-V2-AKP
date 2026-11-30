@@ -7,6 +7,7 @@ use App\Filament\Resources\Assets\AssetResource;
 use App\Filament\Support\AgentActions;
 use App\Models\AssetAgentCommand;
 use App\Services\AgentAlertRules;
+use App\Services\AgentMetricSeries;
 use App\Services\AgentUpdateManifest;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
@@ -20,6 +21,14 @@ class ViewAgentDevice extends Page
 
     protected static string $resource = AgentMonitorResource::class;
     protected string $view = 'filament.agent.device';
+
+    /** Rentang grafik CPU/RAM di tab Log: 24h | 7d | 30d. */
+    public string $range = '24h';
+
+    public function setRange(string $range): void
+    {
+        $this->range = array_key_exists($range, AgentMetricSeries::RANGES) ? $range : '24h';
+    }
 
     public function mount(int|string $record): void
     {
@@ -63,6 +72,11 @@ class ViewAgentDevice extends Page
             'commands' => $a->agentCommands()->with('requester')->limit(30)->get(),
             'chatOpen' => $a->chatSessions()->open()->first(),
             'chatHistory' => $a->chatSessions()->withCount('messages')->whereNotNull('closed_at')->limit(5)->get(),
+            'series' => app(AgentMetricSeries::class)->for($a, $this->range),
+            'events' => $a->agentEvents()->limit(50)->get(),
+            'anomalies' => $a->anomalyLogs()->limit(50)->get(),
+            'anomaliesOpen' => $a->anomalyLogs()->whereNull('resolved_at')->count(),
+            'spikes' => $a->metricLogs()->reorder()->whereNotNull('top_processes')->orderByDesc('reported_at')->limit(5)->get(),
             'tokenActive' => $a->agentTokens()->whereNull('revoked_at')->exists(),
         ];
     }

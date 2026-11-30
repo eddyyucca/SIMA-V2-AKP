@@ -291,6 +291,90 @@ function Get-RebootPending {
     $false
 }
 
+# --- Beban CPU/RAM (agent v11): beberapa cuplikan 1 detik, dikirim sebagai rata-rata dan puncak supaya lonjakan singkat
+# tidak terlewat. Bila beban tinggi, 3 proses penyedot CPU dan 2 penyedot RAM disertakan (HANYA nama proses dan angkanya;
+# tanpa baris perintah, jendela, atau isi berkas). Mengembalikan $null bila gagal; tidak boleh menggagalkan laporan. ---
+function Get-LoadMetrics {
+    try {
+        $cpu = New-Object System.Collections.Generic.List[int]
+        $ram = New-Object System.Collections.Generic.List[int]
+        for ($i = 0; $i -lt 5; $i++) {
+            $p = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -ErrorAction Stop
+            if ($p -and $null -ne $p.PercentProcessorTime) { [void]$cpu.Add([int][math]::Min(100, [math]::Max(0, $p.PercentProcessorTime))) }
+            $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+            if ($os.TotalVisibleMemorySize) {
+                [void]$ram.Add([int][math]::Min(100, [math]::Max(0, [math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / $os.TotalVisibleMemorySize * 100))))
+            }
+            if ($i -lt 4) { Start-Sleep -Seconds 1 }
+        }
+        if ($cpu.Count -eq 0 -and $ram.Count -eq 0) { return $null }
+        $m = @{ samples = [int][math]::Max($cpu.Count, $ram.Count) }
+        if ($cpu.Count -gt 0) { $m.cpu_avg = [int][math]::Round(($cpu | Measure-Object -Average).Average); $m.cpu_max = [int]($cpu | Measure-Object -Maximum).Maximum }
+        if ($ram.Count -gt 0) { $m.ram_avg = [int][math]::Round(($ram | Measure-Object -Average).Average); $m.ram_max = [int]($ram | Measure-Object -Maximum).Maximum }
+
+        if (($m.cpu_max -ge 85) -or ($m.ram_max -ge 92)) {
+            $cores = [int][math]::Max(1, (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).NumberOfLogicalProcessors)
+            $procs = @(Get-CimInstance Win32_PerfFormattedData_PerfProc_Process -ErrorAction Stop |
+                Where-Object { $_.Name -ne '_Total' -and $_.Name -ne 'Idle' } |
+                ForEach-Object { @{ name = ((($_.Name -replace '#\d+$', '')).Substring(0, [math]::Min(64, ($_.Name -replace '#\d+$', '').Length))); cpu = [int][math]::Min(100, [math]::Round($_.PercentProcessorTime / $cores)); ram_mb = [int][math]::Round($_.WorkingSetPrivate / 1MB) } })
+            $top = @(($procs | Sort-Object { $_.cpu } -Descending | Select-Object -First 3)) + @(($procs | Sort-Object { $_.ram_mb } -Descending | Select-Object -First 2))
+            $seen = @{}; $list = @()
+            foreach ($t in $top) { if (-not $seen.ContainsKey($t.name)) { $seen[$t.name] = $true; $list += $t } }
+            if ($list.Count -gt 0) { $m.top_processes = @($list | Select-Object -First 5) }
+        }
+        return $m
+    } catch { return $null }
+}
+
+# --- Pelapor uninstall (v11): installer lama memasang uninstall.ps1 yang tidak melapor. Karena paket pembaruan tidak boleh
+# membawa berkas lain, agent (kode bertanda tangan) memasang versi barunya sendiri. Isi HARUS sama dengan uninstall.ps1 di repo. ---
+function Update-UninstallScript([string]$Root) {
+    try {
+        $path = Join-Path $Root 'uninstall.ps1'
+        if (-not (Test-Path -LiteralPath $path)) { return }
+        if ((Get-Content -Raw -LiteralPath $path) -match 'uninstall-report v11') { return }
+        $content = @'
+<#
+.SYNOPSIS
+  Mencopot SIMA Asset Agent: melapor ke server bahwa agent dicopot, lalu menghapus Scheduled Task. File agent
+  (config.json, agent.log) TIDAK dihapus otomatis - hapus manual folder ini kalau memang ingin bersih total.
+#>
+param([string]$TaskName = 'SIMA Asset Agent')
+
+$ErrorActionPreference = 'Stop'
+# uninstall-report v11
+
+# Laporan ke server (log peristiwa "di-uninstall"). Gagal/tanpa internet TIDAK menghalangi pencopotan; server tetap
+# melihatnya sebagai agent yang berhenti lapor.
+try {
+    $cfgPath = Join-Path $PSScriptRoot 'config.json'
+    if (Test-Path -LiteralPath $cfgPath) {
+        $cfg = Get-Content -Raw -LiteralPath $cfgPath | ConvertFrom-Json
+        $ver = $null
+        $m = Select-String -Path (Join-Path $PSScriptRoot 'agent-update.ps1') -Pattern '^\$AgentVersion\s*=\s*(\d+)' -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($m) { $ver = [int]$m.Matches[0].Groups[1].Value }
+        $payload = @{ type = 'uninstalled'; occurred_at = (Get-Date).ToString('o'); by = "$env:USERDOMAIN\$env:USERNAME"; hostname = $env:COMPUTERNAME }
+        if ($ver) { $payload.agent_version = $ver }
+        Invoke-RestMethod -Uri "$($cfg.simaUrl.TrimEnd('/'))/api/agent/v1/events" -Method Post `
+            -Headers @{ Authorization = "Bearer $($cfg.token)" } `
+            -Body ([Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json))) -ContentType 'application/json; charset=utf-8' -TimeoutSec 8 | Out-Null
+    }
+} catch {
+    try { Add-Content -LiteralPath (Join-Path $PSScriptRoot 'agent.log') -Value ("{0:yyyy-MM-dd HH:mm:ss}  UNINSTALL tidak terlapor ke server: {1}" -f (Get-Date), $_.Exception.Message) -Encoding utf8 } catch { }
+}
+
+if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
+    Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
+    Write-Host "Task '$TaskName' dihapus." -ForegroundColor Green
+} else {
+    Write-Host "Task '$TaskName' tidak ditemukan (mungkin sudah dilepas)." -ForegroundColor Yellow
+}
+'@
+        Set-Content -LiteralPath $path -Value $content -Encoding UTF8
+        Write-AgentLog 'uninstall.ps1 diperbarui (laporan uninstall v11)'
+    } catch { Write-AgentLog "uninstall.ps1 gagal diperbarui: $($_.Exception.Message)" }
+}
+
 # --- Inventaris harian: software terpasang (registry Uninstall 64+32 bit; tanpa komponen sistem & patch) ---
 function Get-SoftwareInventory {
     $paths = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
@@ -903,6 +987,8 @@ try {
         ram_modules             = $mem.modules
     }
     if ($gpus.Count -gt 0) { $body.gpus = @($gpus) }
+    $loadMetrics = Get-LoadMetrics
+    if ($loadMetrics) { $body.metrics = $loadMetrics }
     if ($null -ne $localAdmins) { $body.local_admins = $localAdmins }
     if ($null -ne $builtinAdmin) { $body.builtin_admin_enabled = $builtinAdmin }
     if ($usbState) { $body.usb_storage = $usbState }
@@ -916,6 +1002,8 @@ try {
         -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8' -TimeoutSec 15
 
     Write-AgentLog "OK v$AgentVersion - hostname=$($env:COMPUTERNAME) ip=$ip -> $($response.status)"
+
+    Update-UninstallScript -Root $root
 
     # Pembaruan otomatis: SESUDAH laporan terkirim, supaya update yang gagal tidak pernah menghalangi laporan.
     Complete-PendingUpdates -Root $root

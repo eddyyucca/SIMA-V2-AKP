@@ -22,4 +22,23 @@ return [
 
     // Perangkat dianggap "online sekarang" bila melapor dalam sekian menit terakhir (selaras MarkStaleAssetsOffline).
     'online_minutes' => 15,
+
+    // --- Log & anomali (agent v11) ---
+    // Tiap heartbeat disimpan sebagai titik riwayat CPU/RAM selama sekian hari; sesudahnya tinggal ringkasan per jam.
+    'metric_raw_days' => (int) env('AGENT_METRIC_RAW_DAYS', 14),
+    'metric_hourly_days' => (int) env('AGENT_METRIC_HOURLY_DAYS', 365),
+    // Jeda laporan dalam satu sesi boot (tanpa restart) yang dicatat sebagai peristiwa, dalam jam.
+    'gap_event_hours' => (int) env('AGENT_GAP_EVENT_HOURS', 6),
+    // Nama proses penyedot CPU/RAM (hanya saat lonjakan) ikut disimpan. Matikan bila tidak dikehendaki.
+    'store_top_processes' => filter_var(env('AGENT_STORE_TOP_PROCESSES', true), FILTER_VALIDATE_BOOLEAN),
+    // Ambang anomali beban (persen). "Berkelanjutan" = semua titik dalam jendela menit di bawah ini.
+    'anomaly' => [
+        'window_minutes' => 35,
+        'min_samples' => 5,
+        'cpu_high' => 90, 'cpu_clear' => 80,
+        'ram_high' => 95, 'ram_clear' => 90,
+        'unusual_factor' => 2.5, 'unusual_floor' => 60,
+    ],
+    // Anomali kritis yang dikirim sebagai notifikasi (dan Telegram bila dikonfigurasi) saat pertama terbuka.
+    'notify_anomalies' => ['agent_uninstalled'],
 ];
