@@ -45,10 +45,11 @@
                                     @if ($r->status === 'Rejected' && $r->update_note)<div class="text-[11px] text-rose-300 mt-1" style="white-space:normal;max-width:260px;line-height:1.35">Alasan: {{ $r->update_note }}</div>@endif
                                 </td>
                                 <td class="py-3 px-4 text-xs whitespace-nowrap">
+                                    @if ($r->pdfAvailable())<a class="block text-fuchsia-300 underline font-semibold" target="_blank" rel="noopener" href="{{ route('requests.pdf', $r->id) }}?preview=1">🖨 Cetak {{ $typeLabels[$r->type] ?? $r->type }}</a>@endif
                                     @foreach ($r->accessoryHandovers as $h)<a class="block text-sky-300 underline" target="_blank" href="{{ route('accessory-bast.view', $h) }}">BAST {{ $h->bast_number }}</a>@endforeach
                                     @foreach ($r->links->whereNotNull('assignment_id') as $l)@if ($l->assignment)<a class="block text-sky-300 underline" target="_blank" href="{{ route('bast.view', $l->assignment) }}">BAST {{ $l->assignment->bast_number }}</a>@endif @endforeach
                                     @if ($r->returned_at)<span class="block text-slate-400">Kembali {{ $r->returned_at->format('d M Y') }}</span>@endif
-                                    @if ($r->accessoryHandovers->isEmpty() && $r->links->whereNotNull('assignment_id')->isEmpty() && ! $r->returned_at)<span class="text-slate-600">—</span>@endif
+                                    @if (! $r->pdfAvailable() && $r->accessoryHandovers->isEmpty() && $r->links->whereNotNull('assignment_id')->isEmpty() && ! $r->returned_at)<span class="text-slate-600">—</span>@endif
                                 </td>
                                 <td class="py-3 px-4 text-slate-400 whitespace-nowrap">{{ $r->created_at->format('d M Y, H:i') }}</td>
                             </tr>

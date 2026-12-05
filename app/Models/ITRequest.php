@@ -111,6 +111,14 @@ class ITRequest extends Model
     // ITR/TICKET_SISTEM/WO/BAK/PEMINJAMAN_ASET baru punya sequence_number setelah di-approve tim IT
     // (lihat RequestController::updateStatus()) — selama masih Pending/Rejected belum ada nomor tiket
     // sama sekali, supaya nomor tidak "kepakai" untuk request yang belum tentu jadi diproses.
+    /** Apakah pemohon sudah boleh mencetak PDF resmi: bukan Ticket Sistem, sudah lewat Pending/Rejected, dan Peminjaman minimal 7 hari. */
+    public function pdfAvailable(): bool
+    {
+        return $this->type !== 'TICKET_SISTEM'
+            && ! in_array($this->status, ['Pending', 'Rejected'], true)
+            && ($this->type !== 'PEMINJAMAN_ASET' || (int) $this->loan_duration_days >= 7);
+    }
+
     public function getTicketNumberAttribute(): ?string
     {
         if ($this->sequence_number === null) {
