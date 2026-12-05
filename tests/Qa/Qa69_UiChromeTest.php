@@ -15,9 +15,9 @@ class Qa69_UiChromeTest extends QaTestCase
         $this->as($this->admin());
         $asset = \App\Models\Asset::firstOrFail();
         foreach ([AssetResource::getUrl(), AssetResource::getUrl('view', ['record' => $asset]), EmployeeResource::getUrl()] as $url) {
-            $this->get($url)->assertOk()->assertSee('class="akp-back"', false)->assertSee('akpBack(', false);
+            $this->get($url)->assertOk()->assertSee('data-back', false)->assertSee('akp-back', false);
         }
-        $this->get(Dashboard::getUrl())->assertOk()->assertDontSee('class="akp-back"', false);
+        $this->get(Dashboard::getUrl())->assertOk()->assertDontSee('data-back', false);
     }
 
     public function test_loading_bar_is_rendered_on_panel_pages(): void
