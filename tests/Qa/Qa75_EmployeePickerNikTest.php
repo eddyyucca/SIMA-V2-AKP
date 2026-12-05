@@ -13,9 +13,9 @@ class Qa75_EmployeePickerNikTest extends TestCase
 
     public function test_active_employee_options_include_the_nik_and_skip_resigned(): void
     {
-        $a = Employee::create(['nik' => '99900011', 'name' => 'Budi Uji', 'status' => 'active']);
-        $b = Employee::create(['name' => 'Tanpa Nik Uji', 'status' => 'active']);
-        $c = Employee::create(['nik' => '99900012', 'name' => 'Resign Uji', 'status' => 'resigned']);
+        $a = Employee::create(['nik' => '99900011', 'name' => 'Budi Uji', 'email' => 'budi-uji@x.test', 'status' => 'active']);
+        $b = Employee::create(['name' => 'Tanpa Nik Uji', 'email' => 'tanpanik-uji@x.test', 'status' => 'active']);
+        $c = Employee::create(['nik' => '99900012', 'name' => 'Resign Uji', 'email' => 'resign-uji@x.test', 'status' => 'resigned']);
 
         $o = Employee::activeOptionsWithNik();
 
