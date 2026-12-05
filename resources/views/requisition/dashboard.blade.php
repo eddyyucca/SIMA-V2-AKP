@@ -1512,5 +1512,6 @@
         });
     </script>
     @include('requisition.partials.employee-picker-assets')
+@include('filament.loading-bar')
 </body>
 </html>
