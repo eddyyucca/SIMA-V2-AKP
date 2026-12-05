@@ -41,7 +41,8 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // relatif: foto/lampiran dimuat dari alamat yang sedang dibuka, jadi tetap tampil walau APP_URL berbeda dari domain yang dipakai
+            'url' => rtrim(env('PUBLIC_DISK_URL', '/storage'), '/'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
