@@ -51,7 +51,8 @@ class ComponentResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Nama')->required(),
+            TextInput::make('name')->label('Nama')->required()->helperText('Jenis barang, mis. Mouse. Komponen dengan kategori yang sama dikelompokkan di daftar.'),
+            TextInput::make('brand')->label('Merek')->maxLength(255),
             \App\Filament\Support\QuickAdd::category(Select::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'component')->pluck('name', 'id')), 'component'),
             Textarea::make('specs')->label('Spesifikasi'),
             TextInput::make('serial_number')->label('Serial number (opsional)')->maxLength(255)
@@ -72,16 +73,24 @@ class ComponentResource extends Resource
     {
         return $table->headerActions(\App\Filament\Support\StockToolbar::actions(\App\Models\Component::class))->columns([
             TextColumn::make('name')->label('Nama')->searchable()->sortable(),
+            TextColumn::make('brand')->label('Merek')->searchable()->sortable()->placeholder('—'),
             TextColumn::make('specs')->label('Spesifikasi')->limit(40)->toggleable(),
-            TextColumn::make('qty_total')->label('Total'),
-            TextColumn::make('qty_available')->label('Tersedia')->badge()->color(fn ($record) => $record->isLow() ? 'danger' : 'success'),
+            TextColumn::make('serial_number')->label('Serial')->searchable()->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('qty_total')->label('Total')->summarize(\Filament\Tables\Columns\Summarizers\Sum::make()->label('Total')),
+            TextColumn::make('qty_available')->label('Tersedia')->badge()->color(fn ($record) => $record->isLow() ? 'danger' : 'success')
+                ->summarize(\Filament\Tables\Columns\Summarizers\Sum::make()->label('Tersedia')),
             TextColumn::make('min_qty')->label('Min'),
             TextColumn::make('location.name')->label('Lokasi'),
             TextColumn::make('vendor.name')->label('Vendor terakhir')->toggleable(),
             TextColumn::make('price')->label('Harga terakhir')->money('IDR', locale: 'id')->toggleable(),
             TextColumn::make('average_price')->label('Harga rata-rata')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('stock_value')->label('Nilai stok')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),
-        ])->filters([
+        ])->groups([
+            \Filament\Tables\Grouping\Group::make('category.name')->label('Kategori')->collapsible()
+                ->getTitleFromRecordUsing(fn ($record) => $record->category?->name ?? 'Tanpa kategori')
+                ->orderQueryUsing(fn ($query, string $direction) => $query->orderBy('category_id', $direction)),
+            \Filament\Tables\Grouping\Group::make('name')->label('Nama')->collapsible(),
+        ])->defaultGroup('category.name')->groupingSettingsInDropdownOnDesktop()->filters([
             Filter::make('low')->label('Stok ≤ minimum')->query(fn ($query) => $query->whereColumn('qty_available', '<=', 'min_qty')),
             TrashedFilter::make(),
         ])->recordActions([
