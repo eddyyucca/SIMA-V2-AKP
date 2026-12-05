@@ -13,12 +13,12 @@ class BackAndLoadingTest extends RequisitionTestCase
 
         foreach (['/requisition/saya', '/requisition/requests/create'] as $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
-            $this->assertStringContainsString('akpBack(', $html, $url);
+            $this->assertStringContainsString('data-back', $html, $url);
             $this->assertStringContainsString('id="akp-pageload"', $html, $url);
         }
 
         $home = $this->actingAs($this->makeUser('admin'))->get('/requisition')->assertOk()->getContent();
-        $this->assertStringNotContainsString('akpBack(', $home);
+        $this->assertStringNotContainsString('data-back', $home);
         $this->assertStringContainsString('id="akp-pageload"', $home);
     }
 
@@ -27,8 +27,8 @@ class BackAndLoadingTest extends RequisitionTestCase
         $js = view('filament.loading-bar')->render();
 
         $this->assertStringContainsString('hasAttribute(\'download\')', $js);
-        $this->assertStringContainsString('isDownloadHref', $js);
-        $this->assertStringContainsString('failsafe(15000)', $js);
+        $this->assertStringContainsString('isDownloadUrl', $js);
+        $this->assertStringContainsString('navigating(15000)', $js);
         $this->assertStringContainsString('failsafe(5000)', $js);
         foreach (['/agent/ekspor/', '/reports/', '/labels/', '/requisition/requests/', '/bast'] as $path) {
             $this->assertStringContainsString(str_replace('/', '\\/', $path), $js);

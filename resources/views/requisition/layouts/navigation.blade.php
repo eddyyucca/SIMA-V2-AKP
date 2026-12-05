@@ -7,7 +7,8 @@
         <div class="flex justify-between h-16">
             <div class="flex">
                 <!-- Logo -->
-                <div class="shrink-0 flex items-center">
+                <div class="shrink-0 flex items-center gap-3">
+                    @include('requisition.partials.back-button')
                     <a href="{{ route('requests.create') }}">
                         <img src="{{ asset('images/logo-akp.png') }}" alt="PT Adhi Kartiko Pratama Tbk" class="h-9 w-auto">
                     </a>

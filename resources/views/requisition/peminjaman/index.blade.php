@@ -60,8 +60,8 @@
 
     <!-- Main Content -->
     <main class="flex-1 h-screen p-6 md:p-8 space-y-6 overflow-y-auto">
-        @include('requisition.partials.back-button')
         <div class="shrink-0 flex items-start gap-3">
+            @include('requisition.partials.back-button')
             <button type="button" onclick="openSidebar()" title="Menu" class="lg:hidden shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-800/80 transition-all duration-200">
                 ☰
             </button>

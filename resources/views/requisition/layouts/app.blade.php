@@ -22,7 +22,6 @@
     <body class="font-sans antialiased">
         <div class="min-h-screen bg-gray-100">
             @include('requisition.layouts.navigation')
-            @include('requisition.partials.back-button')
 
             <!-- Page Heading -->
             @isset($header)
