@@ -30,6 +30,13 @@ class Employee extends Model
     /** Riwayat BAST barang pendukung (accessories, consumable, komponen) yang pernah diserahkan / dikembalikan, terbaru dulu. */
     public function accessoryHandovers() { return $this->hasMany(AccessoryHandover::class)->orderByDesc('handed_at')->orderByDesc('id'); }
 
+    /** Pilihan karyawan aktif untuk form: "NAMA (NIK 32601234)"; NIK ikut bisa dicari. Tanpa NIK hanya nama. */
+    public static function activeOptionsWithNik(): array
+    {
+        return static::where('status', 'active')->orderBy('name')->get(['id', 'name', 'nik'])
+            ->mapWithKeys(fn ($e) => [$e->id => $e->name . ($e->nik ? ' (NIK ' . $e->nik . ')' : '')])->all();
+    }
+
     public function isActive(): bool { return $this->status === 'active'; }
 
     /** Accessories yang sedang dipegang (out - return). */

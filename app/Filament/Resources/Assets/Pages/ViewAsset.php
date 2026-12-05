@@ -39,7 +39,7 @@ class ViewAsset extends ViewRecord
     {
         return array_values(array_filter([
             $withEmployee ? Select::make('employee_id')->label('Karyawan penerima')->searchable()->required()
-                ->options(fn () => Employee::where('status', 'active')->pluck('name', 'id')) : null,
+                ->options(fn () => Employee::activeOptionsWithNik()) : null,
             Select::make('condition')->label('Kondisi saat ini')->options(Asset::CONDITIONS)->default('good')->required(),
             \App\Filament\Support\QuickAdd::location(Select::make('location_id')->label('Lokasi')->options(fn () => Location::pluck('name', 'id'))),
             Textarea::make('notes')->label('Catatan'),
@@ -106,7 +106,7 @@ class ViewAsset extends ViewRecord
                     ->schema([
                         Select::make('type')->label('Jenis BAST')->required()->native(false)->options(AssetAssignment::TYPES),
                         Select::make('employee_id')->label('Karyawan penerima / pengembali (opsional, kosongkan untuk diisi tulisan tangan)')->searchable()
-                            ->options(fn () => Employee::where('status', 'active')->orderBy('name')->pluck('name', 'id')),
+                            ->options(fn () => Employee::activeOptionsWithNik()),
                     ])
                     ->action(function (array $data, Action $action) {
                         try {
