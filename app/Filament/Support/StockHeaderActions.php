@@ -119,7 +119,7 @@ class StockHeaderActions
             TextInput::make('qty')->label('Jumlah')->numeric()->maxValue(1000000)->required()->default(1)
                 ->minValue($kind === 'consumable' ? 0.01 : 1)->rules($kind === 'consumable' ? [] : ['integer']),
             Select::make('target')->label('Tujuan')->options($targets)->default('employee')->live()->required()->native(false),
-            Select::make('employee_id')->searchable()->native(false)->options(fn () => Employee::where('status', 'active')->orderBy('name')->pluck('name', 'id'))
+            Select::make('employee_id')->searchable()->native(false)->options(fn () => Employee::optionsWithNik(true))
                 ->label(fn (Get $get) => ($get('target') ?? 'employee') === 'employee' ? 'Karyawan penerima' : 'PIC penerima (opsional)')
                 ->required(fn (Get $get) => ($get('target') ?? 'employee') === 'employee'),
             Select::make('department_id')->label('Department')->searchable()->native(false)->options(fn () => Department::options())

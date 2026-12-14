@@ -65,7 +65,8 @@ class ConsumableResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->headerActions(\App\Filament\Support\StockToolbar::actions(\App\Models\Consumable::class))->columns([
-            TextColumn::make('name')->label('Nama')->searchable()->sortable(),
+            TextColumn::make('name')->label('Nama')->searchable()->sortable()->copyable(),
+            TextColumn::make('category.name')->label('Kategori')->searchable()->sortable(),
             TextColumn::make('compatible_with')->label('Kompatibel untuk')->searchable()->wrap(),
             TextColumn::make('qty')->label('Stok')->numeric(decimalPlaces: 0)->badge()
                 ->color(fn ($record) => $record->isLow() ? 'danger' : 'success')
@@ -77,6 +78,7 @@ class ConsumableResource extends Resource
             TextColumn::make('average_price')->label('Harga rata-rata')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('stock_value')->label('Nilai stok')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
+            \Filament\Tables\Filters\SelectFilter::make('category_id')->label('Kategori')->searchable()->options(fn () => \App\Models\Category::where('type', 'consumable')->orderBy('name')->pluck('name', 'id')->all()),
             Filter::make('low')->label('Stok ≤ minimum')->query(fn ($query) => $query->whereColumn('qty', '<=', 'min_qty')),
             TrashedFilter::make(),
         ])->recordActions([

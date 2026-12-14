@@ -184,10 +184,10 @@ class AssetResource extends Resource
         return $table->modifyQueryUsing(fn ($query) => $query->where('ownership', 'owned')->with(['category', 'employee', 'location', 'reservationItem.plan', 'modelRef']))
             ->columns([
                 ImageColumn::make('photo')->label('')->disk('public')->circular()->getStateUsing(fn ($record) => $record->displayPhoto())->toggleable(),
-                TextColumn::make('asset_tag')->label('Kode')->searchable()->sortable()->weight('bold'),
-                TextColumn::make('category.name')->label('Kategori'),
+                TextColumn::make('asset_tag')->label('Kode')->searchable()->sortable()->weight('bold')->copyable(),
+                TextColumn::make('category.name')->label('Kategori')->searchable()->sortable(),
                 TextColumn::make('brand')->label('Merek / Model')->formatStateUsing(fn ($state, $record) => trim("{$record->brand} {$record->model}"))->searchable(['brand', 'model']),
-                TextColumn::make('serial_number')->label('Serial')->searchable()->toggleable(),
+                TextColumn::make('serial_number')->label('Serial')->searchable()->toggleable()->copyable(),
                 TextColumn::make('employee.name')->label('Pemegang')->searchable(),
                 TextColumn::make('status')->label('Status')->badge()
                     ->formatStateUsing(fn ($state) => Asset::STATUSES[$state] ?? $state)

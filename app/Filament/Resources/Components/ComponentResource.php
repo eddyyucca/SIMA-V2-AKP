@@ -72,10 +72,10 @@ class ComponentResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->headerActions(\App\Filament\Support\StockToolbar::actions(\App\Models\Component::class))->columns([
-            TextColumn::make('name')->label('Nama')->searchable()->sortable(),
+            TextColumn::make('name')->label('Nama')->searchable()->sortable()->copyable(),
             TextColumn::make('brand')->label('Merek')->searchable()->sortable()->placeholder('—'),
             TextColumn::make('specs')->label('Spesifikasi')->limit(40)->toggleable(),
-            TextColumn::make('serial_number')->label('Serial')->searchable()->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('serial_number')->label('Serial')->searchable()->toggleable(isToggledHiddenByDefault: true)->copyable(),
             TextColumn::make('qty_total')->label('Total')->summarize(\Filament\Tables\Columns\Summarizers\Sum::make()->label('Total')),
             TextColumn::make('qty_available')->label('Tersedia')->badge()->color(fn ($record) => $record->isLow() ? 'danger' : 'success')
                 ->summarize(\Filament\Tables\Columns\Summarizers\Sum::make()->label('Tersedia')),
@@ -91,6 +91,7 @@ class ComponentResource extends Resource
                 ->orderQueryUsing(fn ($query, string $direction) => $query->orderBy('category_id', $direction)),
             \Filament\Tables\Grouping\Group::make('name')->label('Nama')->collapsible(),
         ])->defaultGroup('category.name')->groupingSettingsInDropdownOnDesktop()->filters([
+            \Filament\Tables\Filters\SelectFilter::make('category_id')->label('Kategori')->searchable()->options(fn () => \App\Models\Category::where('type', 'component')->orderBy('name')->pluck('name', 'id')->all()),
             Filter::make('low')->label('Stok ≤ minimum')->query(fn ($query) => $query->whereColumn('qty_available', '<=', 'min_qty')),
             TrashedFilter::make(),
         ])->recordActions([

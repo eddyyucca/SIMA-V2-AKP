@@ -85,7 +85,7 @@ class AccessoryHandoverResource extends Resource
             Select::make('employee_id')->searchable()->live()
                 ->label(fn (Get $get) => ($get('target_type') ?? 'employee') !== 'employee' ? (($get('type') ?? 'checkout') === 'return' ? 'PIC yang menyerahkan (opsional)' : 'PIC penerima (opsional)') : 'Karyawan')
                 ->required(fn (Get $get) => ($get('target_type') ?? 'employee') === 'employee')
-                ->options(fn (Get $get) => Employee::when($get('type') !== 'return', fn ($q) => $q->where('status', 'active'))->orderBy('name')->pluck('name', 'id')),
+                ->options(fn (Get $get) => Employee::optionsWithNik($get('type') !== 'return')),
             Select::make('request_id')->label('Request ITR (opsional)')->searchable()->native(false)->placeholder('Tidak terkait request')
                 ->visible(fn (Get $get) => $get('type') !== 'return')
                 ->options(fn (Get $get) => static::requestOptions($get('employee_id') ? (int) $get('employee_id') : null))

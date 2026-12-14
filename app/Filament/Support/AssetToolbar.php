@@ -34,7 +34,7 @@ class AssetToolbar
     public static function actions(): array
     {
         return [
-            Action::make('toolbar_add')->label('Tambah aset')->tooltip('Tambah aset')->icon(Heroicon::OutlinedPlus)->iconButton()
+            Action::make('toolbar_add')->label('Tambah aset')->tooltip('Tambah aset')->icon(Heroicon::OutlinedPlus)->button()->size('sm')
                 ->visible(fn () => auth()->user()->can('create', Asset::class))
                 ->url(fn () => AssetResource::getUrl('create')),
 

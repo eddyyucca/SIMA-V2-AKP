@@ -74,7 +74,7 @@ class ComponentInstallAction
             TextInput::make('spec_value')->label('Nilai spesifikasi baru')->maxLength(255)
                 ->visible(fn (Get $get) => filled($get('spec_key')))->required(fn (Get $get) => filled($get('spec_key')))
                 ->datalist(fn (Get $get) => Asset::specFields()[$get('spec_key')][3] ?? []),
-            Select::make('pic_id')->label('Peminta (opsional)')->searchable()->native(false)->options(fn () => Employee::where('status', 'active')->orderBy('name')->pluck('name', 'id'))
+            Select::make('pic_id')->label('Peminta (opsional)')->searchable()->native(false)->options(fn () => Employee::optionsWithNik(true))
                 ->helperText('User yang meminta upgrade, bila bukan pemegang aset. Pemegang aset dicatat otomatis.'),
             Select::make('request_id')->label('Request ITR (opsional)')->searchable()->native(false)->placeholder('Tidak terkait request')
                 ->options(fn () => \App\Filament\Resources\AccessoryHandovers\AccessoryHandoverResource::requestOptions()),

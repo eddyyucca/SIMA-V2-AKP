@@ -7,7 +7,7 @@
     };
     $hour = (int) now()->format('H');
     $greet = $hour < 11 ? 'Selamat pagi' : ($hour < 15 ? 'Selamat siang' : ($hour < 18 ? 'Selamat sore' : 'Selamat malam'));
-    $palette = ['#1f6fb5', '#29aae1', '#2fa99b', '#10264a', '#6aa6d8', '#7cc7c0', '#94a3b8', '#2f6ab5'];
+    $palette = ['var(--akp-blue)', 'var(--akp-sky)', 'var(--akp-teal)', 'var(--akp-navy)', '#6aa6d8', '#7cc7c0', '#94a3b8', '#2f6ab5'];
 
     $spark = function (array $vals, string $color) {
         $n = count($vals); $max = max(max($vals), 1); $pts = [];
@@ -32,7 +32,7 @@
         'inbox' => 'M20.25 7.5l-.63 10.63a2.25 2.25 0 01-2.24 2.12H6.62a2.25 2.25 0 01-2.25-2.12L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.38 7.5h17.25c.62 0 1.12-.5 1.12-1.13v-1.5c0-.62-.5-1.12-1.12-1.12H3.38c-.62 0-1.12.5-1.12 1.12v1.5c0 .63.5 1.13 1.12 1.13z',
     ];
     $svg = fn ($k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' . $icons[$k] . '"/></svg>';
-    $actIcon = ['checkout' => ['out', '#1f6fb5'], 'checkin' => ['check', '#2fa99b'], 'transfer' => ['user', '#29aae1'], 'stock' => ['box', '#10264a']];
+    $actIcon = ['checkout' => ['out', 'var(--akp-blue)'], 'checkin' => ['check', 'var(--akp-teal)'], 'transfer' => ['user', 'var(--akp-sky)'], 'stock' => ['box', 'var(--akp-navy)']];
 
     $lowUrl = fn (string $res) => $res::getUrl() . '?' . http_build_query(['filters' => ['low' => ['isActive' => '1']]]);
     $lowByKind = $d['lowStock']->groupBy('kind')->map->count();
@@ -48,7 +48,7 @@
     .pd{--bg:#fff;--card:#fff;--ink:#0f172a;--mute:#5b6b82;--line:rgba(15,23,42,.08);--soft:rgba(15,23,42,.04);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -8px rgba(15,23,42,.10);color:var(--ink);font-feature-settings:"tnum"}
     .dark .pd{--card:#111827;--ink:#f1f5f9;--mute:#94a3b8;--line:rgba(255,255,255,.08);--soft:rgba(255,255,255,.04);--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -8px rgba(0,0,0,.5)}
     .pd *{box-sizing:border-box}
-    .pd-hero{position:relative;overflow:hidden;border-radius:22px;padding:44px 48px;color:#fff;background:radial-gradient(1200px 400px at 90% -20%,rgba(55,186,171,.5),transparent 60%),radial-gradient(800px 360px at -10% 120%,rgba(41,170,225,.5),transparent 60%),linear-gradient(135deg,#0b1a3a,#183068 55%,#1f4f93);box-shadow:0 20px 40px -18px rgba(30,27,75,.6)}
+    .pd-hero{position:relative;overflow:hidden;border-radius:22px;padding:34px 40px 36px;color:#fff;background:radial-gradient(1200px 400px at 90% -20%,rgba(55,186,171,.5),transparent 60%),radial-gradient(800px 360px at -10% 120%,rgba(41,170,225,.5),transparent 60%),linear-gradient(135deg,#0b1a3a,#183068 55%,#1f4f93);box-shadow:0 20px 40px -18px rgba(30,27,75,.6)}
     .pd-hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(90deg,transparent,#000 70%);pointer-events:none}
     .pd-hero h1{font-size:2.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:0}
     .pd-hero p{margin:6px 0 0;color:rgba(255,255,255,.72);font-size:1.1rem}
@@ -57,12 +57,12 @@
     .pd-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;position:relative;z-index:1}
     .pd-btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:12px;font-weight:600;font-size:1rem;text-decoration:none;transition:.18s;border:1px solid rgba(255,255,255,.18);color:#fff;background:rgba(255,255,255,.1);backdrop-filter:blur(6px)}
     .pd-btn:hover{background:rgba(255,255,255,.2);transform:translateY(-1px)}
-    .pd-btn.primary{background:linear-gradient(135deg,#29aae1,#2f6ab5);color:#fff;border-color:transparent;box-shadow:0 8px 20px -6px rgba(41,170,225,.7)}
+    .pd-btn.primary{background:linear-gradient(135deg,var(--akp-sky),#2f6ab5);color:#fff;border-color:transparent;box-shadow:0 8px 20px -6px rgba(41,170,225,.7)}
     .pd-btn.primary:hover{filter:brightness(1.06)}
     .pd-btn svg{width:20px;height:20px}
     .pd-grid{display:grid;gap:24px;margin-top:24px}
     .pd-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
-    @media(max-width:1300px){.pd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:1080px){.pd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:640px){.pd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pd-kpi .pd-val{font-size:1.5rem}}
     .pd-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:.2s}
     .pd-card.hover:hover{transform:translateY(-3px);box-shadow:0 18px 36px -14px rgba(15,23,42,.25)}
@@ -96,7 +96,7 @@
     .pd-bar{margin-bottom:12px}
     .pd-bar .r{display:flex;justify-content:space-between;font-size:1rem;margin-bottom:5px}
     .pd-bar .t{height:12px;border-radius:99px;background:var(--soft);overflow:hidden}
-    .pd-bar .t span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#29aae1,#37baab)}
+    .pd-bar .t span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--akp-sky),#37baab)}
     .pd-ring{display:grid;place-items:center;position:relative;margin:4px auto 10px;width:210px;height:210px}
     .pd-ring svg{transform:rotate(-90deg);width:210px;height:210px}
     .pd-ring .c{position:absolute;text-align:center}
@@ -107,7 +107,7 @@
     .pd-cols2 div{display:flex;align-items:center;gap:7px}.pd-cols2 i{width:8px;height:8px;border-radius:50%}.pd-cols2 b{margin-left:auto}
     .pd-mini{display:flex;align-items:flex-end;gap:10px;height:210px;padding-top:6px}
     .pd-mini div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
-    .pd-mini span{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#1f6fb5,#6aa6d8);min-height:3px;transition:.2s}
+    .pd-mini span{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--akp-blue),#6aa6d8);min-height:3px;transition:.2s}
     .pd-mini div:hover span{filter:brightness(1.15)}
     .pd-mini small{font-size:.7rem;color:var(--mute)}
     .pd-mini em{font-style:normal;font-size:.68rem;color:var(--mute);font-weight:600}
@@ -122,13 +122,14 @@
     .pd-item time{font-size:.72rem;color:var(--mute);white-space:nowrap}
     .pd-tabs{display:grid;gap:14px}
     .pd-al h4{font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 6px;display:flex;align-items:center;gap:8px}
-    .pd-al h4 em{font-style:normal;background:#d64545;color:#fff;border-radius:99px;padding:1px 7px;font-size:.68rem}
+    .pd-al h4 em{font-style:normal;background:var(--akp-danger);color:#fff;border-radius:99px;padding:1px 7px;font-size:.68rem}
     .pd-al .row{display:flex;justify-content:space-between;gap:8px;font-size:.95rem;padding:6px 10px;border-radius:10px;background:var(--soft);margin-bottom:4px}
     .pd-al .row span:last-child{font-weight:700;white-space:nowrap}
     .pd-ok{display:flex;gap:12px;align-items:center;padding:18px;border-radius:14px;background:linear-gradient(135deg,rgba(47,169,155,.14),rgba(47,169,155,.04));color:#17766b;font-weight:600}
     .pd-ok svg{width:28px;height:28px}
     .pd-empty{color:var(--mute);font-size:.85rem;padding:10px 0}
-    .pd{--sp1:#1f6fb5;--sp2:#2fa99b}
+    .pd-card>.pd-empty{display:grid;place-items:center;text-align:center;min-height:140px;border:1px dashed var(--line);border-radius:12px;margin-top:6px}
+    .pd{--sp1:var(--akp-blue);--sp2:var(--akp-teal)}
     .dark .pd{--sp1:#3987e5;--sp2:#37baab}
     .pd-sp-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
     .pd-sp-tile{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -187,22 +188,49 @@
     .pd-mx th.l,.pd-mx td.l{text-align:left;font-weight:700}
     .pd-mx td.z{color:var(--mute)}.pd-mx td.t{font-weight:800;background:var(--soft)}.pd-mx td.warn{background:rgba(214,69,69,.10);color:#b13a3a;font-weight:800}
     .pd-mx tfoot td{font-weight:800;background:var(--soft)}
-    .pd a.pd-mxl{color:inherit;text-decoration:none;font-weight:700}.pd a.pd-mxl:hover{text-decoration:underline;text-underline-offset:3px;color:#1f6fb5}
+    .pd a.pd-mxl{color:inherit;text-decoration:none;font-weight:700}.pd a.pd-mxl:hover{text-decoration:underline;text-underline-offset:3px;color:var(--akp-blue)}
     .pd-mx-sub{font-size:.8rem;color:var(--mute);margin-top:10px}
-    .pd-cnt{display:inline-block;min-width:30px;padding:2px 9px;border-radius:99px;background:#e8f1fa;border:1px solid #cfe2f4;color:#195f9d;font-size:.78rem;font-weight:700;text-align:center}
-    .pd-cnt-total{background:#1f6fb5;border-color:#1f6fb5;color:#fff;font-size:.82rem}
+    .pd-cnt{display:inline-block;min-width:30px;padding:2px 9px;border-radius:99px;background:#e8f1fa;border:1px solid #cfe2f4;color:var(--akp-blue-600);font-size:.78rem;font-weight:700;text-align:center}
+    .pd-cnt-total{background:var(--akp-blue);border-color:var(--akp-blue);color:#fff;font-size:.82rem}
     .pd-val2{display:inline-block;padding:5px 12px;border-radius:8px;color:#fff;font-size:.82rem;font-weight:700;text-transform:none}
-    .pd-val2{background:#eef3fa!important;color:#10264a!important;border:1px solid #dbe5f2;font-weight:650!important}.pd-dept td.n i{background:#6aa6d8!important;box-shadow:none!important}.pd-dept td.n{border-left:3px solid #dbe5f2!important}.pd-dept td{text-transform:none!important}
+    .pd-val2{background:#eef3fa!important;color:var(--akp-navy)!important;border:1px solid #dbe5f2;font-weight:650!important}.pd-dept td.n i{background:#6aa6d8!important;box-shadow:none!important}.pd-dept td.n{border-left:3px solid #dbe5f2!important}.pd-dept td{text-transform:none!important}
     @media(max-width:640px){.pd-dept th,.pd-dept td{padding:10px 8px;font-size:.8rem}}
     @media(max-width:640px){.pd-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pd-btn{padding:11px 12px;font-size:.88rem;gap:6px;justify-content:flex-start;min-width:0}.pd-btn.primary{grid-column:1/-1;justify-content:center}.pd-btn svg{flex:none;width:18px;height:18px}.pd-hero{padding:22px 18px}.pd-hero h1{font-size:1.4rem}.pd-val{font-size:1.7rem}}
+
+    /* Hero premium: sapaan dihapus, tombol modul satu baris */
+    .pd-hero .pd-lead{margin:0 0 4px;font-size:1.35rem;font-weight:500;color:rgba(255,255,255,.78);letter-spacing:-.005em}
+    .pd-hero .pd-lead b{color:#fff;font-weight:700}
+    .pd-hero{box-shadow:0 24px 48px -20px rgba(11,26,58,.75),inset 0 1px 0 rgba(255,255,255,.12)}
+    .pd-actions{flex-wrap:nowrap;gap:clamp(6px,.8vw,10px);margin-top:24px}
+    .pd-btn{flex:1 1 auto;min-width:0;justify-content:center;white-space:nowrap;gap:clamp(5px,.6vw,8px);padding:13px clamp(7px,.9vw,16px);font-size:clamp(.74rem,.92vw,.92rem);letter-spacing:.005em;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px -10px rgba(0,0,0,.6)}
+    .pd-btn svg{flex:none;width:clamp(15px,1.3vw,19px);height:clamp(15px,1.3vw,19px);opacity:.95}
+    .pd-btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1));border-color:rgba(255,255,255,.38);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 22px -10px rgba(0,0,0,.7)}
+    .pd-btn.primary{background:linear-gradient(135deg,#3db6ee,#2f6ab5);border-color:rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px -8px rgba(41,170,225,.8)}
+    @media(max-width:1000px){.pd-actions{overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;margin-bottom:-8px}.pd-actions::-webkit-scrollbar{display:none}.pd-btn{flex:0 0 auto;min-width:max-content}}
+    @media(max-width:640px){.pd-actions{display:flex;flex-wrap:nowrap}.pd-btn{flex:0 0 auto;padding:11px 14px}.pd-btn.primary{grid-column:auto}.pd-hero .pd-lead{font-size:1.05rem}}
+
+    /* KPI satu baris, ringkas dan rata */
+    .pd-kpis{gap:12px}
+    .pd-kpi{padding:14px 14px 12px!important;display:flex;flex-direction:column}
+    .pd-kpi .top{align-items:center;gap:8px}
+    .pd-kpi .top{align-items:flex-start}
+    .pd-kpi .pd-label{font-size:.66rem;letter-spacing:.04em;line-height:1.3;min-height:2.6em;display:flex;align-items:center;flex:1;min-width:0;padding-top:0}
+    .pd-kpi .pd-ico{width:32px;height:32px;border-radius:10px;box-shadow:0 4px 10px -5px rgba(31,111,181,.6)}
+    .pd-kpi .pd-ico svg{width:17px;height:17px}
+    .pd-kpi .pd-val{font-size:1.75rem!important;margin-top:8px!important;line-height:1.1}
+    .pd-kpi .pd-val small{font-size:.75rem}
+    .pd-kpi .pd-sub{font-size:.76rem;line-height:1.35;margin-top:2px}
+    .pd-kpi .pd-spark{height:30px;margin-top:auto;padding-top:8px}
+    .pd-kpi .pd-badge{font-size:.64rem;padding:2px 7px;margin:4px 3px 0 0}
+    .pd-kpi .pd-badge-wrap{white-space:normal}
+    @media(max-width:1500px){.pd-kpi .pd-val{font-size:1.5rem!important}.pd-kpi .pd-sub{font-size:.72rem}}
 </style>
 
 <div class="pd">
     {{-- HERO --}}
     <section class="pd-hero">
         <span class="pd-pill"><i></i> {{ now()->translatedFormat('l, d F Y') }} · WITA</span>
-        <h1>{{ $greet }}, {{ \Illuminate\Support\Str::of($d['user']->name)->explode(' ')->first() }}</h1>
-        <p>
+        <p class="pd-lead">
             @if($alertCount)
                 Ada <b style="color:#bfe6f5">{{ $alertCount }} hal</b> yang perlu perhatian hari ini.
             @else
@@ -229,10 +257,10 @@
     <section class="pd-grid pd-kpis">
         @php
             $kpis = [
-                ['Total aset', $d['total'], 'aset aktif', 'box', 'linear-gradient(135deg,#1f6fb5,#29aae1)', '#29aae1', $d['added'], 'ditambah / bln', $this->assetsUrl(['aktif' => true])],
-                ['Dipakai', $d['deployed'], $d['util'] . '% utilisasi', 'user', 'linear-gradient(135deg,#1f6fb5,#29aae1)', '#1f6fb5', $d['moves'], 'stok keluar / bln', $this->assetsUrl(['status' => 'deployed'])],
-                ['Tersedia', $d['available'], 'siap diserahkan', 'check', 'linear-gradient(135deg,#1f6fb5,#29aae1)', '#2fa99b', $d['added'], null, $this->assetsUrl(['status' => 'available'])],
-                ['Dalam perbaikan', $d['repair'], $d['openRepairs'] . ' tiket terbuka', 'wrench', 'linear-gradient(135deg,#1f6fb5,#29aae1)', '#d99a2b', $d['repairCost'], 'biaya / bln', $this->assetsUrl(['status' => 'repair'])],
+                ['Total aset', $d['total'], 'aset aktif', 'box', 'linear-gradient(135deg,var(--akp-blue),var(--akp-sky))', 'var(--akp-sky)', $d['added'], 'ditambah / bln', $this->assetsUrl(['aktif' => true])],
+                ['Dipakai', $d['deployed'], $d['util'] . '% utilisasi', 'user', 'linear-gradient(135deg,var(--akp-blue),var(--akp-sky))', 'var(--akp-blue)', $d['moves'], 'stok keluar / bln', $this->assetsUrl(['status' => 'deployed'])],
+                ['Tersedia', $d['available'], 'siap diserahkan', 'check', 'linear-gradient(135deg,var(--akp-blue),var(--akp-sky))', 'var(--akp-teal)', $d['added'], null, $this->assetsUrl(['status' => 'available'])],
+                ['Dalam perbaikan', $d['repair'], $d['openRepairs'] . ' tiket terbuka', 'wrench', 'linear-gradient(135deg,var(--akp-blue),var(--akp-sky))', '#d99a2b', $d['repairCost'], 'biaya / bln', $this->assetsUrl(['status' => 'repair'])],
             ];
         @endphp
         @foreach($kpis as [$label, $val, $sub, $ic, $grad, $col, $series, $note, $href])
@@ -249,7 +277,7 @@
         <div class="pd-card hover pd-kpi pd-stretch">
             <div class="top">
                 <div class="pd-label">Stok ≤ minimum</div>
-                <div class="pd-ico" style="background:{{ $d['lowStock']->count() ? 'linear-gradient(135deg,#d64545,#e25555)' : 'linear-gradient(135deg,#1f6fb5,#29aae1)' }}">{!! $svg('alert') !!}</div>
+                <div class="pd-ico" style="background:{{ $d['lowStock']->count() ? 'linear-gradient(135deg,var(--akp-danger),#e25555)' : 'linear-gradient(135deg,var(--akp-blue),var(--akp-sky))' }}">{!! $svg('alert') !!}</div>
             </div>
             <div class="pd-val"><a class="pd-main" href="{{ $lowMain }}">{{ $d['lowStock']->count() }}<small>item</small></a></div>
             <div class="pd-sub">{{ $d['lowStock']->count() ? 'perlu dibeli segera' : 'stok aman' }}
@@ -266,12 +294,12 @@
         <div class="pd-card hover pd-kpi pd-stretch">
             <div class="top">
                 <div class="pd-label">Nilai buku aset</div>
-                <div class="pd-ico" style="background:linear-gradient(135deg,#29aae1,#29aae1)">{!! $svg('coin') !!}</div>
+                <div class="pd-ico" style="background:linear-gradient(135deg,var(--akp-sky),var(--akp-sky))">{!! $svg('coin') !!}</div>
             </div>
             <div class="pd-val" style="font-size:1.45rem;margin-top:14px"><a class="pd-main" href="{{ \App\Filament\Pages\Reports::getUrl() }}" title="Buka laporan penyusutan & nilai aset">{{ $rpShort($d['book']) }}</a></div>
             <div class="pd-sub">perolehan {{ $rpShort($d['depCost']) }} · susut {{ now()->year }}: {{ $rpShort($d['depYear']) }}</div>
-            <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:4px"><span class="pd-badge pd-badge-wrap" style="background:rgba(31,111,181,.10);color:#195f9d"><a class="pd-over" href="{{ $this->assetsUrl(['status' => 'lost']) }}">{{ $d['lost'] }} hilang</a> · <a class="pd-over" href="{{ $this->assetsUrl(['status' => 'borrowed']) }}">{{ $d['borrowed'] }} dipinjam</a></span>
-                <span class="pd-badge pd-badge-wrap" style="background:rgba(31,111,181,.10);color:#195f9d"><a class="pd-over" href="{{ \App\Filament\Resources\RentalAssets\RentalAssetResource::getUrl() }}">{{ $d['rentalCount'] }} sewa · {{ $rpShort($d['rentalMonthly']) }}/bln</a></span></div>
+            <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:4px"><span class="pd-badge pd-badge-wrap" style="background:rgba(31,111,181,.10);color:var(--akp-blue-600)"><a class="pd-over" href="{{ $this->assetsUrl(['status' => 'lost']) }}">{{ $d['lost'] }} hilang</a> · <a class="pd-over" href="{{ $this->assetsUrl(['status' => 'borrowed']) }}">{{ $d['borrowed'] }} dipinjam</a></span>
+                <span class="pd-badge pd-badge-wrap" style="background:rgba(31,111,181,.10);color:var(--akp-blue-600)"><a class="pd-over" href="{{ \App\Filament\Resources\RentalAssets\RentalAssetResource::getUrl() }}">{{ $d['rentalCount'] }} sewa · {{ $rpShort($d['rentalMonthly']) }}/bln</a></span></div>
         </div>
     </section>
 
@@ -303,13 +331,22 @@
         </div>
 
         <div class="pd-card pd-c7">
-            <div class="pd-h"><h3>Biaya perbaikan</h3><span>6 bulan</span></div>
-            @php $mx = max(max($d['repairCost']), 1); @endphp
-            <div class="pd-mini">
-                @foreach($d['repairCost'] as $i => $v)
-                    <div title="{{ $rp($v) }}"><em>{{ $v ? $rpShort($v) : '' }}</em><span style="height:{{ max($v / $mx * 100, 3) }}%"></span><small>{{ $d['labels'][$i] }}</small></div>
-                @endforeach
-            </div>
+            <div class="pd-h"><h3>Stok perlu dibeli</h3><span>{{ $d['lowStock']->count() }} item</span></div>
+            @if($d['lowStock']->isEmpty())
+                <div class="pd-empty">Semua stok di atas minimum.</div>
+            @else
+                <div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px"><table class="pd-mx">
+                    <thead><tr><th class="l">Barang</th><th>Jenis</th><th>Sisa</th><th>Minimum</th></tr></thead>
+                    <tbody>
+                        @foreach($d['lowStock']->sortBy('left')->take(10) as $it)
+                            @php $res = ['Accessory' => \App\Filament\Resources\Accessories\AccessoryResource::class, 'Consumable' => \App\Filament\Resources\Consumables\ConsumableResource::class, 'Komponen' => \App\Filament\Resources\Components\ComponentResource::class][$it['kind']] ?? null; @endphp
+                            <tr><td class="l">@if($res)<a class="pd-mxl" href="{{ $this->lowStockUrl($res) }}">{{ $it['name'] }}</a>@else{{ $it['name'] }}@endif</td><td>{{ $it['kind'] }}</td>
+                                <td class="{{ $it['left'] <= 0 ? 'warn' : '' }}">{{ rtrim(rtrim(number_format((float) $it['left'], 2, ',', '.'), '0'), ',') }}</td><td class="z">{{ rtrim(rtrim(number_format((float) $it['min'], 2, ',', '.'), '0'), ',') }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table></div>
+                @if($d['lowStock']->count() > 10)<div class="pd-mx-sub">Menampilkan 10 terendah dari {{ $d['lowStock']->count() }} item.</div>@endif
+            @endif
         </div>
     </section>
 
@@ -470,21 +507,14 @@
     {{-- RINCIAN: STOK PERLU DIBELI & PERBAIKAN TERBUKA --}}
     <section class="pd-grid pd-cols">
         <div class="pd-card pd-c6">
-            <div class="pd-h"><h3>Stok perlu dibeli</h3><span>{{ $d['lowStock']->count() }} item</span></div>
-            @if($d['lowStock']->isEmpty())
-                <div class="pd-empty">Semua stok di atas minimum.</div>
-            @else
-                <div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px"><table class="pd-mx">
-                    <thead><tr><th class="l">Barang</th><th>Jenis</th><th>Sisa</th><th>Minimum</th></tr></thead>
-                    <tbody>
-                        @foreach($d['lowStock']->sortBy('left')->take(10) as $it)
-                            @php $res = ['Accessory' => \App\Filament\Resources\Accessories\AccessoryResource::class, 'Consumable' => \App\Filament\Resources\Consumables\ConsumableResource::class, 'Komponen' => \App\Filament\Resources\Components\ComponentResource::class][$it['kind']] ?? null; @endphp
-                            <tr><td class="l">@if($res)<a class="pd-mxl" href="{{ $this->lowStockUrl($res) }}">{{ $it['name'] }}</a>@else{{ $it['name'] }}@endif</td><td>{{ $it['kind'] }}</td>
-                                <td class="{{ $it['left'] <= 0 ? 'warn' : '' }}">{{ rtrim(rtrim(number_format((float) $it['left'], 2, ',', '.'), '0'), ',') }}</td><td class="z">{{ rtrim(rtrim(number_format((float) $it['min'], 2, ',', '.'), '0'), ',') }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table></div>
-                @if($d['lowStock']->count() > 10)<div class="pd-mx-sub">Menampilkan 10 terendah dari {{ $d['lowStock']->count() }} item.</div>@endif
+            <div class="pd-h"><h3>Biaya perbaikan</h3><span>6 bulan</span></div>
+            @php $mx = max(max($d['repairCost']), 1); @endphp
+            @if(max($d['repairCost']) <= 0)<div class="pd-empty">Belum ada biaya perbaikan dalam 6 bulan terakhir.</div>@else
+            <div class="pd-mini">
+                @foreach($d['repairCost'] as $i => $v)
+                    <div title="{{ $rp($v) }}"><em>{{ $v ? $rpShort($v) : '' }}</em><span style="height:{{ max($v / $mx * 100, 3) }}%"></span><small>{{ $d['labels'][$i] }}</small></div>
+                @endforeach
+            </div>
             @endif
         </div>
         <div class="pd-card pd-c6">
@@ -539,7 +569,7 @@
                 @foreach($d['arrivals'] as $pl)
                     @php $pr = $pl->progress(); $dl = $pl->days_left; @endphp
                     <a class="pd-item" href="{{ \App\Filament\Resources\ArrivalPlans\ArrivalPlanResource::getUrl('view', ['record' => $pl]) }}">
-                        <span class="ic" style="background:{{ $pl->status === 'ready' ? '#2fa99b1f' : '#29aae11f' }};color:{{ $pl->status === 'ready' ? '#2fa99b' : '#29aae1' }}">{!! $svg('user') !!}</span>
+                        <span class="ic" style="background:{{ $pl->status === 'ready' ? 'var(--akp-teal)1f' : 'var(--akp-sky)1f' }};color:{{ $pl->status === 'ready' ? 'var(--akp-teal)' : 'var(--akp-sky)' }}">{!! $svg('user') !!}</span>
                         <span class="tx"><b>{{ $pl->name }} · {{ $pl->location?->name ?? '-' }}</b><span>{{ $pr['ready'] }} dari {{ $pr['total'] }} barang siap · {{ \App\Models\ArrivalPlan::STATUSES[$pl->status] }}</span></span>
                         <time>{{ $dl < 0 ? 'lewat ' . abs($dl) . ' hr' : ($dl === 0 ? 'hari ini' : $dl . ' hari lagi') }}</time>
                     </a>
@@ -559,11 +589,11 @@
                 <div class="pd-tabs" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
                     @if($d['lowStock']->count())
                         <div class="pd-al"><h4>Stok menipis <em>{{ $d['lowStock']->count() }}</em></h4>
-                            @foreach($d['lowStock']->take(5) as $s)<div class="row"><span>{{ $s['name'] }}</span><span style="color:#dc2626">{{ rtrim(rtrim(number_format($s['left'], 2, ',', '.'), '0'), ',') }} / min {{ rtrim(rtrim(number_format($s['min'], 2, ',', '.'), '0'), ',') }}</span></div>@endforeach</div>
+                            @foreach($d['lowStock']->take(5) as $s)<div class="row"><span>{{ $s['name'] }}</span><span style="color:var(--akp-danger)">{{ rtrim(rtrim(number_format($s['left'], 2, ',', '.'), '0'), ',') }} / min {{ rtrim(rtrim(number_format($s['min'], 2, ',', '.'), '0'), ',') }}</span></div>@endforeach</div>
                     @endif
                     @if($d['licenses']->count())
                         <div class="pd-al"><h4>Lisensi segera habis <em>{{ $d['licenses']->count() }}</em></h4>
-                            @foreach($d['licenses']->take(5) as $l)<div class="row"><span>{{ $l->name }}</span><span style="color:#dc2626">{{ $l->expires_at->format('d/m/Y') }} · {{ (int) now()->startOfDay()->diffInDays($l->expires_at, false) }} hr</span></div>@endforeach</div>
+                            @foreach($d['licenses']->take(5) as $l)<div class="row"><span>{{ $l->name }}</span><span style="color:var(--akp-danger)">{{ $l->expires_at->format('d/m/Y') }} · {{ (int) now()->startOfDay()->diffInDays($l->expires_at, false) }} hr</span></div>@endforeach</div>
                     @endif
                     @if($d['warranty']->count())
                         <div class="pd-al"><h4>Garansi habis ≤ 30 hari <em>{{ $d['warranty']->count() }}</em></h4>
@@ -571,23 +601,23 @@
                     @endif
                     @if($d['lateRepairs']->count())
                         <div class="pd-al"><h4>Perbaikan &gt; 14 hari <em>{{ $d['lateRepairs']->count() }}</em></h4>
-                            @foreach($d['lateRepairs']->take(5) as $r)<div class="row"><span>{{ $r->asset?->asset_tag }}</span><span style="color:#dc2626">{{ (int) $r->reported_at->diffInDays(now()) }} hari</span></div>@endforeach</div>
+                            @foreach($d['lateRepairs']->take(5) as $r)<div class="row"><span>{{ $r->asset?->asset_tag }}</span><span style="color:var(--akp-danger)">{{ (int) $r->reported_at->diffInDays(now()) }} hari</span></div>@endforeach</div>
                     @endif
                     @if($d['resignedHolding']->count())
                         <div class="pd-al"><h4>Resign masih pegang barang <em>{{ $d['resignedHolding']->count() }}</em></h4>
-                            @foreach($d['resignedHolding']->take(5) as $e)<div class="row"><span>{{ $e->name }}</span><span style="color:#dc2626">tarik barang</span></div>@endforeach</div>
+                            @foreach($d['resignedHolding']->take(5) as $e)<div class="row"><span>{{ $e->name }}</span><span style="color:var(--akp-danger)">tarik barang</span></div>@endforeach</div>
                     @endif
                     @if($d['arrivalsAtRisk']->count())
                         <div class="pd-al"><h4>Kedatangan ≤ 7 hari belum siap <em>{{ $d['arrivalsAtRisk']->count() }}</em></h4>
-                            @foreach($d['arrivalsAtRisk']->take(5) as $pl)@php $pr = $pl->progress(); @endphp<div class="row"><span>{{ $pl->name }}</span><span style="color:#dc2626">{{ $pr['ready'] }}/{{ $pr['total'] }} siap · {{ $pl->days_left < 0 ? 'lewat ' . abs($pl->days_left) . ' hr' : $pl->days_left . ' hr' }}</span></div>@endforeach</div>
+                            @foreach($d['arrivalsAtRisk']->take(5) as $pl)@php $pr = $pl->progress(); @endphp<div class="row"><span>{{ $pl->name }}</span><span style="color:var(--akp-danger)">{{ $pr['ready'] }}/{{ $pr['total'] }} siap · {{ $pl->days_left < 0 ? 'lewat ' . abs($pl->days_left) . ' hr' : $pl->days_left . ' hr' }}</span></div>@endforeach</div>
                     @endif
                     @if($d['rentalExpiring']->count())
                         <div class="pd-al"><h4>Sewa aset segera berakhir <em>{{ $d['rentalExpiring']->count() }}</em></h4>
-                            @foreach($d['rentalExpiring']->take(5) as $a)<div class="row"><span>{{ $a->asset_tag }} {{ $a->model }}</span><span style="color:#dc2626">{{ $a->rental_days_left < 0 ? 'lewat ' . abs($a->rental_days_left) . ' hr' : $a->rental_end->format('d/m/Y') . ' · ' . $a->rental_days_left . ' hr' }}</span></div>@endforeach</div>
+                            @foreach($d['rentalExpiring']->take(5) as $a)<div class="row"><span>{{ $a->asset_tag }} {{ $a->model }}</span><span style="color:var(--akp-danger)">{{ $a->rental_days_left < 0 ? 'lewat ' . abs($a->rental_days_left) . ' hr' : $a->rental_end->format('d/m/Y') . ' · ' . $a->rental_days_left . ' hr' }}</span></div>@endforeach</div>
                     @endif
                     @if($d['overSeats']->count())
                         <div class="pd-al"><h4>Seat melebihi lisensi <em>{{ $d['overSeats']->count() }}</em></h4>
-                            @foreach($d['overSeats']->take(5) as $l)<div class="row"><span>{{ $l->name }}</span><span style="color:#dc2626">{{ $l->seats_used }} / {{ $l->seats }}</span></div>@endforeach</div>
+                            @foreach($d['overSeats']->take(5) as $l)<div class="row"><span>{{ $l->name }}</span><span style="color:var(--akp-danger)">{{ $l->seats_used }} / {{ $l->seats }}</span></div>@endforeach</div>
                     @endif
                 </div>
             @endif

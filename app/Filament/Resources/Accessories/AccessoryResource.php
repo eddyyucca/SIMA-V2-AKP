@@ -62,8 +62,8 @@ class AccessoryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->headerActions(\App\Filament\Support\StockToolbar::actions(\App\Models\Accessory::class))->columns([
-            TextColumn::make('name')->label('Nama')->searchable()->sortable(),
-            TextColumn::make('category.name')->label('Kategori'),
+            TextColumn::make('name')->label('Nama')->searchable()->sortable()->copyable(),
+            TextColumn::make('category.name')->label('Kategori')->searchable()->sortable(),
             TextColumn::make('qty_total')->label('Total')->sortable(),
             TextColumn::make('qty_available')->label('Tersedia')->sortable()->badge()
                 ->color(fn ($record) => $record->isLow() ? 'danger' : 'success'),
@@ -74,6 +74,7 @@ class AccessoryResource extends Resource
             TextColumn::make('average_price')->label('Harga rata-rata')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('stock_value')->label('Nilai stok')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
+            \Filament\Tables\Filters\SelectFilter::make('category_id')->label('Kategori')->searchable()->options(fn () => \App\Models\Category::where('type', 'accessory')->orderBy('name')->pluck('name', 'id')->all()),
             Filter::make('low')->label('Stok ≤ minimum')->query(fn ($query) => $query->whereColumn('qty_available', '<=', 'min_qty')),
             TrashedFilter::make(),
         ])->recordActions([

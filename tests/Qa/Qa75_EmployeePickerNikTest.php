@@ -19,7 +19,7 @@ class Qa75_EmployeePickerNikTest extends TestCase
 
         $o = Employee::activeOptionsWithNik();
 
-        $this->assertSame('Budi Uji (NIK 99900011)', $o[$a->id]);
+        $this->assertSame('Budi Uji - 99900011', $o[$a->id]);
         $this->assertSame('Tanpa Nik Uji', $o[$b->id]);
         $this->assertArrayNotHasKey($c->id, $o);
     }

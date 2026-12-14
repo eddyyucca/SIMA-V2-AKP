@@ -30,11 +30,21 @@ class Employee extends Model
     /** Riwayat BAST barang pendukung (accessories, consumable, komponen) yang pernah diserahkan / dikembalikan, terbaru dulu. */
     public function accessoryHandovers() { return $this->hasMany(AccessoryHandover::class)->orderByDesc('handed_at')->orderByDesc('id'); }
 
-    /** Pilihan karyawan aktif untuk form: "NAMA (NIK 32601234)"; NIK ikut bisa dicari. Tanpa NIK hanya nama. */
+    /** Pilihan karyawan aktif untuk form: "NAMA - 32601234"; NIK ikut bisa dicari. Tanpa NIK hanya nama. */
     public static function activeOptionsWithNik(): array
     {
         return static::where('status', 'active')->orderBy('name')->get(['id', 'name', 'nik'])
-            ->mapWithKeys(fn ($e) => [$e->id => $e->name . ($e->nik ? ' (NIK ' . $e->nik . ')' : '')])->all();
+            ->mapWithKeys(fn ($e) => [$e->id => $e->optionLabel()])->all();
+    }
+
+    /** Label pilihan karyawan: "NAMA - NIK" (dicari lewat nama maupun NIK). */
+    public function optionLabel(): string { return $this->name . ($this->nik ? ' - ' . $this->nik : ''); }
+
+    /** Semua karyawan (atau yang aktif saja) sebagai [id => "NAMA - NIK"]. */
+    public static function optionsWithNik(bool $activeOnly = false): array
+    {
+        return static::when($activeOnly, fn ($q) => $q->where('status', 'active'))->orderBy('name')->get(['id', 'name', 'nik'])
+            ->mapWithKeys(fn ($e) => [$e->id => $e->optionLabel()])->all();
     }
 
     public function isActive(): bool { return $this->status === 'active'; }

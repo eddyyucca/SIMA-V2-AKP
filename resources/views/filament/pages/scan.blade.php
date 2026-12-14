@@ -8,33 +8,43 @@
         </div>
 
         @if($card)
-            <div style="margin-top:20px;border:1px solid rgba(127,127,127,.35);border-radius:12px;padding:16px">
-                <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-                    <div>
-                        <div style="font-size:12px;color:#888">{{ $card['category'] }}</div>
-                        <div style="font-size:20px;font-weight:800">{{ $card['tag'] }}</div>
-                        <div>{{ $card['name'] }}</div>
-                        <div style="font-size:13px;color:#888">SN: {{ $card['serial'] }} · Lokasi: {{ $card['location'] }}</div>
-                    </div>
-                    <span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(127,127,127,.18)">{{ $card['status'] }}</span>
+            @php $h = $card['holder']; $sc = match ($card['status_key']) { 'available' => 'var(--akp-success)', 'deployed' => 'var(--akp-info)', 'repair' => 'var(--akp-warning)', default => 'var(--akp-muted-2)' }; @endphp
+            <style>
+                .sc-card{margin-top:20px;width:100%;max-width:720px;background:#fff;border:1px solid var(--akp-line);border-radius:var(--akp-r-lg);box-shadow:var(--akp-shadow);overflow:hidden}
+                .dark .sc-card{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+                .sc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;background:linear-gradient(120deg,var(--akp-navy),var(--akp-blue));color:#fff}
+                .sc-top small{opacity:.8;font-weight:600;letter-spacing:.04em}.sc-top b{font-size:.95rem}
+                .sc-badge{font-size:.75rem;font-weight:700;padding:3px 12px;border-radius:var(--akp-r-pill);background:#fff;color:#0f1c33;display:inline-flex;align-items:center;gap:6px}
+                .sc-badge i{width:8px;height:8px;border-radius:50%;display:inline-block}
+                .sc-facts{display:grid;grid-template-columns:1.45fr 1.1fr 1fr;gap:1px;background:var(--akp-line)}
+                .sc-facts>div{background:#fff;padding:14px 16px;min-width:0}.dark .sc-facts>div{background:#111827}
+                .sc-facts span{display:block;font-size:.7rem;font-weight:700;letter-spacing:.06em;color:var(--akp-muted);text-transform:uppercase}
+                .sc-facts b{display:block;margin-top:4px;font-size:1rem;font-weight:800;overflow-wrap:anywhere;user-select:all}
+                .sc-body{padding:14px 18px 16px}
+                .sc-body table{border-collapse:collapse;font-size:.9rem}.sc-body td{padding:3px 16px 3px 0}.sc-body td:first-child{color:var(--akp-muted)}
+                @media(max-width:640px){.sc-facts{grid-template-columns:1fr}}
+            </style>
+            <div class="sc-card">
+                <div class="sc-top"><div><small>{{ strtoupper($card['category'] ?? 'ASET') }}</small><br><b>{{ $card['name'] }}</b></div><span class="sc-badge"><i style="background:{{ $sc }}"></i>{{ $card['status'] }}</span></div>
+                <div class="sc-facts">
+                    <div><span>Nomor Aset</span><b>{{ $card['tag'] }}</b></div>
+                    <div><span>Serial Number</span><b>{{ $card['serial'] }}</b></div>
+                    <div><span>Pemegang saat ini</span><b style="{{ $h ? '' : 'color:var(--akp-muted);font-weight:600' }}">{{ $h ? $h['name'] : (($card['placed'] ?? false) ? 'Di lokasi (tanpa penerima)' : 'Belum ada pemegang (stok IT)') }}@if($h && $h['resigned']) <small style="color:var(--akp-danger);font-size:.75rem">(resigned)</small>@endif</b></div>
                 </div>
-
-                <hr style="margin:12px 0;border:0;border-top:1px solid rgba(127,127,127,.25)">
-                <div style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#888;margin-bottom:6px">PEMEGANG SAAT INI</div>
-                @if($card['holder'])
-                    @php $h = $card['holder']; @endphp
-                    <div style="font-size:18px;font-weight:700">{{ $h['name'] }}@if($h['resigned']) <span style="color:#dc2626;font-size:13px">(resigned)</span>@endif</div>
-                    <table style="margin-top:6px;font-size:14px;border-collapse:collapse">
-                        <tr><td style="color:#888;padding:2px 14px 2px 0">NIK</td><td><b>{{ $h['nik'] }}</b></td></tr>
-                        <tr><td style="color:#888;padding:2px 14px 2px 0">Department</td><td><b>{{ $h['department'] }}</b></td></tr>
-                        <tr><td style="color:#888;padding:2px 14px 2px 0">Jabatan</td><td><b>{{ $h['position'] }}</b></td></tr>
-                        @if($h['since'])<tr><td style="color:#888;padding:2px 14px 2px 0">Sejak</td><td>{{ $h['since'] }}@if($h['bast']) · {{ $h['bast'] }}@endif</td></tr>@endif
-                    </table>
-                @else
-                    <div style="font-size:15px;font-weight:600">{{ ($card['placed'] ?? false) ? 'Dipakai di lokasi: ' . $card['location'] . ' (tanpa penerima)' : 'Belum ada pemegang (stok IT)' }}</div>
-                @endif
-
-                <div style="margin-top:14px"><a href="{{ $card['url'] }}" style="color:#1f78b0;font-weight:600">Buka detail aset →</a></div>
+                <div class="sc-body">
+                    @if($h)
+                        <table>
+                            <tr><td>NIK</td><td><b>{{ $h['nik'] }}</b></td></tr>
+                            <tr><td>Department</td><td><b>{{ $h['department'] }}</b></td></tr>
+                            <tr><td>Jabatan</td><td><b>{{ $h['position'] }}</b></td></tr>
+                            <tr><td>Lokasi</td><td><b>{{ $card['location'] }}</b></td></tr>
+                            @if($h['since'])<tr><td>Sejak</td><td>{{ $h['since'] }}@if($h['bast']) · {{ $h['bast'] }}@endif</td></tr>@endif
+                        </table>
+                    @else
+                        <table><tr><td>Lokasi</td><td><b>{{ $card['location'] }}</b></td></tr></table>
+                    @endif
+                    <div style="margin-top:12px"><a href="{{ $card['url'] }}" style="color:var(--akp-blue);font-weight:600">Buka detail aset →</a></div>
+                </div>
             </div>
         @endif
     </div>

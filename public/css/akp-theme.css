@@ -18,6 +18,15 @@
     --akp-shadow: 0 1px 2px rgba(16, 38, 74, .04), 0 6px 18px -8px rgba(16, 38, 74, .10);
     --akp-shadow-lg: 0 24px 60px -20px rgba(16, 38, 74, .35);
     --akp-radius: 12px;
+    /* Status (semantik): dipakai dashboard, laporan, badge. Jangan tulis hex status langsung. */
+    --akp-success: #27ae60;
+    --akp-warning: #f2994a;
+    --akp-danger: #d64545;
+    --akp-info: #2f80ed;
+    --akp-muted-2: #6b7893;
+    --akp-surface: #eef2f9;
+    /* Skala radius: sm 8 · md 12 · lg 16 · pill */
+    --akp-r-sm: 8px; --akp-r-md: 12px; --akp-r-lg: 16px; --akp-r-pill: 999px;
 }
 
 html:not(.dark) body, html:not(.dark) .fi-body { background: var(--akp-bg); color: var(--akp-ink); }
@@ -175,3 +184,27 @@ html:not(.dark) [style*="color:#888"], html:not(.dark) [style*="color: #888"] { 
 
 /* merah inline (#dc2626) di atas latar abu-abu tipis = 4,46:1 → sedikit lebih gelap agar lolos AA */
 html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
+
+/* Teks di tabel boleh diblok & disalin (juga di baris yang bisa diklik) */
+.fi-ta-cell, .fi-ta-cell * , .fi-ta-text { -webkit-user-select: text; user-select: text; }
+
+/* Toolbar tabel: tombol ikon tidak saling menimpa (filter, kolom, badge), jarak seragam */
+.fi-ta-header-toolbar { gap: .5rem; flex-wrap: wrap; }
+.fi-ta-header-toolbar .fi-ta-actions, .fi-ta-header-toolbar > div { display: flex; align-items: center; gap: .375rem; }
+.fi-ta-header-toolbar .fi-icon-btn { position: relative; }
+.fi-ta-header-toolbar .fi-icon-btn .fi-badge { top: -.35rem; inset-inline-end: -.35rem; position: absolute; }
+/* Fokus keyboard terlihat jelas di seluruh aplikasi */
+.fi-btn:focus-visible, .fi-icon-btn:focus-visible, .pd-btn:focus-visible, .rp-btn:focus-visible { outline: 2px solid var(--akp-sky); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pd-btn, .rp-card, .rp-btn, .rp-save { transition: none !important; transform: none !important; } }
+.fi-ta-header-toolbar .fi-icon-btn { margin: 0 !important; flex: none; }
+.fi-ta-header-toolbar .fi-dropdown, .fi-ta-header-toolbar .fi-ta-col-manager-dropdown, .fi-ta-header-toolbar .fi-ta-filters-dropdown { margin: 0 !important; }
+
+/* Toolbar tabel (cari / filter / kolom) tetap terlihat saat tabel panjang di-scroll */
+.fi-ta-header-toolbar { position: sticky; top: 4rem; z-index: 20; background: #fff; border-radius: 14px 14px 0 0; }
+.dark .fi-ta-header-toolbar { background: #111827; }
+.fi-ta-ctn, .fi-ta { overflow: visible; }
+/* Badge jumlah filter: kecil di pojok, tidak menutupi ikon corong */
+.fi-ta-header-toolbar .fi-icon-btn .fi-badge, .fi-ta-header-toolbar .fi-icon-btn-badge-ctn { position: absolute !important; top: -.2rem !important; inset-inline-end: -.2rem !important; min-width: 1.05rem; height: 1.05rem; padding: 0 .25rem; font-size: .6rem; line-height: 1.05rem; z-index: 2; pointer-events: none; }
+.fi-ta-header-toolbar .fi-icon-btn > svg, .fi-ta-header-toolbar .fi-icon-btn .fi-icon { position: relative; z-index: 1; }
+/* sticky butuh induk yang tinggi: bungkus header dibuat "transparan" agar toolbar menempel sepanjang tabel */
+.fi-ta-header-ctn { display: contents; }

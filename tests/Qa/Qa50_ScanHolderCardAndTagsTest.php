@@ -92,7 +92,7 @@ class Qa50_ScanHolderCardAndTagsTest extends QaTestCase
         $card = $t->get('card');
         $this->assertSame($asset->asset_tag, $card['tag']);
         $this->assertSame([$emp->name, $emp->nik ?: '-', $emp->department?->name ?: '-', $emp->position ?: '-'], [$card['holder']['name'], $card['holder']['nik'], $card['holder']['department'], $card['holder']['position']]);
-        $t->assertSee($emp->name)->assertSee('PEMEGANG SAAT INI')->assertSee('Buka detail aset');
+        $t->assertSee($emp->name)->assertSee('Pemegang saat ini')->assertSee('Buka detail aset');
         if ($emp->nik) $t->assertSee($emp->nik);
         // hanya data yang disetujui: tanpa telepon / email
         $t->assertDontSee((string) $emp->email);

@@ -42,7 +42,7 @@ class AssetAssignmentResource extends Resource
             ->filters([
                 SelectFilter::make('type')->label('Jenis')->options(AssetAssignment::TYPES),
                 SelectFilter::make('employee')->label('Karyawan (dari / kepada)')->searchable()
-                    ->options(fn () => \App\Models\Employee::orderBy('name')->get(['id', 'name', 'nik'])->mapWithKeys(fn ($e) => [$e->id => $e->name . ($e->nik ? " ({$e->nik})" : '')])->all())
+                    ->options(fn () => \App\Models\Employee::optionsWithNik())
                     ->query(fn ($query, array $data) => blank($data['value'] ?? null) ? $query
                         : $query->where(fn ($q) => $q->where('to_employee_id', $data['value'])->orWhere('from_employee_id', $data['value']))),
                 Filter::make('assigned_at')->label('Tanggal')
