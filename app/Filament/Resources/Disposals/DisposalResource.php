@@ -73,10 +73,10 @@ class DisposalResource extends Resource
                 Action::make('reject')->label('Tolak')->icon(Heroicon::OutlinedXMark)->color('danger')->requiresConfirmation()
                     ->visible(fn ($record) => $record->status === 'pending' && auth()->user()->can('approve disposal'))
                     ->action(fn (Disposal $record, Action $action) => Ui::run(fn () => app(DisposalService::class)->reject($record), 'Disposal ditolak', $action)),
-                Action::make('ba_view')->label('Lihat BA')->icon(Heroicon::OutlinedEye)
+                Action::make('ba_view')->label('Lihat BA')->tooltip('Lihat Berita Acara disposal')->icon(Heroicon::OutlinedEye)
                     ->visible(fn ($record) => (bool) $record->ba_pdf_path)
                     ->url(fn ($record) => route('disposal.ba.view', $record), shouldOpenInNewTab: true),
-                Action::make('ba')->label('Unduh BA')->icon(Heroicon::OutlinedDocumentArrowDown)
+                Action::make('ba')->label('Unduh BA')->tooltip('Unduh Berita Acara disposal (PDF)')->icon(Heroicon::OutlinedDocumentArrowDown)
                     ->visible(fn ($record) => (bool) $record->ba_pdf_path)
                     ->url(fn ($record) => route('disposal.ba', $record), shouldOpenInNewTab: true),
             ]);

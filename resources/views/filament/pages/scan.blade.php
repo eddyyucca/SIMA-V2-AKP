@@ -1,8 +1,14 @@
 <x-filament-panels::page>
+    {{-- Pemindai barcode/QR USB atau Bluetooth (mengetik seperti keyboard + Enter): ketukan di luar kolom isian diarahkan ke kolom kode, dan fokus kembali setelah scan --}}
+    <div x-data x-init="
+        const f = () => { const i = document.getElementById('scan-code'); if (i && document.activeElement !== i) i.focus(); };
+        window.addEventListener('keydown', e => { const t = e.target; if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return; if (e.key.length === 1) f(); });
+        Livewire.hook('morph.updated', () => $nextTick(() => { if (document.activeElement === document.body) f(); })); f();
+    " style="display:none"></div>
     <div style="max-width:560px">
         <x-scanner />
         <div style="margin-top:16px;display:flex;gap:8px">
-            <input type="text" wire:model="code" wire:keydown.enter="submitManual" placeholder="Atau ketik / scan kode aset atau serial number" autofocus
+            <input type="text" wire:model="code" wire:keydown.enter="submitManual" id="scan-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Atau ketik / scan kode aset atau serial number" autofocus
                    style="flex:1;border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;background:transparent;color:inherit">
             <button type="button" wire:click="submitManual" style="padding:8px 16px;border-radius:8px;background:#374151;color:#fff">Cari</button>
         </div>

@@ -200,11 +200,47 @@ html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
 .fi-ta-header-toolbar .fi-dropdown, .fi-ta-header-toolbar .fi-ta-col-manager-dropdown, .fi-ta-header-toolbar .fi-ta-filters-dropdown { margin: 0 !important; }
 
 /* Toolbar tabel (cari / filter / kolom) tetap terlihat saat tabel panjang di-scroll */
-.fi-ta-header-toolbar { position: sticky; top: 4rem; z-index: 20; background: #fff; border-radius: 14px 14px 0 0; }
-.dark .fi-ta-header-toolbar { background: #111827; }
 .fi-ta-ctn, .fi-ta { overflow: visible; }
 /* Badge jumlah filter: kecil di pojok, tidak menutupi ikon corong */
 .fi-ta-header-toolbar .fi-icon-btn .fi-badge, .fi-ta-header-toolbar .fi-icon-btn-badge-ctn { position: absolute !important; top: -.2rem !important; inset-inline-end: -.2rem !important; min-width: 1.05rem; height: 1.05rem; padding: 0 .25rem; font-size: .6rem; line-height: 1.05rem; z-index: 2; pointer-events: none; }
 .fi-ta-header-toolbar .fi-icon-btn > svg, .fi-ta-header-toolbar .fi-icon-btn .fi-icon { position: relative; z-index: 1; }
 /* sticky butuh induk yang tinggi: bungkus header dibuat "transparan" agar toolbar menempel sepanjang tabel */
-.fi-ta-header-ctn { display: contents; }
+
+/* ───────── halaman tabel: judul + toolbar menempel di atas saat di-scroll ───────── */
+.fi-page-header-main-ctn:has(.fi-ta) > .fi-header { position: sticky; top: 4rem; z-index: 30; background: var(--akp-page-bg, #f4f7fb); padding: .55rem 0 .6rem; margin-bottom: .25rem; }
+.dark .fi-page-header-main-ctn:has(.fi-ta) > .fi-header { background: #0b1220; }
+/* satu baris: [ Cari ................ ] [ Tambah ] [ ⋮ ] */
+.fi-ta-header-ctn { display: flex; align-items: center; gap: .75rem; position: sticky; top: calc(4rem + var(--akp-hd, 0px)); z-index: 25; background: #fff; padding: .85rem 1.25rem; border-radius: 14px 14px 0 0; border-bottom: 1px solid var(--akp-line, #e2e8f1); }
+.dark .fi-ta-header-ctn { background: #111827; border-bottom-color: rgba(255,255,255,.1); }
+.fi-ta-header-ctn > .fi-ta-header { order: 2; flex: none; margin: 0; padding: 0; }
+.fi-ta-header-ctn > .fi-ta-header .fi-ta-actions { flex-wrap: nowrap; align-items: center; gap: .85rem; }
+.fi-ta-header-ctn > .fi-ta-header-toolbar { order: 1; flex: 1 1 auto; min-width: 0; position: static; padding: 0; margin: 0; background: transparent; border: 0; display: flex; align-items: center; gap: .75rem; }
+.fi-ta-header-toolbar > div:last-child { flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-start; }
+.fi-ta-header-toolbar .fi-ta-search-field { width: min(100%, 26rem); }
+/* tombol Filter & Pilih kolom bawaan disembunyikan; dibuka dari menu ⋮ (panelnya muncul di bawah menu) */
+.fi-ta-header-toolbar .fi-ta-filters-dropdown, .fi-ta-header-toolbar .fi-ta-col-manager-dropdown { position: static; }
+.fi-ta-header-toolbar .fi-ta-filters-dropdown > .fi-dropdown-trigger, .fi-ta-header-toolbar .fi-ta-col-manager-dropdown > .fi-dropdown-trigger { position: absolute; inset-inline-end: .85rem; top: .6rem; width: 2rem; height: 2rem; opacity: 0; pointer-events: none; overflow: hidden; }
+@media (max-width: 640px) { .fi-ta-header-ctn { flex-wrap: wrap; } .fi-ta-header-ctn > .fi-ta-header-toolbar { flex-basis: 100%; } }
+/* menu ⋮: item berisi ikon + nama, badge jumlah filter rapi */
+.fi-dropdown-list-item .fi-badge { margin-inline-start: auto; }
+
+/* ───────── topbar: tanpa pencarian global; lonceng notifikasi tidak menempel avatar ───────── */
+.fi-topbar .fi-topbar-end { gap: .75rem; }
+.fi-topbar .fi-icon-btn:has(.fi-icon-btn-badge-ctn) { margin-inline-end: 1.1rem; }
+.fi-topbar .fi-icon-btn-badge-ctn { top: .2rem !important; inset-inline-end: -.9rem !important; z-index: 1; }
+
+/* kolom aksi (Lihat BA / Unduh / Edit ...) menempel di kanan agar tombolnya selalu terlihat pada tabel yang lebar */
+.fi-ta-table tbody td.fi-ta-cell:last-child:has(.fi-ta-actions) { position: sticky; inset-inline-end: 0; z-index: 2; background: #fff; box-shadow: -10px 0 10px -10px rgba(16, 38, 74, .22); }
+.dark .fi-ta-table tbody td.fi-ta-cell:last-child:has(.fi-ta-actions) { background: #111827; }
+
+/* breadcrumb "Aset > Daftar" dihapus: judul halaman sudah cukup */
+.fi-breadcrumbs { display: none !important; }
+.fi-header.fi-header-has-breadcrumbs { gap: 0; }
+
+.fi-ta-header-ctn > .fi-ta-header { border: 0 !important; }
+
+@media (max-width: 640px) { .fi-ta-header-ctn > .fi-ta-header { order: 2; flex: 1 1 100%; } .fi-ta-header-ctn > .fi-ta-header .fi-ta-actions { width: 100%; } .fi-ta-header-ctn > .fi-ta-header .fi-ta-actions > .fi-btn:first-child { flex: 1 1 auto; justify-content: center; } }
+
+/* Mobile: ITERA jadi pill terpisah dari lonceng; kolom aksi tabel tidak menempel (tidak memakan lebar layar) */
+@media (max-width: 1023px) { a.sr-topbar-link-mobile { margin-inline: auto .75rem; padding: .4rem .85rem; border-radius: 999px; background: #eaf2fb; color: var(--akp-navy, #0f2a5a); font-size: .78rem; letter-spacing: .04em; } }
+@media (max-width: 640px) { .fi-ta-table tbody td.fi-ta-cell:last-child:has(.fi-ta-actions) { position: static; box-shadow: none; } }

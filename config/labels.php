@@ -17,7 +17,7 @@ return [
         'company' => env('LABEL_OTHER_COMPANY', 'PT. AKP'),
     ],
     'tapes' => [6, 9, 12, 18, 24],
-    // tidak dipakai lagi: QR pada label selalu berisi kode barang (bukan tautan)
-    'qr_mode' => env('LABEL_QR_MODE', 'code'),
+    // url (bawaan): QR berisi tautan {APP_URL}/s/{kode} agar kamera HP langsung membuka kartu scan; code: QR hanya berisi kode barang
+    'qr_mode' => env('LABEL_QR_MODE', 'url'),
     'company' => env('LABEL_COMPANY', 'PT. ADHI KARTIKO PRATAMA'),
 ];

@@ -8,7 +8,7 @@ use App\Models\Asset;
 use Livewire\Livewire;
 use Tests\QaTestCase;
 
-/** Kartu "Utilitas": matriks kategori/lokasi x (Dipakai, Perbaikan, Tersedia, Dipakai tapi tanpa nama) dengan sel yang menaut ke daftar Aset. */
+/** Kartu "Utilitas": matriks kategori/lokasi x (Dipakai, Perbaikan, Tersedia, Dipakai tanpa pemegang) dengan sel yang menaut ke daftar Aset. */
 class Qa72_DashboardMatrixTest extends QaTestCase
 {
     private function listCount(string $url): int
@@ -47,7 +47,7 @@ class Qa72_DashboardMatrixTest extends QaTestCase
         $this->assertSame($row['deployed_nh'], $this->listCount($page->assetsUrl(['aktif' => true, 'category_id' => $asset->category_id, 'status' => 'deployed', 'tanpa_pemegang' => true])));
 
         $html = $this->get(Dashboard::getUrl())->assertOk()->getContent();
-        foreach (['Utilitas aset per kategori', 'Utilitas aset per lokasi', 'Dipakai tapi tanpa nama', 'filters%5Btanpa_pemegang%5D%5BisActive%5D=1'] as $needle) {
+        foreach (['Utilitas aset per kategori', 'Utilitas aset per lokasi', 'Dipakai tanpa pemegang', 'filters%5Btanpa_pemegang%5D%5BisActive%5D=1'] as $needle) {
             $this->assertStringContainsString($needle, $html, $needle);
         }
     }

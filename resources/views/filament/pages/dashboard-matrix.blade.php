@@ -1,4 +1,4 @@
-{{-- Matriks utilitas aset: baris = kategori / lokasi; kolom = Dipakai, Perbaikan, Tersedia, Dipakai tapi tanpa nama, Total. Setiap angka menaut ke daftar Aset
+{{-- Matriks utilitas aset: baris = kategori / lokasi; kolom = Dipakai, Perbaikan, Tersedia, Dipakai tanpa pemegang, Total. Setiap angka menaut ke daftar Aset
      dengan filter yang sama (jumlah di daftar = angka di sel). $m = Dashboard::statusMatrix(), $by = 'category' | 'location', $rowLabel = judul kolom pertama. --}}
 @php
     $idKey = $by === 'location' ? 'location_id' : 'category_id';
@@ -8,7 +8,7 @@
         if ($extra === 'nh') $f['tanpa_pemegang'] = true;
         return $this->assetsUrl($f);
     };
-    $cols = [['deployed', 'Dipakai', null], ['repair', 'Perbaikan', null], ['available', 'Tersedia', null], ['deployed_nh', 'Dipakai tapi tanpa nama', 'nh']];
+    $cols = [['deployed', 'Dipakai', null], ['repair', 'Perbaikan', null], ['available', 'Tersedia', null], ['deployed_nh', 'Dipakai tanpa pemegang', 'nh']];
 @endphp
 <div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px">
     <table class="pd-mx">

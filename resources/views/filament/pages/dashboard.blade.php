@@ -7,7 +7,7 @@
     };
     $hour = (int) now()->format('H');
     $greet = $hour < 11 ? 'Selamat pagi' : ($hour < 15 ? 'Selamat siang' : ($hour < 18 ? 'Selamat sore' : 'Selamat malam'));
-    $palette = ['var(--akp-blue)', 'var(--akp-sky)', 'var(--akp-teal)', 'var(--akp-navy)', '#6aa6d8', '#7cc7c0', '#94a3b8', '#2f6ab5'];
+    $palette = ['#2f80ed', '#27ae60', '#f2994a', '#9b51e0', '#eb5757', '#00a8b5', '#f2c94c', '#56688a', '#e0489b', '#8d6e63'];
 
     $spark = function (array $vals, string $color) {
         $n = count($vals); $max = max(max($vals), 1); $pts = [];
@@ -117,7 +117,9 @@
     .pd-item .ic{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;flex:none}
     .pd-item .ic svg{width:22px;height:22px}
     .pd-item .tx{flex:1;min-width:0}
-    .pd-item .tx b{display:block;font-size:1rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .pd-item .tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:1rem;font-weight:600;overflow:hidden;line-height:1.3}
+    .pd-item .tx span{display:block;line-height:1.35}
+    .pd-mini em{font-style:normal;font-size:.72rem;color:var(--mute)}
     .pd-item .tx span{font-size:.88rem;color:var(--mute)}
     .pd-item time{font-size:.72rem;color:var(--mute);white-space:nowrap}
     .pd-tabs{display:grid;gap:14px}
@@ -330,7 +332,7 @@
             </div>
         </div>
 
-        <div class="pd-card pd-c7">
+        <div class="pd-card pd-c7" style="align-self:start">
             <div class="pd-h"><h3>Stok perlu dibeli</h3><span>{{ $d['lowStock']->count() }} item</span></div>
             @if($d['lowStock']->isEmpty())
                 <div class="pd-empty">Semua stok di atas minimum.</div>
@@ -356,7 +358,7 @@
         <div class="pd-card">
             <div class="pd-h"><h3>Utilitas aset per kategori</h3><span>utilisasi {{ $mxCat['utilisasi'] }}% · {{ number_format($mxCat['total']['deployed']) }} dipakai dari {{ number_format($mxCat['total']['total']) }} aset aktif milik {{ $d['rentalCount'] > 0 ? ' · ' . number_format($d['rentalCount']) . ' aset sewa dihitung terpisah' : '' }}</span></div>
             @include('filament.pages.dashboard-matrix', ['m' => $mxCat, 'by' => 'category', 'rowLabel' => 'Kategori'])
-            <div class="pd-mx-sub">Klik angka untuk membuka daftar aset dengan filter yang sama. <b>Dipakai tapi tanpa nama</b> = status Dipakai tetapi tidak ada pemegangnya (perlu dibereskan).</div>
+            <div class="pd-mx-sub">Klik angka untuk membuka daftar aset dengan filter yang sama. <b>Dipakai tanpa pemegang</b> = status Dipakai tetapi tidak ada pemegangnya (perlu dibereskan).</div>
         </div>
     </section>
 
@@ -415,7 +417,7 @@
         $sp = $this->spendData();
         $axis = fn ($v) => $v >= 1e9 ? rtrim(rtrim(number_format($v / 1e9, 1, ',', '.'), '0'), ',') . ' M' : ($v >= 1e6 ? rtrim(rtrim(number_format($v / 1e6, 1, ',', '.'), '0'), ',') . ' jt' : ($v >= 1e3 ? round($v / 1e3) . ' rb' : (string) round($v)));
         $mon = fn ($m) => \Illuminate\Support\Carbon::create(2000, $m, 1)->translatedFormat('M');
-        $dl = fn ($p) => $p === null ? 'tidak ada pembanding' : ($p > 0 ? '▲ ' : ($p < 0 ? '▼ ' : '')) . abs($p) . '% vs ' . $sp['prevYear'];
+        $dl = fn ($p) => $p === null ? 'tidak ada pembanding' : ($p > 0 ? '▲ ' : ($p < 0 ? '▼ ' : '')) . (abs($p) > 999 ? '>999' : abs($p)) . '% vs ' . $sp['prevYear'];
         $plotH = 210;
     @endphp
     <section class="pd-grid">
@@ -510,9 +512,9 @@
             <div class="pd-h"><h3>Biaya perbaikan</h3><span>6 bulan</span></div>
             @php $mx = max(max($d['repairCost']), 1); @endphp
             @if(max($d['repairCost']) <= 0)<div class="pd-empty">Belum ada biaya perbaikan dalam 6 bulan terakhir.</div>@else
-            <div class="pd-mini">
+            <div class="pd-mini" style="height:340px">
                 @foreach($d['repairCost'] as $i => $v)
-                    <div title="{{ $rp($v) }}"><em>{{ $v ? $rpShort($v) : '' }}</em><span style="height:{{ max($v / $mx * 100, 3) }}%"></span><small>{{ $d['labels'][$i] }}</small></div>
+                    <div title="{{ $rp($v) }}"><em>{{ $v ? $rpShort($v) : '–' }}</em><span style="height:{{ max($v / $mx * 100, 3) }}%"></span><small>{{ $d['labels'][$i] }}</small></div>
                 @endforeach
             </div>
             @endif
@@ -523,13 +525,13 @@
                 <div class="pd-empty">Tidak ada perbaikan yang sedang berjalan.</div>
             @else
                 <div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px"><table class="pd-mx">
-                    <thead><tr><th class="l">Aset</th><th class="l">Masalah</th><th>Sejak</th><th>Hari</th></tr></thead>
+                    <thead><tr><th class="l">Aset</th><th class="l">Masalah</th><th style="white-space:nowrap">Sejak</th><th>Hari</th></tr></thead>
                     <tbody>
                         @foreach($d['openRepairList'] as $rp0)
                             @php $days = (int) $rp0->reported_at?->diffInDays(now()); @endphp
-                            <tr><td class="l">@if($rp0->asset)<a class="pd-mxl" href="{{ \App\Filament\Resources\Assets\AssetResource::getUrl('view', ['record' => $rp0->asset]) }}">{{ $rp0->asset->asset_tag }}</a>@else-@endif</td>
-                                <td class="l" style="font-weight:500">{{ \Illuminate\Support\Str::limit($rp0->issue, 60) }}</td>
-                                <td>{{ $rp0->reported_at?->format('d/m/Y') }}</td><td class="{{ $days > 14 ? 'warn' : '' }}">{{ $days }}</td></tr>
+                            <tr><td class="l" style="white-space:nowrap">@if($rp0->asset)<a class="pd-mxl" href="{{ \App\Filament\Resources\Assets\AssetResource::getUrl('view', ['record' => $rp0->asset]) }}">{{ $rp0->asset->asset_tag }}</a>@else-@endif</td>
+                                <td class="l" style="font-weight:500;min-width:130px;font-size:.88rem;line-height:1.35">{{ \Illuminate\Support\Str::limit($rp0->issue, 48) }}</td>
+                                <td style="white-space:nowrap">{{ $rp0->reported_at?->format('d/m/y') }}</td><td class="{{ $days > 14 ? 'warn' : '' }}">{{ $days }}</td></tr>
                         @endforeach
                     </tbody>
                 </table></div>
@@ -552,32 +554,13 @@
                     @php [$ik, $ic] = $actIcon[$a['icon']] ?? ['box', '#64748b']; @endphp
                     <{{ $a['url'] ? 'a href=' . $a['url'] : 'div' }} class="pd-item">
                         <span class="ic" style="background:{{ $ic }}1f;color:{{ $ic }}">{!! $svg($ik) !!}</span>
-                        <span class="tx"><b>{{ $a['title'] }}</b><span>{{ $a['sub'] }}</span></span>
+                        <span class="tx" title="{{ $a['title'] }} — {{ $a['sub'] }}"><b>{{ $a['title'] }}</b><span>{{ $a['sub'] }}</span></span>
                         <time>{{ $a['at']->diffForHumans(short: true) }}</time>
                     </{{ $a['url'] ? 'a' : 'div' }}>
                 @empty <div class="pd-empty">Belum ada aktivitas</div> @endforelse
             </div>
         </div>
     </section>
-
-    {{-- KEDATANGAN KARYAWAN --}}
-    @if($d['arrivals']->count())
-    <section class="pd-grid">
-        <div class="pd-card">
-            <div class="pd-h"><h3>Kedatangan karyawan onsite</h3><span>{{ $d['arrivals']->count() }} rencana ≤ 14 hari</span></div>
-            <div class="pd-list">
-                @foreach($d['arrivals'] as $pl)
-                    @php $pr = $pl->progress(); $dl = $pl->days_left; @endphp
-                    <a class="pd-item" href="{{ \App\Filament\Resources\ArrivalPlans\ArrivalPlanResource::getUrl('view', ['record' => $pl]) }}">
-                        <span class="ic" style="background:{{ $pl->status === 'ready' ? 'var(--akp-teal)1f' : 'var(--akp-sky)1f' }};color:{{ $pl->status === 'ready' ? 'var(--akp-teal)' : 'var(--akp-sky)' }}">{!! $svg('user') !!}</span>
-                        <span class="tx"><b>{{ $pl->name }} · {{ $pl->location?->name ?? '-' }}</b><span>{{ $pr['ready'] }} dari {{ $pr['total'] }} barang siap · {{ \App\Models\ArrivalPlan::STATUSES[$pl->status] }}</span></span>
-                        <time>{{ $dl < 0 ? 'lewat ' . abs($dl) . ' hr' : ($dl === 0 ? 'hari ini' : $dl . ' hari lagi') }}</time>
-                    </a>
-                @endforeach
-            </div>
-        </div>
-    </section>
-    @endif
 
     {{-- ALERTS --}}
     <section class="pd-grid">

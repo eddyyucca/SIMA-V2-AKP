@@ -18,10 +18,11 @@ class Qa65_DocumentNumberOnPrintsTest extends QaTestCase
             'method' => 'donate', 'status' => 'approved', 'approved_by' => $this->admin()->id, 'approved_at' => now()]);
 
         $no = $d->documentNumber();
-        $this->assertMatchesRegularExpression('#^BA/HPS/\d{4}/\d{4}$#', $no);
+        $this->assertMatchesRegularExpression('#^IT/DSPL/\d{4}/\d{2}/\d{4}$#', $no);
         $this->assertSame($no, $d->fresh()->documentNumber());                                   // sama setiap dicetak ulang
         $html = view('pdf.disposal', ['d' => $d->load(['asset', 'requester', 'approver'])])->render();
-        $this->assertStringContainsString('No. Dokumen: ' . $no, $html);
+        $this->assertStringContainsString('No. Dokumen', $html);
+        $this->assertStringContainsString($no, $html);
     }
 
     public function test_bast_shows_the_document_number_even_when_it_is_a_long_imported_one(): void

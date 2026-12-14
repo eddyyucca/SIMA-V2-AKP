@@ -172,7 +172,7 @@ class Qa13_DepreciationTest extends QaTestCase
         $book = $this->dep->bookValueAtRetirement($a);
         $this->assertEquals(round(4000000 - $book, 2), $this->dep->gainLoss($a, 4000000));
         $html = view('pdf.disposal', ['d' => $d->load(['asset', 'requester', 'approver'])])->render();
-        foreach (['Nilai buku saat dilepas', 'Harga jual / lelang', 'Laba / (rugi) pelepasan', 'Harga perolehan'] as $needle) $this->assertStringContainsString($needle, $html);
+        foreach (['Nilai Buku Saat Dilepas', 'Harga Jual', 'Laba / (Rugi) Pelepasan', 'Harga Perolehan'] as $needle) $this->assertStringContainsString($needle, $html);
         Livewire::test(ManageDisposals::class)->assertTableColumnStateSet('gain_loss', $this->dep->gainLoss($a, 4000000), $d);
     }
 

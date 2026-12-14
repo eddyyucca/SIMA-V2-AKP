@@ -187,6 +187,7 @@ class AssetResource extends Resource
                 TextColumn::make('asset_tag')->label('Kode')->searchable()->sortable()->weight('bold')->copyable(),
                 TextColumn::make('category.name')->label('Kategori')->searchable()->sortable(),
                 TextColumn::make('brand')->label('Merek / Model')->formatStateUsing(fn ($state, $record) => trim("{$record->brand} {$record->model}"))->searchable(['brand', 'model']),
+                TextColumn::make('spec_name')->label('Name Asset')->getStateUsing(fn ($record) => data_get($record->spec_data, 'name'))->placeholder('-')->badge()->color('info')->searchable(query: fn ($query, string $search) => $query->whereRaw('spec_data::text ilike ?', ['%"name"%'.$search.'%']))->toggleable(),
                 TextColumn::make('serial_number')->label('Serial')->searchable()->toggleable()->copyable(),
                 TextColumn::make('employee.name')->label('Pemegang')->searchable(),
                 TextColumn::make('status')->label('Status')->badge()
@@ -207,6 +208,9 @@ class AssetResource extends Resource
                 // Opsi hanya berisi yang relevan untuk daftar Aset (kategori bertipe aset; merek/model/lokasi yang benar-benar dipakai aset milik sendiri).
                 SelectFilter::make('category_id')->label('Kategori')->searchable()
                     ->options(fn () => Category::where('type', 'asset')->orderBy('name')->pluck('name', 'id')->all()),
+                SelectFilter::make('spec_name')->label('Name Asset')->searchable()
+                    ->options(fn () => Asset::query()->whereNotNull('spec_data')->pluck('spec_data')->map(fn ($d) => trim((string) data_get($d, 'name')))->filter()->unique()->sort()->mapWithKeys(fn ($v) => [$v => $v])->all())
+                    ->query(fn ($query, array $data) => filled($data['value'] ?? null) ? $query->whereRaw("spec_data->>'name' = ?", [$data['value']]) : $query),
                 SelectFilter::make('status')->label('Status')->options(Asset::STATUSES),
                 SelectFilter::make('condition')->label('Kondisi')->options(Asset::CONDITIONS),
                 SelectFilter::make('brand_id')->label('Merek')->searchable()

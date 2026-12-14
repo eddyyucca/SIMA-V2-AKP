@@ -113,12 +113,12 @@ class Qa27_AssetToolbarTest extends QaTestCase
     {
         $this->as($this->admin());
         $html = $this->get('/admin/assets')->assertOk()->getContent();
-        foreach (['Tambah aset', 'Hapus aset terpilih', 'Muat ulang data', 'Export CSV', 'Unduh', 'Cetak', 'Excel (.xlsx)', 'PDF'] as $label) {
+        foreach (['Tambah aset', 'Hapus terpilih', 'Muat ulang', 'Export CSV', 'Filter', 'Pilih kolom', 'Cetak', 'Unduh Excel (.xlsx)', 'Unduh PDF'] as $label) {
             $this->assertStringContainsString($label, $html, $label);
         }
         $this->as($this->mgmt());
         $html = $this->get('/admin/assets')->assertOk()->getContent();
-        $this->assertStringNotContainsString('Hapus aset terpilih', $html);          // Manajemen: tanpa tombol hapus
+        $this->assertStringNotContainsString('Hapus terpilih', $html);          // Manajemen: tanpa tombol hapus
         $this->assertStringContainsString('Export CSV', $html);
     }
 

@@ -93,6 +93,72 @@ class BastDocument
         return 'data:image/' . ($ext === 'jpg' ? 'jpeg' : $ext) . ';base64,' . base64_encode($bin);
     }
 
+    /** Data Berita Acara Penghapusan (disposal) dengan kop, bagian, dan kolom tanda tangan yang sama dengan BAST. */
+    public static function disposal(\App\Models\Disposal $d): array
+    {
+        $d->loadMissing(['asset.category', 'requester.employee.department', 'approver.employee.department']);
+        $asset = $d->asset;
+        $rp = fn ($v) => 'Rp ' . number_format((float) $v, 0, ',', '.');
+        $book = app(\App\Services\DepreciationService::class)->bookValueAtRetirement($asset);
+        $sale = (float) $d->sale_price;
+        $person = function ($u) {
+            $e = $u?->employee;
+            return ['name' => self::cut($u?->name ?: '-', 60), 'nik' => self::cut($e?->nik ?: '-', 40), 'position' => self::cut($e?->position ?: ($u ? 'Staff IT' : '-'), 60), 'dept' => self::cut($e?->department?->name ?: '-', 60)];
+        };
+        $method = \App\Models\Disposal::METHODS[$d->method] ?? (string) $d->method;
+        $price = (float) $asset->purchase_price;
+        $rows = [
+            ['Alasan Penghapusan', $d->reason],
+            ['Metode', $method],
+            ['Data Sudah Di-wipe', $d->data_wiped ? 'Ya' : 'Tidak'],
+            ['Harga Perolehan', $rp($price)],
+            ['Nilai Buku Saat Dilepas', $book === null ? '-' : $rp($book)],
+        ];
+        if (in_array($d->method, ['sell', 'auction'], true)) {
+            $rows[] = ['Harga ' . ($d->method === 'sell' ? 'Jual' : 'Lelang'), $rp($sale)];
+            $rows[] = ['Laba / (Rugi) Pelepasan', $book === null ? '-' : $rp($sale - $book)];
+        }
+        $rows[] = ['Tanggal Diajukan', $d->created_at?->format('d-m-Y')];
+        return [
+            'title' => 'BERITA ACARA PENGHAPUSAN ASSET IT',
+            'company' => self::cut(self::setting('bast_company'), 50),
+            'number' => $d->documentNumber(),
+            'date' => ($d->approved_at ?? $d->created_at)?->format('d-m-Y'),
+            'revision' => self::setting('bast_revision'), 'status' => self::setting('bast_status'),
+            'requester' => $person($d->requester), 'approver' => $person($d->approver),
+            'asset' => [
+                'name' => self::cut($asset->asset_tag, 18), 'category' => self::cut($asset->category?->name ?: '-', 14), 'po' => self::cut($asset->po_pr_no ?: '-', 17),
+                'manufacturer' => self::cut($asset->brand ?: '-', 13), 'model' => self::cut($asset->model ?: '-', 17),
+                'cost' => $price > 0 ? self::cut($rp($price), 16) : '-', 'condition' => Asset::CONDITIONS[$asset->condition] ?? $asset->condition,
+                'tag' => self::cut($asset->asset_tag, 30), 'serial' => self::cut($asset->serial_number ?: '-', 30),
+            ],
+            'photo' => self::photo($asset),
+            'label' => [
+                'company' => self::cut(strtoupper((string) config('labels.company')), 32), 'tag' => self::cut(strtoupper((string) $asset->asset_tag), 17),
+                'serial' => self::cut(strtoupper($asset->labelSerialText()), 26),
+                'qr' => 'data:image/svg+xml;base64,' . base64_encode(QrCode::format('svg')->size(300)->margin(0)->errorCorrection('M')->generate((string) $asset->asset_tag)),
+            ],
+            'rows' => $rows,
+            'statements' => [
+                'Asset yang dihapuskan telah diperiksa dan dinyatakan tidak layak pakai atau tidak lagi dibutuhkan oleh perusahaan.',
+                'Seluruh data perusahaan pada perangkat telah dihapus (wipe) dan tidak dapat dipulihkan sebelum asset dilepas.',
+                'Lisensi perangkat lunak yang terpasang pada asset telah dicabut dan dapat dialokasikan kembali.',
+                'Penghapusan dilakukan dengan metode ' . $method . ' sesuai persetujuan' . (in_array($d->method, ['sell', 'auction'], true) ? '; hasil penjualan / lelang wajib disetorkan kepada perusahaan.' : '.'),
+                'Status asset pada sistem diubah menjadi Disposed dan penyusutan dihentikan terhitung sejak tanggal persetujuan.',
+                'Asset yang telah dihapuskan dilarang digunakan kembali atas nama perusahaan.',
+                'Berita acara ini sah setelah ditandatangani oleh pihak yang berwenang.',
+            ],
+            'sig' => ['giver_name' => self::cut($d->requester?->name ?: '-', 30), 'approver_name' => self::cut($d->approver?->name ?: '-', 30)],
+            'approvers' => [
+                ['Menyetujui', 'Superintendent', self::cut(self::setting('bast_superintendent'), 26)],
+                ['Mengetahui', 'Manager', self::cut(self::setting('bast_manager'), 26)],
+                ['Mengetahui', 'Manager Ekspat', self::cut(self::setting('bast_manager_ekspat'), 26)],
+                ['Mengetahui', 'GM', self::cut(self::setting('bast_gm'), 26)],
+                ['Mengetahui', 'GM Ekspat', self::cut(self::setting('bast_gm_ekspat'), 26)],
+            ],
+        ];
+    }
+
     public static function build(AssetAssignment $a, bool $form = false): array
     {
         $blank = $form ? str_repeat('.', 28) : '';

@@ -26,20 +26,18 @@ class StockToolbar
     public static function actions(string $class): array
     {
         return [
-            Action::make('toolbar_csv')->label('CSV')->tooltip('Export CSV')->icon(Heroicon::OutlinedTableCells)->iconButton()
+            TableMenu::make([
+                ...TableMenu::viewItems(),
+                Action::make('toolbar_csv')->label('Export CSV')->icon(Heroicon::OutlinedTableCells)
                 ->action(fn ($livewire) => static::download($livewire, $class, ExcelType::CSV, 'csv')),
-
-            ActionGroup::make([
-                Action::make('toolbar_xlsx')->label('Excel (.xlsx)')->icon(Heroicon::OutlinedTableCells)
+                Action::make('toolbar_xlsx')->label('Unduh Excel (.xlsx)')->icon(Heroicon::OutlinedTableCells)
                     ->action(fn ($livewire) => static::download($livewire, $class, ExcelType::XLSX, 'xlsx')),
-                Action::make('toolbar_pdf')->label('PDF')->icon(Heroicon::OutlinedDocumentText)
+                Action::make('toolbar_pdf')->label('Unduh PDF')->icon(Heroicon::OutlinedDocumentText)
                     ->action(function ($livewire) use ($class) {
                         $pdf = static::pdf($livewire, $class);
                         return response()->streamDownload(fn () => print($pdf->output()), StockListReport::FILES[$class] . '-' . now()->format('Ymd') . '.pdf');
                     }),
-            ])->icon(Heroicon::OutlinedArrowDownTray)->tooltip('Unduh')->iconButton()->dropdownPlacement('bottom-end'),
-
-            Action::make('toolbar_print')->label('Cetak')->tooltip('Cetak')->icon(Heroicon::OutlinedPrinter)->iconButton()
+                Action::make('toolbar_print')->label('Cetak')->tooltip('Cetak')->icon(Heroicon::OutlinedPrinter)
                 ->action(function ($livewire) use ($class) {
                     $file = 'prints/' . bin2hex(random_bytes(16)) . '.pdf';
                     $disk = Storage::disk('local');
@@ -52,6 +50,7 @@ class StockToolbar
                     Notification::make()->title('Dokumen cetak siap')->body('Jika tab baru tidak terbuka, klik tombol di bawah.')
                         ->actions([Action::make('open')->label('Buka untuk dicetak')->url($url, shouldOpenInNewTab: true)])->send();
                 }),
+            ]),
         ];
     }
 

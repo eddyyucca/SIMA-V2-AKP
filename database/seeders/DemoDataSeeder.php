@@ -34,8 +34,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class DemoDataSeeder extends Seeder
 {
-    private AssetService $assets;
-    private StockService $stock;
+    protected AssetService $assets;
+    protected StockService $stock;
     private array $rentals = [];
 
     public function run(): void
@@ -238,7 +238,7 @@ class DemoDataSeeder extends Seeder
         return $out;
     }
 
-    private function photo(string $tag, string $title, array $rgb): string
+    protected function photo(string $tag, string $title, array $rgb): string
     {
         $w = 640; $h = 420;
         $im = imagecreatetruecolor($w, $h);
@@ -258,7 +258,7 @@ class DemoDataSeeder extends Seeder
         return $png;
     }
 
-    private function bigText($im, string $text, int $x, int $y, int $scale, $color): void
+    protected function bigText($im, string $text, int $x, int $y, int $scale, $color): void
     {
         $tw = strlen($text) * 9; $th = 16;
         $tmp = imagecreatetruecolor($tw, $th);
@@ -268,7 +268,7 @@ class DemoDataSeeder extends Seeder
         imagedestroy($tmp);
     }
 
-    private function doc(string $title, Asset $a, string $l1, string $l2): string
+    protected function doc(string $title, Asset $a, string $l1, string $l2): string
     {
         $html = '<html><body style="font-family:DejaVu Sans,sans-serif;font-size:12px"><h2 style="text-align:center">' . e($title) . '</h2>'
             . '<p>' . e($l1) . '</p><table border="1" cellpadding="6" cellspacing="0" width="100%">'
@@ -280,7 +280,7 @@ class DemoDataSeeder extends Seeder
         return Pdf::loadHTML($html)->setPaper('a4')->output();
     }
 
-    private function signature(): string
+    protected function signature(): string
     {
         $im = imagecreatetruecolor(400, 160);
         imagefill($im, 0, 0, imagecolorallocate($im, 255, 255, 255));

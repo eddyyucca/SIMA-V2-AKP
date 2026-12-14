@@ -487,7 +487,7 @@ class Qa19_ArrivalPlanTest extends QaTestCase
         $this->assertTrue($d['arrivals']->every(fn ($p) => $p->isActive() && $p->days_left <= 14));
         $this->assertTrue($d['arrivalsAtRisk']->every(fn ($p) => in_array($p->status, ['planned', 'prepared'], true) && $p->days_left <= 7));
         $this->assertGreaterThanOrEqual(1, $d['arrivalsAtRisk']->count());
-        $this->get('/admin')->assertOk()->assertSee('Kedatangan karyawan onsite')->assertSee('Rencana Kedatangan')->assertSee('belum siap');
+        $this->get('/admin')->assertOk()->assertDontSee('Kedatangan karyawan onsite')->assertSee('Rencana Kedatangan')->assertSee('belum siap');
 
         [$title, $head, $rows] = ReportCatalog::build('arrivals', []);
         $this->assertSame('Rencana Kedatangan Karyawan', $title);

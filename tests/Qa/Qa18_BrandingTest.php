@@ -114,7 +114,7 @@ class Qa18_BrandingTest extends QaTestCase
 
         $d = Disposal::with(['asset', 'requester', 'approver'])->where('status', 'approved')->firstOrFail();
         $this->assertStringContainsString($uri, view('pdf.disposal', ['d' => $d])->render());
-        $this->assertStringContainsString('IT Asset &amp; Inventory Management', view('pdf.disposal', ['d' => $d])->render());
+        $this->assertStringContainsString('PT. ADHI KARTIKO PRATAMA TBK', view('pdf.disposal', ['d' => $d])->render());   // kop sama dengan BAST
         $this->assertStringContainsString($uri, view('pdf.table', ['title' => 'Uji', 'head' => ['A'], 'rows' => [['1']]])->render());
 
         // PDF benar-benar terbentuk dengan kop

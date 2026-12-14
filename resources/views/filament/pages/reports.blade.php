@@ -22,9 +22,17 @@
         .rp-btn:hover{background:var(--akp-blue);color:#fff;border-color:var(--akp-blue)}
         .rp-btn.pdf{color:#b13a3a;background:#fbf1f1;border-color:#f0d3d3}.rp-btn.pdf:hover{background:#c24141;color:#fff;border-color:#c24141}
         .rp-save{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--akp-sky),var(--akp-blue));color:#fff;border-radius:10px;padding:8px 16px;font-weight:600;font-size:.85rem;box-shadow:0 8px 18px -8px rgba(31,111,181,.7);transition:.15s}
-        .rp-save:hover{transform:translateY(-1px)}.rp-save:disabled{opacity:.6;cursor:wait}
+        .rp-save{flex-direction:row;min-width:150px;justify-content:center}.rp-save>span:not([style*='display: none']){display:inline-flex!important;flex-direction:row;align-items:center;gap:7px;white-space:nowrap}.rp-save:hover{transform:translateY(-1px)}.rp-save:disabled{opacity:.6;cursor:wait}
         .rp-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}.rp-h b{font-size:1rem}
-        .rp-prev{border-radius:14px;overflow:hidden;box-shadow:0 14px 30px -18px rgba(16,38,74,.5);border:1px solid #dbe3f0}
+        .rp-cats{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+        .rp-cats-l{font-size:.8rem;font-weight:700;color:#64748b;margin-right:4px}
+        .rp-cat{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border:1px solid #d5dce8;border-radius:99px;background:#fff;font-size:.84rem;font-weight:600;cursor:pointer;transition:.15s;user-select:none}
+        .rp-cat:hover{border-color:var(--akp-sky)}
+        .rp-cat input{width:16px;height:16px;accent-color:var(--akp-blue);margin:0}
+        .rp-cat:has(input:checked){background:var(--akp-tint,#e8f1fa);border-color:var(--akp-blue);color:var(--akp-blue)}
+        .dark .rp-cat{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14)}
+        .rp-cats-x{font-size:.8rem;font-weight:600;color:var(--akp-blue);text-decoration:underline;background:none;border:0;cursor:pointer}
+        .rp-prev{border-radius:14px;overflow:hidden;background:#eef2f9;box-shadow:0 14px 30px -18px rgba(16,38,74,.5);border:1px solid #dbe3f0}
     </style>
     <div class="rp-f">
         <label>Kategori<select wire:model.live="category_id" style="{{ $sel }}"><option value="">Semua</option>@foreach(\App\Models\Category::where('type','asset')->get() as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select></label>
@@ -37,15 +45,22 @@
         <label>Tahun (nilai aset)<select wire:model.live="year" style="{{ $sel }}"><option value="">{{ now()->year }} (sekarang)</option>@foreach(range(now()->year - 6, now()->year + 8) as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach</select></label>
         <label class="rp-chk"><input type="checkbox" wire:model.live="low"> Stok saja ≤ minimum (daftar belanja)</label>
     </div>
-    @php $snap = $this->snapshot(); @endphp
-    <div x-init="$nextTick(() => { fit(); new ResizeObserver(() => fit()).observe($refs.box) })" x-data="{
+    @php $snap = $this->snapshot(); $nh = $this->newHire(); @endphp
+    @php
+        $FONT = "font-family:Arial,Helvetica,sans-serif";
+        $save = function (string $ref, string $file) use ($dl) { return $ref . $file . $dl; };
+        $cardCss = 'background:#fff;border:1px solid #dbe3f0;border-radius:12px';
+    @endphp
+    {{-- ================= SLIDE 1: dashboard aset (16:9 · 1280×720 · JPG 2560×1440) ================= --}}
+    <div class="rp-slide" x-init="$nextTick(() => { fit(); new ResizeObserver(() => fit()).observe($refs.box) })" x-data="{
             busy: false,
-            fit() { const b = this.$refs.box, w = this.$refs.wrap; const k = Math.min(1, b.clientWidth / 1100); w.style.transform = 'scale(' + k + ')'; b.style.height = (w.firstElementChild.offsetHeight * k) + 'px'; },
+            fit() { const b = this.$refs.box, k = Math.min(1, b.clientWidth / 1280); this.$refs.wrap.style.transform = 'scale(' + k + ')'; b.style.height = (720 * k) + 'px'; },
             async save() {
                 this.busy = true;
                 try {
                     if (! window.html2canvas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '{{ asset('vendor/html2canvas.min.js') }}'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-                    const c = await html2canvas(this.$refs.snap, { scale: 2, backgroundColor: '#eef2f9', useCORS: true, onclone: (d) => { d.querySelectorAll('[x-ref=snap] *, [x-ref=nh] *').forEach(e => { e.style.boxShadow = 'none'; e.style.textOverflow = 'clip'; }); d.querySelectorAll('[x-ref=wrap]').forEach(e => e.style.transform = 'none'); d.querySelectorAll('.rp-prev').forEach(e => e.style.height = 'auto'); } });
+                    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                    const c = await html2canvas(this.$refs.snap, { scale: 2, width: 1280, height: 720, windowWidth: 1280, backgroundColor: '#eef2f9', useCORS: true, logging: false, onclone: (d) => { d.querySelectorAll('[x-ref=snap] *').forEach(e => { e.style.boxShadow = 'none'; e.style.textOverflow = 'clip'; if (e.children.length === 0 && e.textContent.trim() && /xhtml/.test(e.namespaceURI)) { e.style.lineHeight = 'normal'; e.style.overflow = 'visible'; e.style.position = 'relative'; e.style.top = '-0.4em'; } }); d.querySelectorAll('[x-ref=wrap]').forEach(e => e.style.transform = 'none'); d.querySelectorAll('.rp-prev').forEach(e => { e.style.height = 'auto'; e.style.overflow = 'visible'; }); } });
                     const a = document.createElement('a');
                     a.download = 'dashboard-' + new Date().toISOString().slice(0, 10) + '.jpg';
                     a.href = c.toDataURL('image/jpeg', 0.95);
@@ -54,104 +69,162 @@
                 this.busy = false;
             }
         }" style="margin-bottom:20px">
+        <div class="rp-cats">
+            <span class="rp-cats-l">Aset yang ditampilkan:</span>
+            @foreach(\App\Models\Category::where('type','asset')->orderBy('name')->get() as $c)
+                <label class="rp-cat"><input type="checkbox" wire:model.live="cats" value="{{ $c->id }}"><span>{{ $c->name }}</span></label>
+            @endforeach
+            @if($cats)<button type="button" wire:click="$set('cats', [])" class="rp-cats-x">Tampilkan semua</button>@endif
+        </div>
         <div class="rp-h">
-            <b>Dashboard untuk slide PPT (ikuti filter Kategori / Lokasi / Department di atas)</b>
+            <b>Dashboard untuk slide PPT (16:9 · ikuti filter Lokasi / Department di atas)</b>
             <button type="button" x-on:click="save()" x-bind:disabled="busy" class="rp-save">
-                <span x-show="! busy" style="display:inline-flex;align-items:center;gap:7px;white-space:nowrap">{!! $dl !!} Simpan JPG</span><span x-show="busy" x-cloak>Membuat gambar…</span>
+                <span x-show="! busy">{!! $dl !!} Simpan JPG</span><span x-show="busy" x-cloak>Membuat gambar…</span>
             </button>
         </div>
-        <div class="rp-prev" x-ref="box"><div x-ref="wrap" style="transform-origin:top left"><div x-ref="snap" style="width:1100px;max-width:none;background:var(--akp-surface);color:#0f1d3a;font-family:'Segoe UI',Arial,Helvetica,sans-serif;line-height:1.35;padding:0 0 18px">
+        <div class="rp-prev" x-ref="box"><div x-ref="wrap" style="transform-origin:top left;width:1280px;height:720px"><div x-ref="snap" style="width:1280px;height:720px;overflow:hidden;background:#eef2f9;color:#0f1d3a;{{ $FONT }};line-height:1.2;display:flex;flex-direction:column;box-sizing:border-box">
             {{-- header --}}
-            <div style="background:linear-gradient(120deg,#0b1a3a 0%,#183068 55%,var(--akp-blue) 100%);color:#fff;padding:30px 40px 34px">
-                <div style="font-size:13px;letter-spacing:.18em;color:#9fd3f2;font-weight:700">LAPORAN ASET · PT. ADHI KARTIKO PRATAMA</div>
-                <div style="font-size:36px;font-weight:800;margin-top:6px;letter-spacing:-.01em">{{ $snap['title'] }}</div>
-                <div style="font-size:15px;color:#c9d7ee;margin-top:6px">{{ $snap['name'] }} · per {{ $snap['date'] }} WITA</div>
+            <div style="height:84px;flex:none;background:linear-gradient(120deg,#0b1a3a 0%,#183068 55%,#1f6fb5 100%);color:#fff;padding:0 32px;display:flex;flex-direction:column;justify-content:center">
+                <div style="font-size:27px;line-height:32px;font-weight:800;margin-top:2px">{{ $snap['title'] }}</div>
+                <div style="font-size:12px;line-height:16px;color:#c9d7ee">{{ $snap['name'] }} · per {{ $snap['date'] }}</div>
             </div>
             {{-- KPI --}}
-            <div style="display:flex;gap:14px;padding:0 28px;margin-top:-22px">
-                @foreach([['Total Aset',$snap['total'],'unit aktif','var(--akp-info)'],['Terpakai',$snap['used'],$snap['util'].'% utilisasi','var(--akp-success)'],['Spare',$snap['spare'],'siap dipakai','#f2b01e'],['Perbaikan',$snap['repair'],'dalam servis','var(--akp-warning)'],['Scrap',$snap['scrap'],'disposed','var(--akp-danger)']] as [$lbl,$val,$sub,$col])
-                    <div style="flex:1;background:#fff;border-radius:16px;padding:16px 14px 14px;border:1px solid #dbe3f0;border-top:5px solid {{ $col }};text-align:center">
-                        <div style="font-size:13px;font-weight:800;letter-spacing:.08em;color:{{ $col }};text-transform:uppercase">{{ $lbl }}</div>
-                        <div style="font-size:46px;font-weight:800;line-height:1.25;margin:2px 0 8px">{{ number_format($val) }}</div>
-                        <div style="font-size:13px;color:var(--akp-muted-2);font-weight:600">{{ $sub }}</div>
+            <div style="flex:none;display:flex;gap:12px;padding:14px 24px 0">
+                @foreach([['Total Aset',$snap['total'],'unit aktif','#2f80ed'],['Terpakai',$snap['used'],$snap['util'].'% utilisasi','#27ae60'],['Spare',$snap['spare'],'siap dipakai','#f2b01e'],['Perbaikan',$snap['repair'],'dalam servis','#f2994a'],['Scrap',$snap['scrap'],'disposed','#d64545']] as [$lbl,$val,$sub,$col])
+                    <div style="flex:1;height:88px;box-sizing:border-box;{{ $cardCss }};border-top:4px solid {{ $col }};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+                        <div style="font-size:11px;line-height:14px;font-weight:800;letter-spacing:.08em;color:{{ $col }};text-transform:uppercase">{{ $lbl }}</div>
+                        <div style="font-size:34px;line-height:40px;font-weight:800">{{ number_format($val) }}</div>
+                        <div style="font-size:11px;line-height:14px;color:#6b7893;font-weight:700">{{ $sub }}</div>
                     </div>
                 @endforeach
             </div>
             {{-- donut + rincian --}}
-            @php $stTotal = max(collect($snap['status'])->sum(1), 1); $circ = 2 * M_PI * 70; $off = 0; @endphp
-            <div style="display:flex;gap:14px;padding:0 28px;margin-top:16px">
-                <div style="width:380px;background:#fff;border-radius:16px;padding:18px 20px;border:1px solid #dbe3f0">
-                    <div style="font-size:16px;font-weight:800;margin-bottom:10px">Komposisi Status</div>
-                    <div style="display:flex;align-items:center;gap:16px">
-                        <svg width="170" height="170" viewBox="0 0 170 170" style="flex:none">
-                            <circle cx="85" cy="85" r="70" fill="none" stroke="#e6ebf5" stroke-width="22"/>
+            @php $stTotal = max(collect($snap['status'])->sum(1), 1); $circ = 2 * M_PI * 58; $off = 0; @endphp
+            <div style="{{ $snap['laptop'] ? 'flex:none' : 'flex:1;min-height:0' }};display:flex;gap:12px;padding:12px 24px 0">
+                <div style="width:340px;flex:none;box-sizing:border-box;{{ $cardCss }};padding:14px 18px;display:flex;flex-direction:column">
+                    <div style="flex:none;font-size:14px;line-height:18px;font-weight:800">Komposisi Status</div>
+                    <div style="flex:1;display:flex;align-items:center;gap:14px">
+                        <svg width="150" height="150" viewBox="0 0 150 150" style="flex:none">
+                            <circle cx="75" cy="75" r="58" fill="none" stroke="#e6ebf5" stroke-width="18"/>
                             @foreach($snap['status'] as [$lbl,$n,$col])
                                 @if($n > 0)
                                     @php $len = $n / $stTotal * $circ; @endphp
-                                    <circle cx="85" cy="85" r="70" fill="none" stroke="{{ $col }}" stroke-width="22" stroke-dasharray="{{ max($len - 2, 0.5) }} {{ $circ }}" stroke-dashoffset="{{ -$off }}" transform="rotate(-90 85 85)"/>
+                                    <circle cx="75" cy="75" r="58" fill="none" stroke="{{ $col }}" stroke-width="18" stroke-dasharray="{{ max($len - 2, 0.5) }} {{ $circ }}" stroke-dashoffset="{{ -$off }}" transform="rotate(-90 75 75)"/>
                                     @php $off += $len; @endphp
                                 @endif
                             @endforeach
-                            <text x="85" y="86" text-anchor="middle" font-size="34" font-weight="800" fill="#0f1d3a" font-family="Arial">{{ $stTotal }}</text>
-                            <text x="85" y="106" text-anchor="middle" font-size="12" fill="#6b7893" font-family="Arial">total aset</text>
+                            <text x="75" y="82" text-anchor="middle" font-size="30" font-weight="800" fill="#0f1d3a" font-family="Arial">{{ $stTotal }}</text>
+                            <text x="75" y="99" text-anchor="middle" font-size="10" fill="#6b7893" font-family="Arial">termasuk scrap</text>
                         </svg>
-                        <div style="flex:1;font-size:14px">
+                        <div style="flex:1">
                             @foreach($snap['status'] as [$lbl,$n,$col])
-                                <div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="width:11px;height:11px;border-radius:50%;background:{{ $col }};display:inline-block"></span><span style="flex:1">{{ $lbl }}</span><b>{{ $n }}</b></div>
+                                @if($n > 0)
+                                <div style="display:flex;align-items:center;height:28px;font-size:13px"><span style="width:10px;height:10px;border-radius:5px;background:{{ $col }};flex:none;margin-right:8px"></span><span style="flex:1;line-height:16px">{{ $lbl }}</span><b style="line-height:16px;min-width:30px;text-align:right;font-size:15px">{{ $n }}</b></div>
+                                @endif
                             @endforeach
                         </div>
                     </div>
                 </div>
-                <div style="flex:1;background:#fff;border-radius:16px;padding:18px 22px;border:1px solid #dbe3f0">
-                    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
-                        <div style="font-size:16px;font-weight:800">Aset per {{ $snap['groupLabel'] }}</div>
-                        <div style="font-size:12px;color:var(--akp-muted-2)">
-                            <span style="color:var(--akp-info)">■</span> Dipakai &nbsp;<span style="color:var(--akp-success)">■</span> Spare &nbsp;<span style="color:var(--akp-warning)">■</span> Perbaikan &nbsp;<span style="color:#b6c0d4">■</span> Lainnya
+                @if($snap['laptop'])
+                @php $mxT = max(collect($snap['tiers'])->max() ?: 0, 1); @endphp
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;{{ $cardCss }};overflow:hidden;align-self:flex-start;width:100%">
+                    <div style="flex:none;height:34px;background:#243556;color:#fff;padding:0 20px;font-size:14px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center">SPARE STATUS · {{ $snap['spare'] }} UNIT SIAP DIPAKAI</div>
+                    <div style="padding:4px 20px 8px">
+                    @foreach($snap['tiers'] as $label => $n)
+                        <div style="display:flex;align-items:center;height:40px;{{ $loop->last ? '' : 'border-bottom:1px solid #edf0f6' }}">
+                            <div style="width:300px;flex:none;font-size:13px;line-height:16px;font-weight:700">{{ $label }}</div>
+                            <div style="flex:1;height:12px;border-radius:6px;background:#eef2f9;overflow:hidden"><div style="height:12px;border-radius:6px;background:#27ae60;width:{{ $n > 0 ? max($n / $mxT * 100, 4) : 0 }}%"></div></div>
+                            <div style="width:44px;flex:none;text-align:right;font-size:18px;line-height:22px;font-weight:800">{{ $n }}</div>
+                        </div>
+                    @endforeach
+                    </div>
+                </div>
+                @else
+                <div style="flex:1;min-width:0;box-sizing:border-box;{{ $cardCss }};padding:14px 20px;display:flex;flex-direction:column">
+                    <div style="flex:none;display:flex;justify-content:space-between;align-items:center;height:20px;margin-bottom:6px">
+                        <div style="font-size:14px;line-height:18px;font-weight:800">Aset per {{ $snap['groupLabel'] }}</div>
+                        <div style="display:flex;gap:12px;font-size:11px;line-height:14px;color:#6b7893">
+                            @foreach([['Dipakai','#2f80ed'],['Spare','#27ae60'],['Perbaikan','#f2994a'],['Lainnya','#b6c0d4']] as [$t,$c])<span style="display:inline-flex;align-items:center"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:{{ $c }};margin-right:4px"></i><em style="font-style:normal">{{ $t }}</em></span>@endforeach
                         </div>
                     </div>
                     @php $mxRow = max($snap['rows']->max('total') ?: 0, 1); @endphp
+                    <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around">
                     @forelse($snap['rows'] as $label => $r)
-                        <div style="display:flex;align-items:center;gap:10px;margin:7px 0">
-                            <div style="width:170px;font-size:13px;font-weight:700;white-space:nowrap">{{ $label }}</div>
-                            <div style="flex:1;display:flex;height:20px;border-radius:6px;overflow:hidden;background:var(--akp-surface)">
-                                <div style="display:flex;width:{{ $r['total'] / $mxRow * 100 }}%">
-                                    @foreach([['used','var(--akp-info)'],['spare','var(--akp-success)'],['repair','var(--akp-warning)'],['other','#b6c0d4']] as [$k,$c])
-                                        @if($r[$k] > 0)<div style="width:{{ $r[$k] / $r['total'] * 100 }}%;background:{{ $c }}"></div>@endif
+                        <div style="display:flex;align-items:center;height:32px">
+                            <div style="width:150px;flex:none;font-size:13px;line-height:16px;font-weight:700">{{ \Illuminate\Support\Str::limit($label, 22) }}</div>
+                            <div style="flex:1;height:16px;border-radius:8px;background:#eef2f9;overflow:hidden">
+                                <div style="display:flex;height:16px;width:{{ $r['total'] / $mxRow * 100 }}%">
+                                    @foreach([['used','#2f80ed'],['spare','#27ae60'],['repair','#f2994a'],['other','#b6c0d4']] as [$k,$c])
+                                        @if($r[$k] > 0)<div style="height:16px;width:{{ $r[$k] / $r['total'] * 100 }}%;background:{{ $c }}"></div>@endif
                                     @endforeach
                                 </div>
                             </div>
-                            <div style="width:34px;text-align:right;font-weight:800;font-size:14px">{{ $r['total'] }}</div>
+                            <div style="width:40px;flex:none;text-align:right;font-size:15px;line-height:20px;font-weight:800">{{ $r['total'] }}</div>
                         </div>
                     @empty
-                        <div style="color:var(--akp-muted-2);padding:20px 0">Tidak ada aset.</div>
+                        <div style="color:#6b7893;padding:20px 0">Tidak ada aset.</div>
                     @endforelse
+                    </div>
+                </div>
+                @endif
+            </div>
+            @if($snap['laptop'])
+            {{-- rincian per kelas laptop --}}
+            <div style="flex:1;min-height:0;display:flex;flex-direction:column;margin:12px 24px 0;{{ $cardCss }};overflow:hidden">
+                <div style="flex:none;height:30px;background:#243556;color:#fff;padding:0 20px;font-size:13px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center">RINCIAN PER KELAS LAPTOP</div>
+                @php $dg = 'display:grid;grid-template-columns:300px 54px 64px 64px 74px 64px minmax(0,1fr);column-gap:10px;align-items:center;padding:0 20px'; $mxD = max(collect($snap['tierDetail'])->max('total') ?: 0, 1); @endphp
+                <div style="flex:none;{{ $dg }};height:24px;background:#dbe1f1;font-size:11px;font-weight:800;color:#33415c"><span>Kelas</span><span style="text-align:right">Total</span><span style="text-align:right">Dipakai</span><span style="text-align:right">Spare</span><span style="text-align:right">Perbaikan</span><span style="text-align:right">Lainnya</span><span>Komposisi</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around">
+                @foreach($snap['tierDetail'] as $r)
+                    <div style="{{ $dg }};height:30px;{{ $loop->first ? '' : 'border-top:1px solid #edf0f6' }}">
+                        <span style="font-size:12px;line-height:16px;font-weight:700">{{ $r['label'] }}</span>
+                        <b style="text-align:right;font-size:13px;line-height:16px">{{ $r['total'] }}</b>
+                        <span style="text-align:right;font-size:12px;line-height:16px">{{ $r['used'] }}</span>
+                        <span style="text-align:right;font-size:12px;line-height:16px;color:#1f8a4c;font-weight:700">{{ $r['spare'] }}</span>
+                        <span style="text-align:right;font-size:12px;line-height:16px">{{ $r['repair'] }}</span>
+                        <span style="text-align:right;font-size:12px;line-height:16px">{{ $r['other'] }}</span>
+                        <div style="height:10px;border-radius:5px;background:#eef2f9;overflow:hidden"><div style="display:flex;height:10px;width:{{ $r['total'] / $mxD * 100 }}%">
+                            @foreach([['used','#2f80ed'],['spare','#27ae60'],['repair','#f2994a'],['other','#b6c0d4']] as [$k,$c])@if($r[$k] > 0)<div style="height:10px;width:{{ $r[$k] / max($r['total'],1) * 100 }}%;background:{{ $c }}"></div>@endif @endforeach
+                        </div></div>
+                    </div>
+                @endforeach
                 </div>
             </div>
-            {{-- spare --}}
-            <div style="margin:16px 28px 0;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #dbe3f0">
-                <div style="background:#243556;color:#fff;padding:12px 22px;font-size:16px;font-weight:800;letter-spacing:.06em">SPARE STATUS · {{ $snap['spare'] }} UNIT SIAP DIPAKAI</div>
-                @php $mxSp = max($snap['spareRows']->max() ?: 0, 1); @endphp
-                @forelse($snap['spareRows'] as $label => $n)
-                    <div style="display:flex;align-items:center;gap:12px;padding:8px 22px;border-top:1px solid #edf0f6">
-                        <div style="width:330px;font-size:14px;font-weight:700;text-transform:uppercase;white-space:nowrap">{{ $label }}</div>
-                        <div style="width:36px;text-align:right;font-weight:800">{{ $n }}</div>
-                        <div style="flex:1"><div style="height:18px;border-radius:5px;background:linear-gradient(90deg,var(--akp-success),#4ea055);width:{{ max($n / $mxSp * 100, 3) }}%"></div></div>
-                    </div>
-                @empty
-                    <div style="padding:16px 22px;color:var(--akp-muted-2)">Tidak ada aset spare.</div>
-                @endforelse
+            @endif
+            @if(! $snap['laptop'])
+            {{-- spare (maks. 10 baris, 2 kolom) --}}
+            @php $mxSp = max($snap['spareRows']->max() ?: 0, 1); @endphp
+            <div style="flex:none;margin:12px 24px 0;{{ $cardCss }};overflow:hidden">
+                <div style="height:30px;background:#243556;color:#fff;padding:0 20px;font-size:13px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center">SPARE STATUS · {{ $snap['spare'] }} UNIT SIAP DIPAKAI</div>
+                @if($snap['spareRows']->isEmpty())
+                    <div style="padding:12px 20px;font-size:12px;color:#6b7893">Tidak ada aset spare.</div>
+                @else
+                <div style="display:grid;grid-template-columns:1fr 1fr;column-gap:28px;padding:4px 20px 6px">
+                    @foreach($snap['spareRows'] as $label => $n)
+                        <div style="display:flex;align-items:center;height:26px">
+                            <div style="flex:1;min-width:0;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap;overflow:hidden">{{ \Illuminate\Support\Str::limit($label, 38) }}</div>
+                            <div style="width:30px;flex:none;text-align:right;font-size:13px;line-height:16px;font-weight:800;margin-right:10px">{{ $n }}</div>
+                            <div style="width:150px;flex:none;height:10px;border-radius:5px;background:#eef2f9;overflow:hidden"><div style="height:10px;border-radius:5px;background:#27ae60;width:{{ max($n / $mxSp * 100, 5) }}%"></div></div>
+                        </div>
+                    @endforeach
+                </div>
+                @endif
             </div>
-            <div style="text-align:right;color:#8b97b0;font-size:11px;padding:8px 30px 0">SIMA · IT Asset &amp; Inventory Management</div>
+            @endif
+            <div style="flex:none;height:26px;text-align:right;color:#8b97b0;font-size:10px;line-height:26px;padding:0 26px">SIMA · IT Asset &amp; Inventory Management</div>
         </div></div></div>
     </div>
-    <div x-init="$nextTick(() => { fit(); new ResizeObserver(() => fit()).observe($refs.box) })" x-data="{
+
+    {{-- ================= SLIDE 2: plan laptop new hire (16:9 · 1280×720) ================= --}}
+    <div class="rp-slide" x-init="$nextTick(() => { fit(); new ResizeObserver(() => fit()).observe($refs.box) })" x-data="{
             busy: false,
-            fit() { const b = this.$refs.box, w = this.$refs.wrap; const k = Math.min(1, b.clientWidth / 1100); w.style.transform = 'scale(' + k + ')'; b.style.height = (w.firstElementChild.offsetHeight * k) + 'px'; },
+            fit() { const b = this.$refs.box, k = Math.min(1, b.clientWidth / 1280); this.$refs.wrap.style.transform = 'scale(' + k + ')'; b.style.height = (720 * k) + 'px'; },
             async save() {
                 this.busy = true;
                 try {
                     if (! window.html2canvas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '{{ asset('vendor/html2canvas.min.js') }}'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-                    const c = await html2canvas(this.$refs.nh, { scale: 2, backgroundColor: '#eef2f9', useCORS: true, onclone: (d) => { d.querySelectorAll('[x-ref=snap] *, [x-ref=nh] *').forEach(e => { e.style.boxShadow = 'none'; e.style.textOverflow = 'clip'; }); d.querySelectorAll('[x-ref=wrap]').forEach(e => e.style.transform = 'none'); d.querySelectorAll('.rp-prev').forEach(e => e.style.height = 'auto'); } });
+                    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                    const c = await html2canvas(this.$refs.nh, { scale: 2, width: 1280, height: 720, windowWidth: 1280, backgroundColor: '#eef2f9', useCORS: true, logging: false, onclone: (d) => { d.querySelectorAll('[x-ref=nh] *').forEach(e => { e.style.boxShadow = 'none'; e.style.textOverflow = 'clip'; if (e.children.length === 0 && e.textContent.trim() && /xhtml/.test(e.namespaceURI)) { e.style.lineHeight = 'normal'; e.style.overflow = 'visible'; e.style.position = 'relative'; e.style.top = '-0.4em'; } }); d.querySelectorAll('[x-ref=wrap]').forEach(e => e.style.transform = 'none'); d.querySelectorAll('.rp-prev').forEach(e => { e.style.height = 'auto'; e.style.overflow = 'visible'; }); } });
                     const a = document.createElement('a');
                     a.download = 'plan-laptop-new-hire-' + new Date().toISOString().slice(0, 10) + '.jpg';
                     a.href = c.toDataURL('image/jpeg', 0.95);
@@ -161,58 +234,49 @@
             }
         }" style="margin-bottom:20px">
         <div class="rp-h">
-            <b>Dashboard slide: Plan Laptop New Hire (dari Rencana Kedatangan)</b>
+            <b>Dashboard slide: Plan Laptop New Hire (16:9 · dari Rencana Kedatangan)</b>
             <button type="button" x-on:click="save()" x-bind:disabled="busy" class="rp-save">
-                <span x-show="! busy" style="display:inline-flex;align-items:center;gap:7px;white-space:nowrap">{!! $dl !!} Simpan JPG</span><span x-show="busy" x-cloak>Membuat gambar…</span>
+                <span x-show="! busy">{!! $dl !!} Simpan JPG</span><span x-show="busy" x-cloak>Membuat gambar…</span>
             </button>
         </div>
-        @php $nh = $this->newHire(); $mxM = max($nh['byMonth']->max() ?: 0, 1); @endphp
-        <div class="rp-prev" x-ref="box"><div x-ref="wrap" style="transform-origin:top left"><div x-ref="nh" style="width:1100px;max-width:none;background:var(--akp-surface);color:#0f1d3a;font-family:'Segoe UI',Arial,Helvetica,sans-serif;line-height:1.35;padding:0 0 18px">
-            <div style="background:linear-gradient(120deg,#0b1a3a 0%,#183068 55%,var(--akp-blue) 100%);color:#fff;padding:30px 40px 34px">
-                <div style="font-size:13px;letter-spacing:.18em;color:#9fd3f2;font-weight:700">RENCANA KEDATANGAN · PT. ADHI KARTIKO PRATAMA</div>
-                <div style="font-size:36px;font-weight:800;margin-top:6px;letter-spacing:-.01em">PLAN LAPTOP NEW HIRE</div>
-                <div style="font-size:15px;color:#c9d7ee;margin-top:6px">{{ $nh['people'] }} karyawan baru dalam rencana · per {{ $nh['date'] }} WITA</div>
+        @php $mxM = max($nh['byMonth']->max() ?: 0, 1); @endphp
+        <div class="rp-prev" x-ref="box"><div x-ref="wrap" style="transform-origin:top left;width:1280px;height:720px"><div x-ref="nh" style="width:1280px;height:720px;overflow:hidden;background:#eef2f9;color:#0f1d3a;{{ $FONT }};line-height:1.2;display:flex;flex-direction:column;box-sizing:border-box">
+            <div style="height:84px;flex:none;background:linear-gradient(120deg,#0b1a3a 0%,#183068 55%,#1f6fb5 100%);color:#fff;padding:0 32px;display:flex;flex-direction:column;justify-content:center">
+                <div style="font-size:27px;line-height:32px;font-weight:800;margin-top:2px">PLAN LAPTOP NEW HIRE</div>
+                <div style="font-size:12px;line-height:16px;color:#c9d7ee">{{ $nh['people'] }} karyawan baru dalam rencana · per {{ $nh['date'] }}</div>
             </div>
-            <div style="display:flex;gap:14px;padding:0 28px;margin-top:-22px">
-                @foreach([['New Hire',$nh['people'],'rencana berjalan','var(--akp-info)'],['Laptop Dibutuhkan',$nh['need'],'unit dicadangkan','#6c5ce7'],['Siap',$nh['ready'],'sudah disiapkan','var(--akp-success)'],['Belum Siap',max($nh['need'] - $nh['ready'], 0) + $nh['missing'],$nh['missing'].' belum ada laptop','var(--akp-danger)'],['≤ 14 Hari',$nh['soon'],'segera tiba','var(--akp-warning)']] as [$lbl,$val,$sub,$col])
-                    <div style="flex:1;background:#fff;border-radius:16px;padding:16px 10px 14px;border:1px solid #dbe3f0;border-top:5px solid {{ $col }};text-align:center">
-                        <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:{{ $col }};text-transform:uppercase">{{ $lbl }}</div>
-                        <div style="font-size:46px;font-weight:800;line-height:1.25;margin:2px 0 8px">{{ number_format($val) }}</div>
-                        <div style="font-size:12px;color:var(--akp-muted-2);font-weight:600">{{ $sub }}</div>
+            <div style="flex:none;display:flex;gap:12px;padding:14px 24px 0">
+                @foreach([['New Hire',$nh['people'],'rencana berjalan','#2f80ed'],['Laptop Dibutuhkan',$nh['need'],'unit dicadangkan','#6c5ce7'],['Siap',$nh['ready'],'sudah disiapkan','#27ae60'],['Belum Siap',max($nh['need'] - $nh['ready'], 0) + $nh['missing'],$nh['missing'].' belum ada laptop','#d64545'],['≤ 14 Hari',$nh['soon'],'segera tiba','#f2994a']] as [$lbl,$val,$sub,$col])
+                    <div style="flex:1;height:88px;box-sizing:border-box;{{ $cardCss }};border-top:4px solid {{ $col }};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+                        <div style="font-size:11px;line-height:14px;font-weight:800;letter-spacing:.06em;color:{{ $col }};text-transform:uppercase">{{ $lbl }}</div>
+                        <div style="font-size:34px;line-height:40px;font-weight:800">{{ number_format($val) }}</div>
+                        <div style="font-size:11px;line-height:14px;color:#6b7893;font-weight:700">{{ $sub }}</div>
                     </div>
                 @endforeach
             </div>
-            <div style="margin:16px 28px 0;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #dbe3f0">
-                <div style="background:#243556;color:#fff;padding:12px 22px;font-size:16px;font-weight:800;letter-spacing:.06em">JADWAL KEDATANGAN & KESIAPAN LAPTOP</div>
-                <table style="width:100%;border-collapse:collapse;font-size:13.5px">
-                    <thead><tr style="background:#dbe1f1;text-align:left"><th style="padding:9px 14px">Tiba</th><th style="padding:9px 8px">Nama</th><th style="padding:9px 8px">Department / Posisi</th><th style="padding:9px 8px">Laptop</th><th style="padding:9px 14px;text-align:center">Kesiapan</th></tr></thead>
-                    <tbody>
+            <div style="flex:1;min-height:0;display:flex;gap:12px;padding:12px 24px 0">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;{{ $cardCss }};overflow:hidden">
+                    <div style="flex:none;height:32px;background:#243556;color:#fff;padding:0 18px;font-size:13px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center">JADWAL KEDATANGAN &amp; KESIAPAN LAPTOP</div>
+                    @php $grid = 'display:grid;grid-template-columns:104px 150px 150px minmax(0,1fr) 78px;column-gap:10px;align-items:center;padding:0 16px'; @endphp
+                    <div style="flex:none;{{ $grid }};height:26px;background:#dbe1f1;font-size:11px;font-weight:800;color:#33415c"><span>Tiba</span><span>Nama</span><span>Dept / Posisi</span><span>Laptop</span><span style="text-align:center">Kesiapan</span></div>
+                    <div style="flex:1;display:flex;flex-direction:column">
                     @forelse($nh['rows'] as $r)
-                        @php $ok = $r['need'] > 0 && $r['ready'] >= $r['need']; $none = $r['need'] === 0; $col = $none ? 'var(--akp-danger)' : ($ok ? 'var(--akp-success)' : 'var(--akp-warning)'); @endphp
-                        <tr style="border-top:1px solid #edf0f6">
-                            <td style="padding:9px 14px;white-space:nowrap;font-weight:700">{{ $r['date']->translatedFormat('d M Y') }}<div style="font-size:11px;font-weight:600;color:{{ $r['days'] <= 7 ? 'var(--akp-danger)' : 'var(--akp-muted-2)' }}">{{ $r['days'] < 0 ? 'lewat ' . abs($r['days']) . ' hari' : ($r['days'] === 0 ? 'hari ini' : $r['days'] . ' hari lagi') }}</div></td>
-                            <td style="padding:9px 8px;font-weight:700">{{ $r['name'] }}</td>
-                            <td style="padding:9px 8px">{{ $r['dept'] }}<div style="font-size:11px;color:var(--akp-muted-2)">{{ $r['position'] }}</div></td>
-                            <td style="padding:9px 8px">@forelse($r['laptops'] as $l)<div>{{ $l }}</div>@empty<span style="color:var(--akp-danger);font-weight:700">Belum ada laptop</span>@endforelse</td>
-                            <td style="padding:9px 14px;text-align:center"><span style="display:inline-block;min-width:78px;padding:4px 10px;border-radius:99px;background:{{ $col }};color:#fff;font-weight:800;font-size:12px">{{ $none ? 'Kosong' : ($ok ? 'Siap' : $r['ready'] . ' / ' . $r['need']) }}</span></td>
-                        </tr>
+                        @php $ok = $r['need'] > 0 && $r['ready'] >= $r['need']; $none = $r['need'] === 0; $col = $none ? '#d64545' : ($ok ? '#27ae60' : '#f2994a'); @endphp
+                        <div style="{{ $grid }};height:38px;border-top:1px solid #edf0f6">
+                            <div><div style="font-size:12px;line-height:15px;font-weight:700">{{ $r['date']->translatedFormat('d M Y') }}</div><div style="font-size:10px;line-height:13px;font-weight:700;color:{{ $r['days'] <= 7 ? '#d64545' : '#6b7893' }}">{{ $r['days'] < 0 ? 'lewat ' . abs($r['days']) . ' hari' : ($r['days'] === 0 ? 'hari ini' : $r['days'] . ' hari lagi') }}</div></div>
+                            <div style="font-size:12px;line-height:15px;font-weight:700">{{ \Illuminate\Support\Str::limit($r['name'], 20) }}</div>
+                            <div><div style="font-size:12px;line-height:15px">{{ \Illuminate\Support\Str::limit($r['dept'], 18) }}</div><div style="font-size:10px;line-height:13px;color:#6b7893">{{ \Illuminate\Support\Str::limit($r['position'], 22) }}</div></div>
+                            <div style="font-size:11.5px;line-height:15px">@if($r['laptops'])<span>{{ \Illuminate\Support\Str::limit($r['laptops'][0], 46) }}</span>@if(count($r['laptops']) > 1)<span style="color:#6b7893"> +{{ count($r['laptops']) - 1 }}</span>@endif @else<b style="color:#d64545">Belum ada laptop</b>@endif</div>
+                            <div style="text-align:center"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:62px;height:20px;border-radius:10px;background:{{ $col }};color:#fff;font-weight:800;font-size:11px">{{ $none ? 'Kosong' : ($ok ? 'Siap' : $r['ready'] . ' / ' . $r['need']) }}</span></div>
+                        </div>
                     @empty
-                        <tr><td colspan="5" style="padding:18px;text-align:center;color:var(--akp-muted-2)">Belum ada rencana kedatangan yang berjalan.</td></tr>
+                        <div style="padding:18px;text-align:center;color:#6b7893;font-size:12px">Belum ada rencana kedatangan yang berjalan.</div>
                     @endforelse
-                    </tbody>
-                </table>
-                @if($nh['more'] > 0)<div style="padding:8px 16px;font-size:12px;color:var(--akp-muted-2);border-top:1px solid #edf0f6">+ {{ $nh['more'] }} rencana lainnya</div>@endif
+                    @if($nh['more'] > 0)<div style="padding:6px 16px;font-size:11px;color:#6b7893;border-top:1px solid #edf0f6">+ {{ $nh['more'] }} rencana lainnya</div>@endif
+                    </div>
+                </div>
             </div>
-            @if($nh['byMonth']->isNotEmpty())
-            <div style="margin:16px 28px 0;background:#fff;border-radius:16px;padding:16px 22px;border:1px solid #dbe3f0">
-                <div style="font-size:16px;font-weight:800;margin-bottom:8px">Kedatangan per Bulan</div>
-                @foreach($nh['byMonth'] as $m => $n)
-                    <div style="display:flex;align-items:center;gap:12px;margin:6px 0"><div style="width:90px;font-weight:700;font-size:13px">{{ $m }}</div>
-                        <div style="flex:1"><div style="height:18px;border-radius:5px;background:linear-gradient(90deg,var(--akp-info),var(--akp-sky));width:{{ max($n / $mxM * 100, 4) }}%"></div></div><div style="width:30px;text-align:right;font-weight:800">{{ $n }}</div></div>
-                @endforeach
-            </div>
-            @endif
-            <div style="text-align:right;color:#8b97b0;font-size:11px;padding:8px 30px 0">SIMA · IT Asset &amp; Inventory Management</div>
+            <div style="flex:none;height:26px;text-align:right;color:#8b97b0;font-size:10px;line-height:26px;padding:0 26px;margin-top:6px">SIMA · IT Asset &amp; Inventory Management</div>
         </div></div></div>
     </div>
     <div class="rp-cards">

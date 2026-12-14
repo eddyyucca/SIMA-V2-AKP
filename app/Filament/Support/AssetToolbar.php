@@ -38,7 +38,37 @@ class AssetToolbar
                 ->visible(fn () => auth()->user()->can('create', Asset::class))
                 ->url(fn () => AssetResource::getUrl('create')),
 
-            Action::make('toolbar_delete')->label('Hapus terpilih')->tooltip('Hapus aset terpilih')->icon(Heroicon::OutlinedTrash)->iconButton()->color('danger')
+            TableMenu::make([
+                ...TableMenu::viewItems(),
+                Action::make('toolbar_refresh')->label('Muat ulang')->tooltip('Muat ulang data')->icon(Heroicon::OutlinedArrowPath)
+                ->action(fn ($livewire) => $livewire->deselectAllTableRecords()),
+                Action::make('toolbar_csv')->label('Export CSV')->icon(Heroicon::OutlinedTableCells)
+                ->alpineClickHandler(static::mountWithSelection('toolbar_csv'))
+                ->action(fn ($livewire) => static::download($livewire, ExcelType::CSV, 'csv')),
+                Action::make('toolbar_xlsx')->label('Unduh Excel (.xlsx)')->icon(Heroicon::OutlinedTableCells)
+                    ->alpineClickHandler(static::mountWithSelection('toolbar_xlsx'))
+                    ->action(fn ($livewire) => static::download($livewire, ExcelType::XLSX, 'xlsx')),
+                Action::make('toolbar_pdf')->label('Unduh PDF')->icon(Heroicon::OutlinedDocumentText)
+                    ->alpineClickHandler(static::mountWithSelection('toolbar_pdf'))
+                    ->action(function ($livewire) {
+                        $pdf = static::pdf($livewire);
+                        return response()->streamDownload(fn () => print($pdf->output()), 'daftar-aset-' . now()->format('Ymd') . '.pdf');
+                    }),
+                Action::make('toolbar_print')->label('Cetak')->tooltip('Cetak')->icon(Heroicon::OutlinedPrinter)
+                ->alpineClickHandler(static::mountWithSelection('toolbar_print'))
+                ->action(function ($livewire) {
+                    $file = 'prints/' . bin2hex(random_bytes(16)) . '.pdf';
+                    $disk = Storage::disk('local');
+                    foreach ($disk->files('prints') as $old) {                       // bersihkan hasil cetak > 1 jam
+                        if ($disk->lastModified($old) < now()->subHour()->getTimestamp()) $disk->delete($old);
+                    }
+                    $disk->put($file, static::pdf($livewire)->output());
+                    $url = route('print.file', ['file' => basename($file, '.pdf')]);
+                    $livewire->js('window.open(' . json_encode($url) . ", '_blank')");
+                    Notification::make()->title('Dokumen cetak siap')->body('Jika tab baru tidak terbuka, klik tombol di bawah.')
+                        ->actions([\Filament\Actions\Action::make('open')->label('Buka untuk dicetak')->url($url, shouldOpenInNewTab: true)])->send();
+                }),
+                Action::make('toolbar_delete')->label('Hapus terpilih')->icon(Heroicon::OutlinedTrash)->color('danger')
                 ->visible(fn () => auth()->user()->can('deleteAny', Asset::class))
                 ->alpineClickHandler(static::mountWithSelection('toolbar_delete'))
                 ->modalHeading('Hapus aset terpilih?')
@@ -63,40 +93,7 @@ class AssetToolbar
                     }
                     $n->send();
                 }),
-
-            Action::make('toolbar_refresh')->label('Muat ulang')->tooltip('Muat ulang data')->icon(Heroicon::OutlinedArrowPath)->iconButton()
-                ->action(fn ($livewire) => $livewire->deselectAllTableRecords()),
-
-            Action::make('toolbar_csv')->label('CSV')->tooltip('Export CSV')->icon(Heroicon::OutlinedTableCells)->iconButton()
-                ->alpineClickHandler(static::mountWithSelection('toolbar_csv'))
-                ->action(fn ($livewire) => static::download($livewire, ExcelType::CSV, 'csv')),
-
-            ActionGroup::make([
-                Action::make('toolbar_xlsx')->label('Excel (.xlsx)')->icon(Heroicon::OutlinedTableCells)
-                    ->alpineClickHandler(static::mountWithSelection('toolbar_xlsx'))
-                    ->action(fn ($livewire) => static::download($livewire, ExcelType::XLSX, 'xlsx')),
-                Action::make('toolbar_pdf')->label('PDF')->icon(Heroicon::OutlinedDocumentText)
-                    ->alpineClickHandler(static::mountWithSelection('toolbar_pdf'))
-                    ->action(function ($livewire) {
-                        $pdf = static::pdf($livewire);
-                        return response()->streamDownload(fn () => print($pdf->output()), 'daftar-aset-' . now()->format('Ymd') . '.pdf');
-                    }),
-            ])->icon(Heroicon::OutlinedArrowDownTray)->tooltip('Unduh')->iconButton()->dropdownPlacement('bottom-end'),
-
-            Action::make('toolbar_print')->label('Cetak')->tooltip('Cetak')->icon(Heroicon::OutlinedPrinter)->iconButton()
-                ->alpineClickHandler(static::mountWithSelection('toolbar_print'))
-                ->action(function ($livewire) {
-                    $file = 'prints/' . bin2hex(random_bytes(16)) . '.pdf';
-                    $disk = Storage::disk('local');
-                    foreach ($disk->files('prints') as $old) {                       // bersihkan hasil cetak > 1 jam
-                        if ($disk->lastModified($old) < now()->subHour()->getTimestamp()) $disk->delete($old);
-                    }
-                    $disk->put($file, static::pdf($livewire)->output());
-                    $url = route('print.file', ['file' => basename($file, '.pdf')]);
-                    $livewire->js('window.open(' . json_encode($url) . ", '_blank')");
-                    Notification::make()->title('Dokumen cetak siap')->body('Jika tab baru tidak terbuka, klik tombol di bawah.')
-                        ->actions([\Filament\Actions\Action::make('open')->label('Buka untuk dicetak')->url($url, shouldOpenInNewTab: true)])->send();
-                }),
+            ]),
         ];
     }
 
