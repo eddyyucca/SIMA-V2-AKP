@@ -53,16 +53,36 @@ class CategoryResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->columns([
+        return $table->modifyQueryUsing(function ($query) {
+            // jumlah barang per kategori, dihitung dalam satu query
+            return $query->addSelect('categories.*')->selectRaw('(' . self::itemsCountSql() . ') as items_count');
+        })->columns([
             TextColumn::make('name')->label('Nama')->searchable()->sortable(),
             TextColumn::make('type')->label('Jenis')->badge(),
             TextColumn::make('code_prefix')->label('Prefix'),
+            TextColumn::make('items_count')->label('Jumlah')->numeric()->sortable(query: fn ($query, string $direction) => $query->orderBy('items_count', $direction))
+                ->alignEnd()->badge()->color(fn ($state) => (int) $state > 0 ? 'primary' : 'gray')->tooltip('Jumlah barang di kategori ini'),
             TextColumn::make('useful_life_years')->label('Umur (tahun)')->placeholder('-'),
             TextColumn::make('residual_percent')->label('Residu')->suffix('%')->placeholder('-'),
         ])->filters([
             SelectFilter::make('type')->label('Jenis')->options(['asset' => 'Aset', 'accessory' => 'Accessories', 'consumable' => 'Consumable', 'component' => 'Komponen']),
+            SelectFilter::make('isi')->label('Isi kategori')->options(['filled' => 'Ada barang', 'empty' => 'Kosong (belum ada barang)'])
+                ->query(fn ($query, array $data) => match ($data['value'] ?? null) {
+                    'filled' => $query->whereRaw('(' . self::itemsCountSql() . ') > 0'),
+                    'empty' => $query->whereRaw('(' . self::itemsCountSql() . ') = 0'),
+                    default => $query,
+                }),
             TrashedFilter::make(),
         ])->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make()]);
+    }
+
+    /** SQL jumlah barang (aset, accessories, consumable, komponen yang belum dihapus) pada kategori. */
+    private static function itemsCountSql(): string
+    {
+        return implode(' + ', array_map(
+            fn (string $t) => "(select count(*) from {$t} where {$t}.category_id = categories.id and {$t}.deleted_at is null)",
+            ['assets', 'accessories', 'consumables', 'components'],
+        ));
     }
 
     public static function getPages(): array

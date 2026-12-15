@@ -217,9 +217,9 @@ html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
 .fi-ta-header-ctn > .fi-ta-header-toolbar { order: 1; flex: 1 1 auto; min-width: 0; position: static; padding: 0; margin: 0; background: transparent; border: 0; display: flex; align-items: center; gap: .75rem; }
 .fi-ta-header-toolbar > div:last-child { flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-start; }
 .fi-ta-header-toolbar .fi-ta-search-field { width: min(100%, 26rem); }
-/* tombol Filter & Pilih kolom bawaan disembunyikan; dibuka dari menu ⋮ (panelnya muncul di bawah menu) */
-.fi-ta-header-toolbar .fi-ta-filters-dropdown, .fi-ta-header-toolbar .fi-ta-col-manager-dropdown { position: static; }
-.fi-ta-header-toolbar .fi-ta-filters-dropdown > .fi-dropdown-trigger, .fi-ta-header-toolbar .fi-ta-col-manager-dropdown > .fi-dropdown-trigger { position: absolute; inset-inline-end: .85rem; top: .6rem; width: 2rem; height: 2rem; opacity: 0; pointer-events: none; overflow: hidden; }
+/* tombol Filter & Pilih kolom bawaan disembunyikan HANYA bila tabel punya menu ⋮ (aria-label "Menu tabel"); tabel tanpa menu tetap menampilkannya. Dibuka dari menu ⋮ (panelnya muncul di bawah menu) */
+.fi-ta-header-ctn:has([aria-label="Menu tabel"]) .fi-ta-header-toolbar .fi-ta-filters-dropdown, .fi-ta-header-ctn:has([aria-label="Menu tabel"]) .fi-ta-header-toolbar .fi-ta-col-manager-dropdown { position: static; }
+.fi-ta-header-ctn:has([aria-label="Menu tabel"]) .fi-ta-header-toolbar .fi-ta-filters-dropdown > .fi-dropdown-trigger, .fi-ta-header-ctn:has([aria-label="Menu tabel"]) .fi-ta-header-toolbar .fi-ta-col-manager-dropdown > .fi-dropdown-trigger { position: absolute; inset-inline-end: .85rem; top: .6rem; width: 2rem; height: 2rem; opacity: 0; pointer-events: none; overflow: hidden; }
 @media (max-width: 640px) { .fi-ta-header-ctn { flex-wrap: wrap; } .fi-ta-header-ctn > .fi-ta-header-toolbar { flex-basis: 100%; } }
 /* menu ⋮: item berisi ikon + nama, badge jumlah filter rapi */
 .fi-dropdown-list-item .fi-badge { margin-inline-start: auto; }
@@ -244,3 +244,4 @@ html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
 /* Mobile: ITERA jadi pill terpisah dari lonceng; kolom aksi tabel tidak menempel (tidak memakan lebar layar) */
 @media (max-width: 1023px) { a.sr-topbar-link-mobile { margin-inline: auto .75rem; padding: .4rem .85rem; border-radius: 999px; background: #eaf2fb; color: var(--akp-navy, #0f2a5a); font-size: .78rem; letter-spacing: .04em; } }
 @media (max-width: 640px) { .fi-ta-table tbody td.fi-ta-cell:last-child:has(.fi-ta-actions) { position: static; box-shadow: none; } }
+.fi-ta-header-ctn:not(:has([aria-label="Menu tabel"])) .fi-ta-header-toolbar .fi-icon-btn { position: relative; }
