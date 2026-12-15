@@ -22,6 +22,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -66,7 +67,13 @@ class AssetModelResource extends Resource
             TextColumn::make('category.name')->label('Kategori'),
             TextColumn::make('default_specs')->label('Spesifikasi bawaan')->limit(50)->toggleable(),
             TextColumn::make('assets_count')->label('Jumlah aset')->sortable(),
-        ])->defaultSort('name')->filters([
+        ])->groups([
+            Group::make('category_id')->label('Kategori')->collapsible()
+                ->getTitleFromRecordUsing(fn (AssetModel $r) => $r->category?->name ?? 'Tanpa kategori')
+                ->orderQueryUsing(fn ($query, string $direction) => $query->orderByRaw(self::categoryNameSql() . ' ' . ($direction === 'desc' ? 'desc' : 'asc') . ' nulls last')),
+        ])->defaultGroup('category_id')->groupingSettingsHidden()
+          ->defaultSort(fn ($query) => $query->orderByRaw('(select b.name from brands b where b.id = asset_models.brand_id)')->orderBy('asset_models.name'))
+          ->filters([
             SelectFilter::make('brand_id')->label('Merek')->options(fn () => Brand::orderBy('name')->pluck('name', 'id')),
             SelectFilter::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'asset')->pluck('name', 'id')),
             TrashedFilter::make(),
@@ -80,6 +87,12 @@ class AssetModelResource extends Resource
             }),
             RestoreAction::make(),
         ]);
+    }
+
+    /** Nama kategori sebagai kunci urut kelompok (kategori A–Z; model tanpa kategori di akhir). */
+    private static function categoryNameSql(): string
+    {
+        return '(select c.name from categories c where c.id = asset_models.category_id)';
     }
 
     public static function getPages(): array

@@ -16,6 +16,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -33,13 +34,22 @@ class CategoryResource extends Resource
     protected static ?string $pluralModelLabel = 'Kategori';
     protected static ?string $recordTitleAttribute = 'name';
 
+    /** Urutan tampil jenis kategori (juga urutan kelompok di tabel). */
+    public const TYPES = ['asset' => 'Aset', 'accessory' => 'Accessories', 'consumable' => 'Consumable', 'component' => 'Komponen'];
+
+    private static function typeOrderSql(): string
+    {
+        $when = collect(array_keys(self::TYPES))->values()->map(fn ($t, $i) => "when '{$t}' then {$i}")->implode(' ');
+        return "(case categories.type {$when} else 99 end)";
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
             TextInput::make('name')->label('Nama')->required()->maxLength(150)
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn (\Illuminate\Validation\Rules\Unique $rule, \Filament\Schemas\Components\Utilities\Get $get) => $rule->where('type', $get('type'))->whereNull('deleted_at'))
                 ->validationMessages(['unique' => 'Kategori dengan nama ini sudah ada pada jenis yang sama.']),
-            Select::make('type')->label('Jenis')->options(['asset' => 'Aset', 'accessory' => 'Accessories', 'consumable' => 'Consumable', 'component' => 'Komponen'])->required()->live(),
+            Select::make('type')->label('Jenis')->options(self::TYPES)->required()->live(),
             TextInput::make('code_prefix')->label('Prefix kode')->helperText('Contoh: NB, MNT (dipakai untuk kode aset otomatis)')->maxLength(10)
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn (\Illuminate\Validation\Rules\Unique $rule) => $rule->whereNull('deleted_at'))
                 ->validationMessages(['unique' => 'Prefix kode ini sudah dipakai kategori lain.']),
@@ -58,14 +68,18 @@ class CategoryResource extends Resource
             return $query->addSelect('categories.*')->selectRaw('(' . self::itemsCountSql() . ') as items_count');
         })->columns([
             TextColumn::make('name')->label('Nama')->searchable()->sortable(),
-            TextColumn::make('type')->label('Jenis')->badge(),
+            TextColumn::make('type')->label('Jenis')->badge()->formatStateUsing(fn ($state) => self::TYPES[$state] ?? $state),
             TextColumn::make('code_prefix')->label('Prefix'),
             TextColumn::make('items_count')->label('Jumlah')->numeric()->sortable(query: fn ($query, string $direction) => $query->orderBy('items_count', $direction))
                 ->alignEnd()->badge()->color(fn ($state) => (int) $state > 0 ? 'primary' : 'gray')->tooltip('Jumlah barang di kategori ini'),
             TextColumn::make('useful_life_years')->label('Umur (tahun)')->placeholder('-'),
             TextColumn::make('residual_percent')->label('Residu')->suffix('%')->placeholder('-'),
-        ])->filters([
-            SelectFilter::make('type')->label('Jenis')->options(['asset' => 'Aset', 'accessory' => 'Accessories', 'consumable' => 'Consumable', 'component' => 'Komponen']),
+        ])->groups([
+            Group::make('type')->label('Jenis')->collapsible()
+                ->getTitleFromRecordUsing(fn (Category $r) => self::TYPES[$r->type] ?? $r->type)
+                ->orderQueryUsing(fn ($query, string $direction) => $query->orderByRaw(self::typeOrderSql() . ($direction === 'desc' ? ' desc' : ''))),
+        ])->defaultGroup('type')->groupingSettingsHidden()->defaultSort(fn ($query) => $query->orderByRaw(self::typeOrderSql())->orderBy('categories.name'))->filters([
+            SelectFilter::make('type')->label('Jenis')->options(self::TYPES),
             SelectFilter::make('isi')->label('Isi kategori')->options(['filled' => 'Ada barang', 'empty' => 'Kosong (belum ada barang)'])
                 ->query(fn ($query, array $data) => match ($data['value'] ?? null) {
                     'filled' => $query->whereRaw('(' . self::itemsCountSql() . ') > 0'),
