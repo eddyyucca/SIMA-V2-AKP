@@ -136,7 +136,7 @@ class BastDocument
             'label' => [
                 'company' => self::cut(strtoupper((string) config('labels.company')), 32), 'tag' => self::cut(strtoupper((string) $asset->asset_tag), 17),
                 'serial' => self::cut(strtoupper($asset->labelSerialText()), 26),
-                'qr' => 'data:image/svg+xml;base64,' . base64_encode(QrCode::format('svg')->size(300)->margin(0)->errorCorrection('M')->generate((string) $asset->asset_tag)),
+                'qr' => 'data:image/svg+xml;base64,' . base64_encode(QrCode::format('svg')->size(300)->margin(0)->errorCorrection('M')->generate(\App\Services\LabelService::qrPayload((string) $asset->asset_tag))),
             ],
             'rows' => $rows,
             'statements' => [
@@ -180,7 +180,7 @@ class BastDocument
             'company' => self::cut(strtoupper((string) config('labels.company')), 32),
             'tag' => self::cut(strtoupper((string) $asset->asset_tag), 17),
             'serial' => self::cut(strtoupper($asset->labelSerialText()), 26),
-            'qr' => 'data:image/svg+xml;base64,' . base64_encode(QrCode::format('svg')->size(300)->margin(0)->errorCorrection('M')->generate((string) $asset->asset_tag)),
+            'qr' => 'data:image/svg+xml;base64,' . base64_encode(QrCode::format('svg')->size(300)->margin(0)->errorCorrection('M')->generate(\App\Services\LabelService::qrPayload((string) $asset->asset_tag))),
         ];
 
         // Kelengkapan = komponen terpasang pada saat BAST ini (atau saat kelengkapannya terakhir diperbarui), terhubung ke data pembelian

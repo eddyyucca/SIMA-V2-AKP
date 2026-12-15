@@ -9,7 +9,7 @@
 </style></head><body>
 @foreach($assets as $a)
  <div class="l">
-  <img src="data:image/svg+xml;base64,{{ base64_encode(SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(200)->margin(0)->generate($a->asset_tag)) }}">
+  <img src="data:image/svg+xml;base64,{{ base64_encode(SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(200)->margin(0)->generate(\App\Services\LabelService::qrPayload($a->asset_tag))) }}">
   <div class="t">{{ $a->asset_tag }}</div>
   <div>{{ $a->brand }} {{ $a->model }}</div>
   <div>SN: {{ $a->serial_number ?: '-' }}</div>

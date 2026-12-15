@@ -31,7 +31,7 @@
             @if($a->specs)<pre style="white-space:pre-wrap;font-size:12px;margin-top:8px;color:#888">{{ $a->specs }}</pre>@endif
         </div>
         <div style="{{ $card }};text-align:center">
-            {!! SimpleSoftwareIO\QrCode\Facades\QrCode::size(160)->margin(1)->generate($a->asset_tag) !!}
+            {!! SimpleSoftwareIO\QrCode\Facades\QrCode::size(160)->margin(1)->generate(\App\Services\LabelService::qrPayload($a->asset_tag)) !!}
             <div style="font-weight:700;margin-top:4px">{{ $a->asset_tag }}</div>
             @if($a->displayPhoto())<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($a->displayPhoto()) }}" style="max-height:140px;margin:8px auto;border-radius:8px">@endif
             @foreach(($a->documents ?? []) as $doc)
