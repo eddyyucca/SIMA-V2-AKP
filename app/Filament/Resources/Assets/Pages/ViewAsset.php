@@ -56,6 +56,21 @@ class ViewAsset extends ViewRecord
         return $this->record->assignments()->exists() || $this->record->bastFiles()->exists();
     }
 
+    /** Jalankan perubahan RAM / HDD / SSD; sukses -> nomor dokumen + tombol cetak, gagal -> alasan dan aksi dibatalkan. */
+    private function partRun(Action $action, callable $fn, string $title): void
+    {
+        try {
+            $h = $fn();
+        } catch (\InvalidArgumentException $e) {
+            \Filament\Notifications\Notification::make()->title('Gagal memasang / melepas komponen')->body($e->getMessage())->danger()->send();
+            $action->halt();
+            return;
+        }
+        \Filament\Notifications\Notification::make()->success()->title($title . ' — ' . $h->bast_number)->body('Cetak bukti pemasangan, tanda tangani, lalu unggah scan-nya.')
+            ->actions([Action::make('print')->label('Cetak Bukti')->url(route('accessory-bast.view', $h), shouldOpenInNewTab: true)->button()])->send();
+        $this->record->refresh();
+    }
+
     protected function getHeaderActions(): array
     {
         /** @var Asset $r */
@@ -64,9 +79,29 @@ class ViewAsset extends ViewRecord
                 ->visible(fn () => $this->can()),
             Action::make('checkout')->label('Checkout')->icon(Heroicon::OutlinedArrowUpTray)->color('primary')
                 ->visible(fn () => $this->can() && $this->record->status === 'available')
-                ->schema(fn () => $this->handoverFields(true, 'Penerima', true))
-                ->fillForm(fn () => ['condition' => $this->record->condition, 'location_id' => $this->record->location_id])
+                ->schema(fn () => $this->record->partKind()
+                    ? [
+                        Select::make('target')->label('Tujuan')->native(false)->required()->live()->default('asset')
+                            ->options(['asset' => 'Perangkat (Laptop / PC) — dipasang langsung', 'employee' => 'Karyawan / Lokasi'])
+                            ->helperText('Perangkat: komponen terpasang di laptop / PC, spesifikasinya diperbarui, dan dokumen serah terima dibuat.'),
+                        \Filament\Schemas\Components\Group::make([
+                            Select::make('parent_id')->label('Perangkat tujuan')->searchable()->native(false)->required(fn (Get $get) => $get('target') === 'asset')
+                                ->options(fn () => \App\Filament\Support\ComponentInstallAction::assetOptions()),
+                            Select::make('reason')->label('Alasan')->options(\App\Models\AccessoryHandover::INSTALL_REASONS)->native(false)->default('Upgrade'),
+                            Select::make('pic_id')->label('Peminta (opsional)')->searchable()->native(false)->options(fn () => Employee::optionsWithNik(true)),
+                            Textarea::make('part_notes')->label('Catatan (opsional)')->rows(2),
+                        ])->visible(fn (Get $get) => $get('target') === 'asset'),
+                        \Filament\Schemas\Components\Group::make($this->handoverFields(true, 'Penerima', true))->visible(fn (Get $get) => $get('target') === 'employee'),
+                    ]
+                    : $this->handoverFields(true, 'Penerima', true))
+                ->fillForm(fn () => ['condition' => $this->record->condition, 'location_id' => $this->record->location_id] + ($this->record->partKind() ? ['target' => 'asset', 'reason' => 'Upgrade'] : []))
                 ->action(function (array $data, Action $action) {
+                    if ($this->record->partKind() && ($data['target'] ?? 'asset') === 'asset') {
+                        $this->partRun($action, fn () => app(\App\Services\AssetPartService::class)->install(
+                            \App\Models\Asset::findOrFail($data['parent_id']), $this->record, $data['part_notes'] ?? null, $data['reason'] ?? 'Upgrade', ! empty($data['pic_id']) ? (int) $data['pic_id'] : null,
+                        ), 'Komponen diserahkan & terpasang, spesifikasi diperbarui');
+                        return;
+                    }
                     $to = filled($data['employee_id'] ?? null) ? Employee::findOrFail($data['employee_id']) : null;
                     Ui::run(fn () => app(AssetService::class)->checkout($this->record, $to, $data), $to ? 'Serah terima dicatat, BAST dibuat' : 'Aset ditempatkan di lokasi, BAST dibuat', $action);
                     $this->record->refresh();
@@ -171,6 +206,32 @@ class ViewAsset extends ViewRecord
                     Ui::run(fn () => app(AssetService::class)->checkin($this->record, $data), 'Pengembalian dicatat, BAST dibuat', $action);
                     $this->record->refresh();
                 }),
+            ActionGroup::make([
+                Action::make('install_part')->label('Pasang / Ganti RAM, HDD, SSD')->icon(Heroicon::OutlinedCpuChip)
+                    ->visible(fn () => $this->can() && \App\Models\Asset::isComputerCategory($this->record->category_id) && ! in_array($this->record->status, [...\App\Models\Asset::INACTIVE, 'lost'], true))
+                    ->modalDescription('Pilih RAM / HDD / SSD (aset) yang Tersedia, dan yang dilepas bila diganti. Spesifikasi RAM / HDD laptop diperbarui otomatis dan dokumen bukti pemasangan dibuat.')
+                    ->schema(fn () => \App\Filament\Support\PartOptions::installFields($this->record))
+                    ->action(function (array $data, Action $action) {
+                        $this->partRun($action, fn () => app(\App\Services\AssetPartService::class)->change(
+                            $this->record, (array) ($data['install_ids'] ?? []),
+                            collect((array) ($data['remove_ids'] ?? []))->map(fn ($id) => ['id' => $id, 'condition' => $data['condition'] ?? 'good'])->all(),
+                            $data['reason'] ?? 'Upgrade', $data['notes'] ?? null, ! empty($data['pic_id']) ? (int) $data['pic_id'] : null,
+                        ), 'Komponen tercatat, spesifikasi diperbarui');
+                    }),
+                Action::make('detach_from')->label('Lepas dari Laptop / PC')->icon(Heroicon::OutlinedMinusCircle)
+                    ->visible(fn () => $this->can() && $this->record->parent_asset_id)
+                    ->modalDescription('Komponen yang baik kembali ke stok (Tersedia). Yang rusak ditandai Rusak Berat dan bisa diajukan disposal.')
+                    ->schema([
+                        Select::make('condition')->label('Kondisi')->native(false)->default('good')->required()
+                            ->options(['good' => 'Baik — kembali ke stok tersedia', 'broken' => 'Rusak — tandai Rusak Berat']),
+                        Select::make('reason')->label('Alasan')->options(\App\Models\AccessoryHandover::INSTALL_REASONS)->required()->native(false)->default('Perbaikan'),
+                        Textarea::make('notes')->label('Catatan (opsional)')->rows(2),
+                    ])
+                    ->action(function (array $data, Action $action) {
+                        $this->partRun($action, fn () => app(\App\Services\AssetPartService::class)->uninstall($this->record, $data['condition'] ?? 'good', $data['notes'] ?? null, $data['reason'] ?? 'Perbaikan'), 'Komponen dilepas, spesifikasi diperbarui');
+                    }),
+            ])->label('RAM / HDD / SSD')->icon(Heroicon::OutlinedCpuChip)->button()->color('gray')
+                ->visible(fn () => $this->can() && (\App\Models\Asset::isComputerCategory($this->record->category_id) || $this->record->partKind())),
             ActionGroup::make([
                 Action::make('install')->label('Pasang Komponen')->icon(Heroicon::OutlinedCpuChip)
                     ->modalDescription('Untuk upgrade / perbaikan. Membuat dokumen bukti pemasangan; aset yang belum ada pemegangnya juga bisa dipasangi.')

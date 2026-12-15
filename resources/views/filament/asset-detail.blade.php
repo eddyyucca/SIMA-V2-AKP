@@ -96,6 +96,21 @@
 
     @include('filament.depreciation-card', ['a' => $a, 'card' => $card])
 
+    @if($a->children->isNotEmpty() || $a->parent)
+    <div style="{{ $card }}">
+        <h4 style="font-weight:700;margin-bottom:6px">@if($a->parent)Terpasang di @else RAM / HDD / SSD terpasang <span style="font-weight:400;font-size:12px;color:#888">(aset sendiri; spesifikasi di atas mengikuti)</span>@endif</h4>
+        @if($a->parent)
+            <a href="{{ \App\Filament\Resources\Assets\AssetResource::getUrl('view', ['record' => $a->parent]) }}" style="color:#1f78b0;font-weight:600">{{ $a->parent->asset_tag }}</a> — {{ $a->parent->brand }} {{ $a->parent->model }}@if($a->installed_at) <span style="color:#888;font-size:12px">· sejak {{ $a->installed_at->format('d/m/Y') }}</span>@endif
+        @else
+        <ul style="font-size:14px;list-style:disc;padding-left:20px">
+            @foreach($a->children as $ch)
+                <li><a href="{{ \App\Filament\Resources\Assets\AssetResource::getUrl('view', ['record' => $ch]) }}" style="color:#1f78b0;font-weight:600">{{ $ch->asset_tag }}</a> — {{ \App\Filament\Support\PartOptions::describe($ch) }}@if($ch->installed_at) <span style="color:#888;font-size:12px">· dipasang {{ $ch->installed_at->format('d/m/Y') }}</span>@endif</li>
+            @endforeach
+        </ul>
+        @endif
+    </div>
+    @endif
+
     <div style="{{ $card }}">
         <h4 style="font-weight:700;margin-bottom:6px">Komponen terpasang <span style="font-weight:400;font-size:12px;color:#888">(kelengkapan aset; tampil di BAST pemegang)</span></h4>
         @php $bastNow = app(\App\Services\AssetService::class)->currentHolderBast($a); @endphp

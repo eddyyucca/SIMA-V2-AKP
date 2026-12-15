@@ -11,7 +11,7 @@ class Asset extends Model
     use SoftDeletes, Audited, Concerns\HasUniqueSerial;
     protected $guarded = [];
     protected $casts = ['agent_last_seen' => 'datetime', 'purchase_date' => 'date', 'warranty_until' => 'date', 'documents' => 'array', 'spec_data' => 'array', 'purchase_price' => 'decimal:2',
-        'rental_start' => 'date', 'rental_end' => 'date', 'returned_at' => 'date', 'retired_at' => 'date', 'rental_monthly_cost' => 'decimal:2', 'rental_deposit' => 'decimal:2'];
+        'rental_start' => 'date', 'rental_end' => 'date', 'returned_at' => 'date', 'retired_at' => 'date', 'installed_at' => 'datetime', 'rental_monthly_cost' => 'decimal:2', 'rental_deposit' => 'decimal:2'];
 
     public const STATUSES = [
         'available' => 'Tersedia', 'deployed' => 'Dipakai', 'repair' => 'Dalam Perbaikan',
@@ -51,6 +51,15 @@ class Asset extends Model
         static::updated(function (Asset $a) {
             if ($a->wasChanged('asset_tag') && filled($old = $a->getOriginal('asset_tag'))) {
                 AssetTagAlias::firstOrCreate(['asset_id' => $a->id, 'tag' => $old]);
+            }
+        });
+        // aset induk (laptop / PC): pemegang & lokasi diikuti RAM/HDD/SSD terpasang; bila dilepas (disposed / dikembalikan) komponen kembali ke stok
+        static::updated(function (Asset $a) {
+            if ($a->wasChanged(['employee_id', 'location_id']) && $a->children()->exists()) {
+                $a->children()->update(['employee_id' => $a->employee_id, 'location_id' => $a->location_id]);
+            }
+            if ($a->wasChanged('status') && in_array($a->status, self::INACTIVE, true) && $a->children()->exists()) {
+                $a->children()->update(['parent_asset_id' => null, 'installed_at' => null, 'status' => 'available', 'employee_id' => null]);
             }
         });
         static::saving(function (Asset $a) {
@@ -198,7 +207,7 @@ class Asset extends Model
     public function scopePlacedAtLocation($q) { return $q->where('assets.status', 'deployed')->whereNull('assets.employee_id')->whereRaw(self::PLACED_SQL); }
 
     /** Benar-benar tanpa pemegang: tidak dipegang karyawan dan tidak sedang ditempatkan di lokasi. */
-    public function scopeUnheld($q) { return $q->whereNull('assets.employee_id')->whereRaw('not ' . self::PLACED_SQL); }
+    public function scopeUnheld($q) { return $q->whereNull('assets.parent_asset_id')->whereNull('assets.employee_id')->whereRaw('not ' . self::PLACED_SQL); }
 
     public function isPlacedAtLocation(): bool { return static::placedAtLocation()->whereKey($this->id)->exists(); }
 
@@ -294,6 +303,55 @@ class Asset extends Model
 
     /** Dokumen pemasangan / pelepasan komponen pada aset ini (terbaru dulu). */
     public function installHandovers() { return $this->hasMany(AccessoryHandover::class, 'asset_id')->where('type', 'install')->latest('handed_at')->latest('id'); }
+
+    // ── RAM / HDD / SSD sebagai aset (induk-anak) ───────────────────────────────────────────────────────────────────────────
+    /** Awalan kategori yang dianggap komponen internal komputer => jenis spesifikasi yang diperbarui di aset induk. */
+    public const PART_KINDS = ['RAM' => 'ram', 'HDD' => 'hdd', 'SSD' => 'hdd'];
+
+    public function parent() { return $this->belongsTo(self::class, 'parent_asset_id'); }
+    public function children() { return $this->hasMany(self::class, 'parent_asset_id'); }
+
+    /** 'RAM' | 'HDD' | 'SSD' bila kategori aset ini adalah komponen internal, selain itu null. */
+    public static function partPrefix(int|string|null $categoryId): ?string
+    {
+        static $cache = [];
+        if (! $categoryId) return null;
+        return $cache[$categoryId] ??= (function () use ($categoryId) {
+            $p = strtoupper((string) Category::find($categoryId)?->code_prefix);
+            return isset(self::PART_KINDS[$p]) ? $p : '';
+        })() ?: null;
+    }
+    public function partKind(): ?string { return static::partPrefix($this->category_id); }
+
+    /** Isi kolom RAM / HDD pada spesifikasi aset induk dari RAM/HDD/SSD yang terpasang. Kolom tanpa komponen terpasang tidak diubah. */
+    /** @return array<int,array{key:string,label:string,from:?string,to:string}> perubahan spesifikasi (sebelum -> sesudah) */
+    public function syncSpecFromParts(): array
+    {
+        $changes = [];
+        $parts = $this->children()->with('category')->get();
+        $spec = (array) $this->spec_data;
+        $ram = $parts->filter(fn ($p) => $p->partKind() === 'RAM' && $p->capacity_gb);
+        if ($ram->isNotEmpty()) {
+            $type = $ram->map(fn ($p) => preg_match('/DDR\d/i', $p->specs . ' ' . $p->model, $m) ? strtoupper($m[0]) : null)->filter()->first();
+            $spec['ram'] = trim($ram->sum('capacity_gb') . ' GB' . ($type ? ' ' . $type : ''));
+            if (($this->spec_data['ram'] ?? null) !== $spec['ram']) $changes[] = ['key' => 'ram', 'label' => 'RAM', 'from' => $this->spec_data['ram'] ?? null, 'to' => $spec['ram']];
+        }
+        $disk = $parts->filter(fn ($p) => in_array($p->partKind(), ['HDD', 'SSD'], true) && $p->capacity_gb);
+        if ($disk->isNotEmpty()) {
+            $spec['hdd'] = $disk->map(function ($p) {
+                $g = (int) $p->capacity_gb;
+                $size = $g >= 1000 && $g % 1000 === 0 ? ($g / 1000) . ' TB' : $g . ' GB';
+                $nvme = $p->partKind() === 'SSD' && preg_match('/nvme/i', $p->specs . ' ' . $p->model) ? ' NVMe' : '';
+                return $p->partKind() . $nvme . ' ' . $size;
+            })->implode(' + ');
+            if (($this->spec_data['hdd'] ?? null) !== $spec['hdd']) $changes[] = ['key' => 'hdd', 'label' => 'HDD', 'from' => $this->spec_data['hdd'] ?? null, 'to' => $spec['hdd']];
+        }
+        if ($spec !== (array) $this->spec_data) {
+            $this->spec_data = $spec;
+            $this->save();
+        }
+        return $changes;
+    }
 
     /** Komponen terpasang = install - uninstall, per komponen (pada $asOf bila diberikan, bila tidak: saat ini). */
     public function installedComponents(?\Illuminate\Support\Carbon $asOf = null)

@@ -66,6 +66,18 @@
 
 <table class="sec"><tr><th class="h" style="background:#d9d9d9;text-align:left;font-size:8.4pt;padding:4px 7px;border-bottom:1.6px solid #000">{{ $d['tableTitle'] }}</th></tr></table>
 <table class="grid">
+@if(! empty($d['parts']))
+ <tr>
+  <th style="width:5%">No</th><th style="width:19%">Kode Aset</th><th>Nama Barang / Serial</th><th style="width:11%">Kategori</th><th style="width:6%">Qty</th><th style="width:19%">Keterangan</th>
+ </tr>
+ @foreach($d['rows'] as $r)
+ <tr>
+  <td class="c">{{ $loop->iteration }}</td><td class="c" style="white-space:nowrap;font-weight:bold">{{ $r['code'] }}</td>
+  <td>{{ $r['name'] }}@if(! empty($r['sn']))<br><span style="font-size:7.4pt">SN: {{ $r['sn'] }}</span>@endif</td>
+  <td class="c">{{ $r['category'] }}</td><td class="c">{{ $r['qty'] }}</td><td class="c">{{ $r['remark'] }}</td>
+ </tr>
+ @endforeach
+@else
  <tr>
   <th style="width:4.5%">No</th><th>Nama Barang</th><th style="width:12%">Item No.</th><th style="width:15%">Kategori</th><th style="width:7%">Qty</th><th style="width:21%">Catatan</th>
  </tr>
@@ -74,6 +86,7 @@
   <td class="c">{{ $loop->iteration }}</td><td class="up">{{ $r['name'] }}</td><td class="c">{{ $r['code'] }}</td><td class="up">{{ $r['category'] }}</td><td class="c">{{ $r['qty'] }}</td><td>{{ $r['remark'] }}</td>
  </tr>
  @endforeach
+@endif
  <tr class="total"><td colspan="4">{{ $d['totalLabel'] }}</td><td class="c" style="text-align:center">{{ $d['total'] }}</td><td></td></tr>
 </table>
 

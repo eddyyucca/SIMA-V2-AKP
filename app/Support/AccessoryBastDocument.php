@@ -22,6 +22,8 @@ class AccessoryBastDocument
             'mixed' => 'Barang di atas telah diterima dalam keadaan baik dan jumlah yang sesuai. Penerima bertanggung jawab atas penggunaan barang sesuai keperluan pekerjaan; accessories dan komponen yang masih dipakai wajib dikembalikan kepada IT saat resign, mutasi, atau penggantian barang.',
         ],
         'install' => [
+            'part' => 'RAM / HDD / SSD di atas telah diterima dan dipasang pada perangkat tersebut dalam keadaan baik serta diuji berfungsi. Pemegang perangkat bertanggung jawab atas komponen yang terpasang; komponen yang dilepas diserahkan kembali kepada IT.',
+            'part_return' => 'RAM / HDD / SSD di atas telah dilepas dari perangkat tersebut dan diterima kembali oleh IT sesuai kondisi yang tercantum. Komponen yang rusak ditandai Rusak Berat dan dapat diajukan disposal.',
             'component' => 'Komponen di atas telah dipasang pada aset tersebut dan diuji berfungsi dengan baik. Komponen yang dilepas diserahkan kembali kepada IT (yang rusak dihapus dari stok). Pemegang aset bertanggung jawab atas aset beserta komponen yang terpasang.',
             'mixed' => 'Komponen di atas telah dipasang pada aset tersebut dan diuji berfungsi dengan baik.',
         ],
@@ -135,6 +137,7 @@ class AccessoryBastDocument
      */
     private static function buildInstall(AccessoryHandover $h): array
     {
+        if ($h->isPartDoc()) return self::buildPartDoc($h);
         $h->loadMissing(['items.stockable.category', 'employee.department', 'creator.employee.department', 'request', 'asset.category', 'asset.location', 'pic.department']);
         $it = self::party($h->creator?->employee, $h->creator, false);
         $a = $h->asset;
@@ -159,7 +162,7 @@ class AccessoryBastDocument
             $c = $i->item();
             $remove = $i->action === 'remove';
             $act = $remove ? ($i->condition === 'major_damage' ? 'Dilepas — rusak (dihapus dari stok)' : 'Dilepas — baik (kembali ke stok)') : 'Dipasang';
-            return ['kind' => $i->kindLabel(), 'name' => self::cut($c?->name, 60), 'code' => $c?->code ?? '-', 'category' => self::cut($c?->category?->name ?: '-', 40),
+            return ['kind' => $i->kindLabel(), 'name' => self::cut($i->displayName(), 60), 'code' => $i->displayCode(), 'category' => self::cut($c?->category?->name ?: '-', 40),
                 'qty' => (string) $i->qty, 'remark' => self::cut($act . ($c?->serial_number ? ' · SN ' . $c->serial_number : ''), 90)];
         })->all();
         $installed = $h->items->where('action', 'install')->sum('qty');
@@ -180,6 +183,58 @@ class AccessoryBastDocument
             'statement' => self::STATEMENTS['install']['component'],
             'notes' => self::cut($h->notes, 200),
             'sign' => ['Dikerjakan (IT)', 'Diketahui Pemegang Aset', 'Mengetahui'],
+            'known' => self::cut(BastDocument::setting('bast_acc_known'), 40), 'logo' => Branding::logoDataUri(),
+        ];
+    }
+
+    /**
+     * RAM / HDD / SSD (aset) yang dipasang pada laptop / PC: tata letak sama dengan serah terima accessories.
+     * 'handover' = Diserahkan (IT) -> Diterima (pemegang laptop; bila belum ada pemegang, ditulis tangan); 'return' = Dikembalikan -> Diterima (IT).
+     */
+    private static function buildPartDoc(AccessoryHandover $h): array
+    {
+        $h->loadMissing(['items.stockable.category', 'employee.department', 'creator.employee.department', 'request', 'asset.category', 'asset.location', 'pic.department']);
+        $isReturn = ($h->meta['doc'] ?? '') === 'return';
+        $it = self::party($h->creator?->employee, $h->creator, false);
+        $a = $h->asset;
+        $holder = $h->employee ? self::party($h->employee) : null;
+        $pic = $h->pic ? self::party($h->pic) : null;
+        $company = BastDocument::setting('bast_company');
+
+        $rows = [
+            ['Perangkat', self::cut(($a?->asset_tag ?: '-') . ' — ' . (trim(($a?->brand ?? '') . ' ' . ($a?->model ?? '')) ?: '-'), 90), true],
+            ['Serial number', self::cut($a?->serial_number ?: '-', 50), false],
+            ['Kategori / Lokasi', self::cut(($a?->category?->name ?: '-') . ' / ' . ($a?->location?->name ?: '-'), 90), true],
+            $holder ? ['Pemegang', self::cut(implode(' · ', array_filter([$holder['name'], $holder['nik'], $holder['position'], $holder['dept']])), 100), true]
+                    : ['Pemegang', 'Belum ada pemegang (stok gudang IT)', false],
+        ];
+        if ($pic) $rows[] = ['Peminta / PIC', self::cut($pic['name'] . ' · ' . $pic['nik'] . ' · ' . $pic['position'], 100), true];
+        $rows[] = ['Alasan', $h->reason ?: '-', false];
+        $device = ['name' => ($holder ?? $pic)['name'] ?? '', 'nik' => ($holder ?? $pic)['nik'] ?? '-', 'position' => ($holder ?? $pic)['position'] ?? '-', 'dept' => null, 'upName' => true, 'rows' => $rows];
+
+        $lines = $h->items->map(function ($i) {
+            $c = $i->item();
+            $remove = $i->action === 'remove';
+            $act = $remove ? ($i->condition === 'major_damage' ? 'Dilepas (rusak)' : 'Dilepas (baik)') : 'Dipasang';
+            return ['kind' => $i->kindLabel(), 'name' => self::cut($i->displayName(), 60), 'code' => $i->displayCode(), 'category' => self::cut($c?->category?->name ?: '-', 40),
+                'qty' => (string) $i->qty, 'remark' => $act, 'sn' => $c?->serial_number];
+        })->all();
+        $total = $h->items->where('action', $isReturn ? 'remove' : 'install')->sum('qty');
+        $itBlock = ['label' => $isReturn ? 'DATA PENERIMA' : 'DATA PENYERAH', 'rows' => $it['rows']];
+        $devBlock = ['label' => $isReturn ? 'DATA PENYERAH (PERANGKAT)' : 'DATA PENERIMA (PERANGKAT)', 'rows' => $rows];
+
+        return [
+            'company' => self::cut(strtoupper($company), 50), 'companyName' => self::companyName($company),
+            'title' => $h->title(), 'number' => $h->bast_number, 'date' => $h->handed_at->format('d-m-Y'),
+            'status' => BastDocument::setting('bast_status'), 'ticket' => $h->request?->ticket_number ?: '-',
+            'giverLabel' => $isReturn ? 'DATA PENYERAH' : 'DATA PENYERAH', 'receiverLabel' => 'DATA PENERIMA',
+            'giver' => $isReturn ? $device : $it, 'receiver' => $isReturn ? $it : $device,
+            'blocks' => $isReturn ? [$devBlock, $itBlock] : [$itBlock, $devBlock],
+            'tableTitle' => 'DETAIL BARANG', 'parts' => true, 'rows' => $lines, 'total' => $total, 'totalLabel' => 'TOTAL',
+            'specChanges' => array_map(fn ($c) => ['label' => $c['label'], 'from' => $c['from'] ?: '-', 'to' => $c['to']], $h->meta['spec_changes'] ?? []),
+            'statement' => self::STATEMENTS['install'][$isReturn ? 'part_return' : 'part'],
+            'notes' => self::cut($h->notes, 300),
+            'sign' => $isReturn ? ['Dikembalikan', 'Diterima (IT)', 'Mengetahui'] : ['Diserahkan (IT)', 'Diterima', 'Mengetahui'],
             'known' => self::cut(BastDocument::setting('bast_acc_known'), 40), 'logo' => Branding::logoDataUri(),
         ];
     }

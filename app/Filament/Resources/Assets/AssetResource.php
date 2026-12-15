@@ -132,6 +132,9 @@ class AssetResource extends Resource
                     ->helperText('Pilih merek dulu; daftar model mengikuti merek.'),
                 ScanInput::make('serial_number')->label('Serial number')->rules(['nullable', 'string', 'max:255'])->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => new \App\Rules\UniqueSerialNumber($record))
                     ->helperText('Scan dengan kamera atau ketik manual. Tidak boleh sama dengan aset atau komponen lain.'),
+                TextInput::make('capacity_gb')->label('Kapasitas (GB)')->numeric()->integer()->minValue(1)->maxValue(100000)->suffix('GB')
+                    ->visible(fn (Get $get) => (bool) Asset::partPrefix($get('category_id')))->required(fn (Get $get) => (bool) Asset::partPrefix($get('category_id')))
+                    ->helperText('Dipakai mengisi spesifikasi RAM / HDD laptop saat dipasang. 1 TB = 1000.'),
                 \App\Filament\Support\QuickAdd::location(Select::make('location_id')->label('Lokasi')->options(fn () => Location::pluck('name', 'id'))),
                 Select::make('condition')->label('Kondisi')->options(Asset::CONDITIONS)->default('good')->required(),
                 Select::make('ownership')->label('Kepemilikan')->options(Asset::OWNERSHIP)->default('owned')->required()->live()->visible(fn (string $operation) => $operation === 'edit')
@@ -181,13 +184,14 @@ class AssetResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->modifyQueryUsing(fn ($query) => $query->where('ownership', 'owned')->with(['category', 'employee', 'location', 'reservationItem.plan', 'modelRef']))
+        return $table->modifyQueryUsing(fn ($query) => $query->where('ownership', 'owned')->with(['category', 'employee', 'location', 'reservationItem.plan', 'modelRef', 'parent']))
             ->columns([
                 ImageColumn::make('photo')->label('')->disk('public')->circular()->getStateUsing(fn ($record) => $record->displayPhoto())->toggleable(),
                 TextColumn::make('asset_tag')->label('Kode')->searchable()->sortable()->weight('bold')->copyable(),
                 TextColumn::make('category.name')->label('Kategori')->searchable()->sortable(),
                 TextColumn::make('brand')->label('Merek / Model')->formatStateUsing(fn ($state, $record) => trim("{$record->brand} {$record->model}"))->searchable(['brand', 'model']),
                 TextColumn::make('spec_name')->label('Name Asset')->getStateUsing(fn ($record) => data_get($record->spec_data, 'name'))->placeholder('-')->badge()->color('info')->searchable(query: fn ($query, string $search) => $query->whereRaw('spec_data::text ilike ?', ['%"name"%'.$search.'%']))->toggleable(),
+                TextColumn::make('parent.asset_tag')->label('Terpasang di')->placeholder('-')->toggleable()->searchable()->url(fn ($record) => $record->parent_asset_id ? static::getUrl('view', ['record' => $record->parent_asset_id]) : null),
                 TextColumn::make('serial_number')->label('Serial')->searchable()->toggleable()->copyable(),
                 TextColumn::make('employee.name')->label('Pemegang')->searchable(),
                 TextColumn::make('status')->label('Status')->badge()

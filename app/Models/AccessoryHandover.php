@@ -21,14 +21,14 @@ class AccessoryHandover extends Model
             'component' => 'BUKTI SERAH TERIMA KOMPONEN', 'mixed' => 'BUKTI SERAH TERIMA BARANG PENDUKUNG',
         ],
         'return' => ['accessory' => 'BUKTI PENGEMBALIAN ACCESSORIES', 'mixed' => 'BUKTI PENGEMBALIAN BARANG PENDUKUNG'],
-        'install' => ['component' => 'BUKTI PEMASANGAN KOMPONEN ASET', 'mixed' => 'BUKTI PEMASANGAN KOMPONEN ASET'],
+        'install' => ['component' => 'BUKTI PEMASANGAN KOMPONEN ASET', 'part' => 'BUKTI PEMASANGAN KOMPONEN ASET', 'mixed' => 'BUKTI PEMASANGAN KOMPONEN ASET'],
     ];
 
     /** Kode jenis dokumen pada nomor: 010/IT/BPB/AKP/XI/2026. */
     public const CODES = [
-        'checkout' => ['consumable' => 'BPB', 'accessory' => 'BSA', 'component' => 'BSK', 'mixed' => 'BSP'],
-        'return' => ['accessory' => 'BPA', 'mixed' => 'BPA'],
-        'install' => ['component' => 'BPK', 'mixed' => 'BPK'],
+        'checkout' => ['consumable' => 'BPB', 'accessory' => 'BSA', 'component' => 'BSK', 'part' => 'BPA', 'mixed' => 'BSP'],
+        'return' => ['accessory' => 'BPA', 'part' => 'BLA', 'mixed' => 'BPA'],
+        'install' => ['component' => 'BPK', 'part' => 'BPK', 'mixed' => 'BPK'],
     ];
 
     /** Satu jenis barang saja -> jenis itu; beberapa jenis -> 'mixed'. */
@@ -43,8 +43,12 @@ class AccessoryHandover extends Model
         return static::kindOf($this->items->map->kind());
     }
 
+    /** Dokumen RAM / HDD / SSD (aset) memakai tata letak serah terima accessories: meta.doc = 'handover' | 'return'. */
+    public function isPartDoc(): bool { return $this->type === 'install' && in_array($this->meta['doc'] ?? null, ['handover', 'return'], true); }
+
     public function title(): string
     {
+        if ($this->isPartDoc()) return $this->meta['doc'] === 'return' ? 'BUKTI PELEPASAN ASSET' : 'BUKTI PEMASANGAN ASSET';
         return self::TITLES[$this->type][$this->kind()] ?? self::TITLES[$this->type]['mixed'];
     }
 
@@ -76,7 +80,7 @@ class AccessoryHandover extends Model
     /** Ringkas isi: "Mouse Wireless × 1, Keyboard × 2". */
     public function itemsSummary(): string
     {
-        return $this->items->map(fn ($i) => ($i->action ? ($i->action === 'remove' ? 'Lepas ' : 'Pasang ') : '') . ($i->item()?->name ?? '-') . ' × ' . $i->qty)->implode(', ');
+        return $this->items->map(fn ($i) => ($i->action ? ($i->action === 'remove' ? 'Lepas ' : 'Pasang ') : '') . ($i->displayName() ?? '-') . ' × ' . $i->qty)->implode(', ');
     }
 
     public function downloadName(): string
