@@ -24,14 +24,20 @@
         .rp-save{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--akp-sky),var(--akp-blue));color:#fff;border-radius:10px;padding:8px 16px;font-weight:600;font-size:.85rem;box-shadow:0 8px 18px -8px rgba(31,111,181,.7);transition:.15s}
         .rp-save{flex-direction:row;min-width:150px;justify-content:center}.rp-save>span:not([style*='display: none']){display:inline-flex!important;flex-direction:row;align-items:center;gap:7px;white-space:nowrap}.rp-save:hover{transform:translateY(-1px)}.rp-save:disabled{opacity:.6;cursor:wait}
         .rp-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}.rp-h b{font-size:1rem}
-        .rp-cats{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
-        .rp-cats-l{font-size:.8rem;font-weight:700;color:#64748b;margin-right:4px}
-        .rp-cat{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border:1px solid #d5dce8;border-radius:99px;background:#fff;font-size:.84rem;font-weight:600;cursor:pointer;transition:.15s;user-select:none}
-        .rp-cat:hover{border-color:var(--akp-sky)}
-        .rp-cat input{width:16px;height:16px;accent-color:var(--akp-blue);margin:0}
+        .rp-cats{margin:0 0 14px;padding:14px 16px;border:1px solid #e3e8f1;border-radius:14px;background:#fff}
+        .dark .rp-cats{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.1)}
+        .rp-cats-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;min-height:22px}
+        .rp-cats-l{font-size:.8rem;font-weight:700;color:#475569;letter-spacing:.01em}
+        .rp-cats-l small{font-weight:600;color:#8b97b0;margin-left:6px}
+        .rp-cats-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+        .rp-cat{display:flex;align-items:center;gap:9px;height:36px;padding:0 12px;border:1px solid #d9e0ec;border-radius:10px;background:#fff;font-size:.82rem;font-weight:600;line-height:1;cursor:pointer;transition:.15s;user-select:none;min-width:0}
+        .rp-cat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .rp-cat:hover{border-color:var(--akp-sky);background:#f7fafe}
+        .rp-cat input{flex:none;width:16px;height:16px;accent-color:var(--akp-blue);margin:0}
         .rp-cat:has(input:checked){background:var(--akp-tint,#e8f1fa);border-color:var(--akp-blue);color:var(--akp-blue)}
         .dark .rp-cat{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14)}
-        .rp-cats-x{font-size:.8rem;font-weight:600;color:var(--akp-blue);text-decoration:underline;background:none;border:0;cursor:pointer}
+        .rp-cats-x{font-size:.78rem;font-weight:600;color:var(--akp-blue);background:none;border:0;cursor:pointer;padding:2px 4px}
+        .rp-cats-x:hover{text-decoration:underline}
         .rp-prev{border-radius:14px;overflow:hidden;background:#eef2f9;box-shadow:0 14px 30px -18px rgba(16,38,74,.5);border:1px solid #dbe3f0}
     </style>
     <div class="rp-f">
@@ -70,11 +76,16 @@
             }
         }" style="margin-bottom:20px">
         <div class="rp-cats">
-            <span class="rp-cats-l">Aset yang ditampilkan:</span>
-            @foreach(\App\Models\Category::where('type','asset')->orderBy('name')->get() as $c)
-                <label class="rp-cat"><input type="checkbox" wire:model.live="cats" value="{{ $c->id }}"><span>{{ $c->name }}</span></label>
-            @endforeach
-            @if($cats)<button type="button" wire:click="$set('cats', [])" class="rp-cats-x">Tampilkan semua</button>@endif
+            @php $catList = \App\Models\Category::where('type','asset')->orderBy('name')->get(); @endphp
+            <div class="rp-cats-h">
+                <span class="rp-cats-l">Aset yang ditampilkan<small>{{ count($cats) ? count($cats) . ' dari ' . $catList->count() . ' dipilih' : 'semua kategori' }}</small></span>
+                @if($cats)<button type="button" wire:click="$set('cats', [])" class="rp-cats-x">Tampilkan semua</button>@endif
+            </div>
+            <div class="rp-cats-g">
+                @foreach($catList as $c)
+                    <label class="rp-cat" title="{{ $c->name }}"><input type="checkbox" wire:model.live="cats" value="{{ $c->id }}"><span>{{ $c->name }}</span></label>
+                @endforeach
+            </div>
         </div>
         <div class="rp-h">
             <b>Dashboard untuk slide PPT (16:9 · ikuti filter Lokasi / Department di atas)</b>
@@ -100,7 +111,7 @@
             </div>
             {{-- donut + rincian --}}
             @php $stTotal = max(collect($snap['status'])->sum(1), 1); $circ = 2 * M_PI * 58; $off = 0; @endphp
-            <div style="{{ $snap['laptop'] ? 'flex:none' : 'flex:1;min-height:0' }};display:flex;gap:12px;padding:12px 24px 0">
+            <div style="flex:none;display:flex;gap:12px;padding:12px 24px 0">
                 <div style="width:340px;flex:none;box-sizing:border-box;{{ $cardCss }};padding:14px 18px;display:flex;flex-direction:column">
                     <div style="flex:none;font-size:14px;line-height:18px;font-weight:800">Komposisi Status</div>
                     <div style="flex:1;display:flex;align-items:center;gap:14px">
@@ -140,44 +151,45 @@
                     </div>
                 </div>
                 @else
-                <div style="flex:1;min-width:0;box-sizing:border-box;{{ $cardCss }};padding:14px 20px;display:flex;flex-direction:column">
-                    <div style="flex:none;display:flex;justify-content:space-between;align-items:center;height:20px;margin-bottom:6px">
-                        <div style="font-size:14px;line-height:18px;font-weight:800">Aset per {{ $snap['groupLabel'] }}</div>
-                        <div style="display:flex;gap:12px;font-size:11px;line-height:14px;color:#6b7893">
-                            @foreach([['Dipakai','#2f80ed'],['Spare','#27ae60'],['Perbaikan','#f2994a'],['Lainnya','#b6c0d4']] as [$t,$c])<span style="display:inline-flex;align-items:center"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:{{ $c }};margin-right:4px"></i><em style="font-style:normal">{{ $t }}</em></span>@endforeach
-                        </div>
-                    </div>
-                    @php $mxRow = max($snap['rows']->max('total') ?: 0, 1); @endphp
-                    <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around">
-                    @forelse($snap['rows'] as $label => $r)
-                        <div style="display:flex;align-items:center;height:32px">
-                            <div style="width:150px;flex:none;font-size:13px;line-height:16px;font-weight:700">{{ \Illuminate\Support\Str::limit($label, 22) }}</div>
-                            <div style="flex:1;height:16px;border-radius:8px;background:#eef2f9;overflow:hidden">
-                                <div style="display:flex;height:16px;width:{{ $r['total'] / $mxRow * 100 }}%">
-                                    @foreach([['used','#2f80ed'],['spare','#27ae60'],['repair','#f2994a'],['other','#b6c0d4']] as [$k,$c])
-                                        @if($r[$k] > 0)<div style="height:16px;width:{{ $r[$k] / $r['total'] * 100 }}%;background:{{ $c }}"></div>@endif
-                                    @endforeach
-                                </div>
+                @php $mxSp = max($snap['spareRows']->max() ?: 0, 1); @endphp
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;{{ $cardCss }};overflow:hidden;width:100%">
+                    <div style="flex:none;height:34px;background:#243556;color:#fff;padding:0 20px;font-size:14px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center">SPARE STATUS · {{ $snap['spare'] }} UNIT SIAP DIPAKAI</div>
+                    @if($snap['spareRows']->isEmpty())
+                        <div style="padding:14px 20px;font-size:12px;color:#6b7893">Tidak ada aset spare.</div>
+                    @else
+                    <div style="display:grid;grid-template-columns:1fr 1fr;column-gap:28px;padding:4px 20px 8px">
+                        @foreach($snap['spareRows'] as $label => $n)
+                            <div style="display:flex;align-items:center;height:34px;border-bottom:1px solid #edf0f6">
+                                <div style="flex:1;min-width:0;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap;overflow:hidden">{{ \Illuminate\Support\Str::limit($label, 30) }}</div>
+                                <div style="width:30px;flex:none;text-align:right;font-size:14px;line-height:18px;font-weight:800;margin-right:10px">{{ $n }}</div>
+                                <div style="width:90px;flex:none;height:10px;border-radius:5px;background:#eef2f9;overflow:hidden"><div style="height:10px;border-radius:5px;background:#27ae60;width:{{ max($n / $mxSp * 100, 5) }}%"></div></div>
                             </div>
-                            <div style="width:40px;flex:none;text-align:right;font-size:15px;line-height:20px;font-weight:800">{{ $r['total'] }}</div>
-                        </div>
-                    @empty
-                        <div style="color:#6b7893;padding:20px 0">Tidak ada aset.</div>
-                    @endforelse
+                        @endforeach
                     </div>
+                    @endif
                 </div>
                 @endif
             </div>
-            @if($snap['laptop'])
-            {{-- rincian per kelas laptop --}}
+            {{-- rincian per kelas laptop / per model / per kategori --}}
+            @php
+                if ($snap['laptop']) { $tblTitle = 'RINCIAN PER KELAS LAPTOP'; $tblHead = 'Kelas'; $tbl = collect($snap['tierDetail']); }
+                else {
+                    $tblTitle = 'RINCIAN PER ' . strtoupper($snap['groupLabel']); $tblHead = $snap['groupLabel'];
+                    $all = collect($snap['rows'])->map(fn ($r, $k) => ['label' => (string) $k] + $r)->values();
+                    if ($all->count() > 7) {
+                        $rest = $all->slice(6);
+                        $tbl = $all->take(6)->push(['label' => 'Lainnya (' . $rest->count() . ' ' . strtolower($snap['groupLabel']) . ')', 'total' => $rest->sum('total'), 'used' => $rest->sum('used'), 'spare' => $rest->sum('spare'), 'repair' => $rest->sum('repair'), 'other' => $rest->sum('other')]);
+                    } else { $tbl = $all; }
+                }
+            @endphp
             <div style="flex:1;min-height:0;display:flex;flex-direction:column;margin:12px 24px 0;{{ $cardCss }};overflow:hidden">
-                <div style="flex:none;height:30px;background:#243556;color:#fff;padding:0 20px;font-size:13px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center">RINCIAN PER KELAS LAPTOP</div>
-                @php $dg = 'display:grid;grid-template-columns:300px 54px 64px 64px 74px 64px minmax(0,1fr);column-gap:10px;align-items:center;padding:0 20px'; $mxD = max(collect($snap['tierDetail'])->max('total') ?: 0, 1); @endphp
-                <div style="flex:none;{{ $dg }};height:24px;background:#dbe1f1;font-size:11px;font-weight:800;color:#33415c"><span>Kelas</span><span style="text-align:right">Total</span><span style="text-align:right">Dipakai</span><span style="text-align:right">Spare</span><span style="text-align:right">Perbaikan</span><span style="text-align:right">Lainnya</span><span>Komposisi</span></div>
+                <div style="flex:none;height:30px;background:#243556;color:#fff;padding:0 20px;font-size:13px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center">{{ $tblTitle }}</div>
+                @php $dg = 'display:grid;grid-template-columns:300px 54px 64px 64px 74px 64px minmax(0,1fr);column-gap:10px;align-items:center;padding:0 20px'; $mxD = max($tbl->max('total') ?: 0, 1); @endphp
+                <div style="flex:none;{{ $dg }};height:24px;background:#dbe1f1;font-size:11px;font-weight:800;color:#33415c"><span>{{ $tblHead }}</span><span style="text-align:right">Total</span><span style="text-align:right">Dipakai</span><span style="text-align:right">Spare</span><span style="text-align:right">Perbaikan</span><span style="text-align:right">Lainnya</span><span>Komposisi</span></div>
                 <div style="flex:1;display:flex;flex-direction:column;justify-content:space-around">
-                @foreach($snap['tierDetail'] as $r)
+                @forelse($tbl as $r)
                     <div style="{{ $dg }};height:30px;{{ $loop->first ? '' : 'border-top:1px solid #edf0f6' }}">
-                        <span style="font-size:12px;line-height:16px;font-weight:700">{{ $r['label'] }}</span>
+                        <span style="font-size:12px;line-height:16px;font-weight:700">{{ \Illuminate\Support\Str::limit($r['label'], 44) }}</span>
                         <b style="text-align:right;font-size:13px;line-height:16px">{{ $r['total'] }}</b>
                         <span style="text-align:right;font-size:12px;line-height:16px">{{ $r['used'] }}</span>
                         <span style="text-align:right;font-size:12px;line-height:16px;color:#1f8a4c;font-weight:700">{{ $r['spare'] }}</span>
@@ -187,30 +199,12 @@
                             @foreach([['used','#2f80ed'],['spare','#27ae60'],['repair','#f2994a'],['other','#b6c0d4']] as [$k,$c])@if($r[$k] > 0)<div style="height:10px;width:{{ $r[$k] / max($r['total'],1) * 100 }}%;background:{{ $c }}"></div>@endif @endforeach
                         </div></div>
                     </div>
-                @endforeach
+                @empty
+                    <div style="padding:18px 20px;font-size:12px;color:#6b7893">Tidak ada aset.</div>
+                @endforelse
                 </div>
             </div>
-            @endif
-            @if(! $snap['laptop'])
-            {{-- spare (maks. 10 baris, 2 kolom) --}}
-            @php $mxSp = max($snap['spareRows']->max() ?: 0, 1); @endphp
-            <div style="flex:none;margin:12px 24px 0;{{ $cardCss }};overflow:hidden">
-                <div style="height:30px;background:#243556;color:#fff;padding:0 20px;font-size:13px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center">SPARE STATUS · {{ $snap['spare'] }} UNIT SIAP DIPAKAI</div>
-                @if($snap['spareRows']->isEmpty())
-                    <div style="padding:12px 20px;font-size:12px;color:#6b7893">Tidak ada aset spare.</div>
-                @else
-                <div style="display:grid;grid-template-columns:1fr 1fr;column-gap:28px;padding:4px 20px 6px">
-                    @foreach($snap['spareRows'] as $label => $n)
-                        <div style="display:flex;align-items:center;height:26px">
-                            <div style="flex:1;min-width:0;font-size:12px;line-height:16px;font-weight:700;white-space:nowrap;overflow:hidden">{{ \Illuminate\Support\Str::limit($label, 38) }}</div>
-                            <div style="width:30px;flex:none;text-align:right;font-size:13px;line-height:16px;font-weight:800;margin-right:10px">{{ $n }}</div>
-                            <div style="width:150px;flex:none;height:10px;border-radius:5px;background:#eef2f9;overflow:hidden"><div style="height:10px;border-radius:5px;background:#27ae60;width:{{ max($n / $mxSp * 100, 5) }}%"></div></div>
-                        </div>
-                    @endforeach
-                </div>
-                @endif
-            </div>
-            @endif
+
             <div style="flex:none;height:26px;text-align:right;color:#8b97b0;font-size:10px;line-height:26px;padding:0 26px">SIMA · IT Asset &amp; Inventory Management</div>
         </div></div></div>
     </div>
