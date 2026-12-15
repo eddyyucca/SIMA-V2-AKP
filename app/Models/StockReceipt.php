@@ -17,6 +17,7 @@ class StockReceipt extends Model
     {
         // harga terakhir & vendor terakhir pada barang selalu mengikuti pembelian terbaru
         static::saved(fn (StockReceipt $r) => $r->stockable?->refreshPurchaseSummary());
+        static::deleted(fn (StockReceipt $r) => $r->stockable?->refreshPurchaseSummary());
     }
 
     public function stockable() { return $this->morphTo()->withTrashed(); }

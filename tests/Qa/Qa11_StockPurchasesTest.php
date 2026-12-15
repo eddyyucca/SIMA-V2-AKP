@@ -265,4 +265,36 @@ class Qa11_StockPurchasesTest extends QaTestCase
         $this->as($this->staff());
         Livewire::test(ManageStockReceipts::class)->assertActionVisible(TestAction::make('edit')->table($rec));
     }
+
+    public function test_invalid_purchase_can_be_deleted_and_stock_reversed(): void
+    {
+        $this->as($this->staff());
+        $acc = Accessory::firstOrFail();
+        $total = $acc->qty_total;
+        app(StockService::class)->move($acc, 'in', 4, ['vendor_id' => $this->vendorA()->id, 'unit_price' => 100, 'received_at' => now()->toDateString(), 'reference_no' => 'PO-SALAH']);
+        $r = StockReceipt::where('reference_no', 'PO-SALAH')->firstOrFail();
+
+        Livewire::test(ManageStockReceipts::class)->callAction(TestAction::make('hapus')->table($r), ['reverse_stock' => true])->assertHasNoActionErrors();
+
+        $this->assertNull(StockReceipt::find($r->id));
+        $this->assertSame($total, $acc->fresh()->qty_total);
+    }
+
+    public function test_bulk_delete_selected_purchases_reverses_stock(): void
+    {
+        $this->as($this->staff());
+        $acc = Accessory::firstOrFail();
+        $total = $acc->qty_total;
+        $svc = app(StockService::class);
+        foreach (['PO-X1', 'PO-X2'] as $po) {
+            $svc->move($acc, 'in', 3, ['vendor_id' => $this->vendorA()->id, 'unit_price' => 100, 'received_at' => now()->toDateString(), 'reference_no' => $po]);
+        }
+        $rows = StockReceipt::whereIn('reference_no', ['PO-X1', 'PO-X2'])->get();
+
+        Livewire::test(ManageStockReceipts::class)->selectTableRecords($rows->pluck('id')->all())
+            ->callAction(TestAction::make('hapus_terpilih')->table()->bulk(), ['reverse_stock' => true])->assertHasNoActionErrors();
+
+        $this->assertSame(0, StockReceipt::whereIn('reference_no', ['PO-X1', 'PO-X2'])->count());
+        $this->assertSame($total, $acc->fresh()->qty_total);
+    }
 }

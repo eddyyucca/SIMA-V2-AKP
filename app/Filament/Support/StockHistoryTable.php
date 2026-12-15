@@ -8,6 +8,9 @@ use App\Models\Consumable;
 use App\Models\StockMovement;
 use App\Services\StockDocumentService;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -18,6 +21,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Tabel Riwayat Stok untuk SATU jenis barang (Accessories, Consumable, atau Komponen). Tiap menu punya riwayatnya sendiri;
@@ -135,7 +139,95 @@ class StockHistoryTable
                     ->modalHeading(fn (StockMovement $r) => 'Dokumen — ' . ($r->stockable?->name ?? 'barang') . ' (' . (self::TYPES[$r->type] ?? $r->type) . ' ' . (float) $r->qty . ')')
                     ->modalContent(fn (StockMovement $r) => view('filament.stock-movement-docs', ['documents' => $r->documents()]))
                     ->modalWidth('3xl')->modalSubmitAction(false)->modalCancelActionLabel('Tutup'),
+                self::deleteAction(),
             ])
+            ->toolbarActions([BulkActionGroup::make([self::bulkDeleteAction()])])
             ->emptyStateHeading('Belum ada riwayat')->emptyStateDescription('Riwayat muncul saat stok masuk, keluar, atau berubah.');
+    }
+
+    private static function reverseToggle(): Toggle
+    {
+        return Toggle::make('reverse_stock')->label('Batalkan pengaruhnya ke stok')->default(true)
+            ->helperText('Aktifkan jika pergerakan ini salah dicatat, sehingga stok kembali seperti sebelum pergerakan. Matikan jika hanya catatan riwayatnya yang keliru dan stok sudah benar. Pembatalan stok dicatat sebagai satu baris "Koreksi".');
+    }
+
+    /** Jenis pergerakan lawan: [tipe, tanda jumlah] untuk membatalkan pengaruh sebuah pergerakan terhadap stok. */
+    private static function inverse(StockMovement $m): array
+    {
+        $isComponent = $m->stockable_type === Component::class || $m->stockable instanceof Component;
+        return match ($m->type) {
+            'in' => ['adjust', -1],
+            'out' => $isComponent ? ['adjust', 1] : ['return', 1],
+            'return' => ['out', 1],
+            'install' => ['uninstall', 1],
+            'uninstall' => ['install', 1],
+            default => ['adjust', -1],   // koreksi
+        };
+    }
+
+    /** Hapus satu pergerakan; bila diminta, pengaruhnya ke stok dibatalkan dengan satu pergerakan koreksi (satu transaksi). */
+    public static function destroyMovement(StockMovement $m, bool $reverse): void
+    {
+        if ($m->handoverItem) {
+            throw new \InvalidArgumentException('Berasal dari BAST ' . ($m->handoverItem->handover?->bast_number ?? '') . ': batalkan/koreksi lewat BAST, bukan dihapus dari riwayat.');
+        }
+        if ($m->files()->exists()) {
+            throw new \InvalidArgumentException('Punya dokumen yang sudah diunggah: hapus dokumennya lebih dulu atau biarkan sebagai arsip.');
+        }
+        DB::transaction(function () use ($m, $reverse) {
+            $item = $m->stockable;
+            if ($reverse && $item && ! $item->trashed()) {
+                [$type, $sign] = self::inverse($m);
+                $qty = (float) $m->qty * $sign;
+                app(\App\Services\StockService::class)->move($item, $type, $qty, [
+                    'reason' => 'Koreksi: pergerakan ' . (self::TYPES[$m->type] ?? $m->type) . ' dihapus', 'notes' => 'Membatalkan ' . (self::TYPES[$m->type] ?? $m->type) . ' ' . rtrim(rtrim(number_format((float) $m->qty, 2, ',', '.'), '0'), ',') . ' tanggal ' . $m->moved_at->format('d/m/Y'),
+                ]);
+            }
+            foreach ($m->receipt()->get() as $receipt) {
+                $receipt->delete();   // harga & vendor terakhir barang ikut menyesuaikan
+            }
+            $m->delete();
+            if ($item) {
+                activity()->performedOn($item)->causedBy(auth()->user())->withProperties(['movement' => $m->only(['type', 'qty', 'moved_at', 'reason']), 'stock_reversed' => $reverse])->log('Riwayat stok dihapus');
+            }
+        });
+    }
+
+    public static function deleteAction(): Action
+    {
+        return Action::make('hapus')->label('Hapus')->icon(Heroicon::OutlinedTrash)->color('danger')
+            ->visible(fn (StockMovement $r) => auth()->user()->can('manage inventory') && ! $r->handoverItem)
+            ->modalHeading('Hapus riwayat stok?')
+            ->modalDescription(fn (StockMovement $r) => (self::TYPES[$r->type] ?? $r->type) . ' ' . rtrim(rtrim(number_format((float) $r->qty, 2, ',', '.'), '0'), ',') . ' × ' . ($r->stockable?->name ?? '-') . ' tanggal ' . $r->moved_at->format('d/m/Y') . ' akan dihapus. Tindakan ini tercatat di audit log.')
+            ->modalSubmitActionLabel('Ya, hapus')
+            ->schema([self::reverseToggle()])
+            ->action(fn (array $data, StockMovement $record, Action $action) => Ui::run(fn () => self::destroyMovement($record, ! empty($data['reverse_stock'])), 'Riwayat stok dihapus', $action));
+    }
+
+    public static function bulkDeleteAction(): BulkAction
+    {
+        return BulkAction::make('hapus_terpilih')->label('Hapus terpilih')->icon(Heroicon::OutlinedTrash)->color('danger')
+            ->visible(fn () => auth()->user()->can('manage inventory'))
+            ->requiresConfirmation()
+            ->modalHeading('Hapus riwayat terpilih?')
+            ->modalDescription('Riwayat yang berasal dari BAST tidak ikut dihapus (batalkan lewat BAST). Sisanya dihapus dan tercatat di audit log.')
+            ->modalSubmitActionLabel('Ya, hapus')
+            ->deselectRecordsAfterCompletion()
+            ->schema([self::reverseToggle()])
+            ->action(function (array $data, \Illuminate\Support\Collection $records) {
+                $ok = 0;
+                $failed = [];
+                // dari yang terlama: pembatalan stok berurutan tidak melanggar batas stok di tengah jalan
+                foreach ($records->sortBy('moved_at') as $record) {
+                    try {
+                        self::destroyMovement($record, ! empty($data['reverse_stock']));
+                        $ok++;
+                    } catch (\InvalidArgumentException $e) {
+                        $failed[] = ($record->stockable?->name ?? '-') . ' (' . (self::TYPES[$record->type] ?? $record->type) . ' ' . $record->moved_at->format('d/m/Y') . '): ' . $e->getMessage();
+                    }
+                }
+                if ($ok) \Filament\Notifications\Notification::make()->title("{$ok} riwayat dihapus")->success()->send();
+                if ($failed) \Filament\Notifications\Notification::make()->title(count($failed) . ' riwayat tidak dihapus')->body(implode(' | ', $failed))->danger()->persistent()->send();
+            });
     }
 }

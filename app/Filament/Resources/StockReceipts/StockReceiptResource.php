@@ -9,7 +9,11 @@ use App\Models\Consumable;
 use App\Models\StockReceipt;
 use App\Models\Vendor;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -69,7 +73,70 @@ class StockReceiptResource extends Resource
                 ->query(fn ($query, array $data) => $query
                     ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('received_at', '>=', $d))
                     ->when($data['until'] ?? null, fn ($q, $d) => $q->whereDate('received_at', '<=', $d))),
-        ])->recordActions([EditAction::make()->label('Koreksi')]);
+        ])->recordActions([EditAction::make()->label('Koreksi'), self::deleteAction()])->toolbarActions([BulkActionGroup::make([self::bulkDeleteAction()])]);
+    }
+
+    /** Hapus pembelian yang tidak valid; stok boleh ikut dikurangi sebesar jumlah pembelian. */
+    public static function deleteAction(): Action
+    {
+        return Action::make('hapus')->label('Hapus')->icon(Heroicon::OutlinedTrash)->color('danger')
+            ->visible(fn () => auth()->user()->can('manage inventory'))
+            ->modalHeading('Hapus riwayat pembelian?')
+            ->modalDescription(fn ($record) => 'Pembelian ' . rtrim(rtrim(number_format((float) $record->qty, 2, ',', '.'), '0'), ',') . ' × ' . ($record->stockable?->name ?? '-') . ' tanggal ' . $record->received_at->format('d/m/Y') . ' akan dihapus. Tindakan ini tercatat di audit log.')
+            ->modalSubmitActionLabel('Ya, hapus')
+            ->schema([
+                Toggle::make('reverse_stock')->label('Kurangi stok sebesar jumlah pembelian ini')->default(true)
+                    ->helperText('Aktifkan jika barang dari pembelian ini memang tidak pernah masuk (data salah). Matikan jika hanya riwayat harganya yang keliru dan stok sudah benar.'),
+            ])
+            ->action(function (array $data, $record, Action $action) {
+                \App\Filament\Support\Ui::run(fn () => self::destroyReceipt($record, ! empty($data['reverse_stock'])), 'Pembelian dihapus', $action);
+            });
+    }
+
+    /** Hapus banyak pembelian sekaligus (centang baris). Tiap baris diproses sendiri; yang gagal dilaporkan dan tidak menggagalkan yang lain. */
+    public static function bulkDeleteAction(): BulkAction
+    {
+        return BulkAction::make('hapus_terpilih')->label('Hapus terpilih')->icon(Heroicon::OutlinedTrash)->color('danger')
+            ->visible(fn () => auth()->user()->can('manage inventory'))
+            ->requiresConfirmation()
+            ->modalHeading('Hapus pembelian terpilih?')
+            ->modalDescription('Pembelian yang dipilih akan dihapus dan tercatat di audit log.')
+            ->modalSubmitActionLabel('Ya, hapus')
+            ->deselectRecordsAfterCompletion()
+            ->schema([
+                Toggle::make('reverse_stock')->label('Kurangi stok sebesar jumlah tiap pembelian')->default(true)
+                    ->helperText('Aktifkan jika barangnya tidak pernah masuk (data salah). Matikan jika hanya riwayatnya yang keliru dan stok sudah benar.'),
+            ])
+            ->action(function (array $data, \Illuminate\Support\Collection $records) {
+                $ok = 0;
+                $failed = [];
+                foreach ($records as $record) {
+                    try {
+                        self::destroyReceipt($record, ! empty($data['reverse_stock']));
+                        $ok++;
+                    } catch (\InvalidArgumentException $e) {
+                        $failed[] = ($record->stockable?->name ?? '-') . ' (' . $record->received_at->format('d/m/Y') . '): ' . $e->getMessage();
+                    }
+                }
+                if ($ok) {
+                    \Filament\Notifications\Notification::make()->title("{$ok} pembelian dihapus")->success()->send();
+                }
+                if ($failed) {
+                    \Filament\Notifications\Notification::make()->title(count($failed) . ' pembelian gagal dihapus')->body(implode(' | ', $failed))->danger()->persistent()->send();
+                }
+            });
+    }
+
+    /** Hapus satu pembelian; bila diminta, stok barang dikurangi sebesar jumlahnya (satu transaksi). */
+    public static function destroyReceipt(StockReceipt $record, bool $reverseStock): void
+    {
+        DB::transaction(function () use ($record, $reverseStock) {
+            $item = $record->stockable;
+            if ($reverseStock && $item && ! $item->trashed()) {
+                app(\App\Services\StockService::class)->move($item, 'adjust', -(float) $record->qty, ['reason' => 'Koreksi: pembelian tidak valid dihapus', 'notes' => $record->reference_no ? 'No. PO ' . $record->reference_no : null]);
+            }
+            $record->delete();
+        });
     }
 
     public static function canCreate(): bool { return false; }
