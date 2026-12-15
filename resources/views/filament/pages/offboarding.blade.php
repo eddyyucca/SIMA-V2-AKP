@@ -83,6 +83,31 @@
             @endif
         </x-filament::section>
 
+        <x-filament::section heading="Riwayat aset yang pernah dipakai ({{ $history->count() }})" description="Aset yang pernah dipegang karyawan ini dan sudah dikembalikan atau dialihkan." collapsible>
+            @if($history->isEmpty())
+                <p style="opacity:.75">Belum ada aset yang pernah dipakai dan sudah dikembalikan.</p>
+            @else
+                <div style="overflow-x:auto"><table class="cb-tbl">
+                    <thead><tr><th>Kode</th><th>Kategori</th><th>Merek / Model</th><th>Serial</th><th>Diterima</th><th>Dikembalikan</th><th>Kondisi saat kembali</th><th>BAST</th></tr></thead>
+                    <tbody>
+                    @foreach($history as $h)
+                        @php $a = $h['asset']; @endphp
+                        <tr>
+                            <td style="white-space:nowrap"><a class="fi-link" href="{{ \App\Filament\Resources\Assets\AssetResource::getUrl('view', ['record' => $a]) }}">{{ $a->asset_tag }}</a>@if($h['times'] > 1) <span style="opacity:.65;font-size:.75rem">({{ $h['times'] }}×)</span>@endif</td>
+                            <td>{{ $a->category?->name ?? '-' }}</td>
+                            <td>{{ trim("{$a->brand} {$a->model}") ?: '-' }}</td>
+                            <td>{{ $a->serial_number ?: '-' }}</td>
+                            <td>{{ $h['first_in']?->format('d/m/Y') ?? '-' }}</td>
+                            <td>{{ $h['last_out']?->format('d/m/Y') ?? '-' }}</td>
+                            <td>{{ $h['condition'] ? ($conditions[$h['condition']] ?? $h['condition']) : '-' }}</td>
+                            <td style="white-space:nowrap">{{ $h['bast'] ?: '-' }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table></div>
+            @endif
+        </x-filament::section>
+
         <x-filament::section heading="Accessories ({{ $accessories->count() }})">
             @forelse($accessories as $h)
                 <div style="display:flex;justify-content:space-between;padding:.45rem .25rem;border-top:1px solid var(--akp-line-2,#edf1f7)"><span>{{ $h['accessory']->name }}</span><b>× {{ $h['qty'] }}</b></div>

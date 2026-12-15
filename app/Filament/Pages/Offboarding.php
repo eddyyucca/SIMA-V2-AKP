@@ -59,10 +59,12 @@ class Offboarding extends Page
 
         $assets = collect();
         $since = collect();
+        $history = collect();
         if ($emp) {
             $assets = Asset::with(['category', 'location'])->where('employee_id', $emp->id)->orderBy('asset_tag')->get();
             $since = AssetAssignment::whereIn('asset_id', $assets->pluck('id'))->where('to_employee_id', $emp->id)
                 ->selectRaw('asset_id, max(assigned_at) as since')->groupBy('asset_id')->pluck('since', 'asset_id');
+            $history = $this->history($emp, $assets->pluck('id')->all());
         }
 
         return [
@@ -70,9 +72,39 @@ class Offboarding extends Page
             'matches' => $matches,
             'assets' => $assets,
             'since' => $since,
+            'history' => $history,
             'accessories' => $emp ? $emp->heldAccessories() : collect(),
             'seats' => $emp ? $emp->licenseSeats()->with('license')->get() : collect(),
             'resignedHolding' => $emp ? collect() : Employee::resignedHolding(),
         ];
+    }
+
+    /**
+     * Aset yang PERNAH dipakai karyawan tetapi sudah tidak dipegang lagi, dari riwayat serah terima / pengembalian / mutasi.
+     * Per aset: tanggal pertama diterima, tanggal terakhir dikembalikan, berapa kali diterima, kondisi saat dikembalikan, dan nomor BAST pengembalian.
+     */
+    private function history(Employee $emp, array $heldIds)
+    {
+        return AssetAssignment::with(['asset.category'])
+            ->where(fn ($q) => $q->where('to_employee_id', $emp->id)->orWhere('from_employee_id', $emp->id))
+            ->whereNotIn('asset_id', $heldIds)
+            ->orderBy('assigned_at')->orderBy('id')->get()
+            ->groupBy('asset_id')
+            ->map(function ($rows) use ($emp) {
+                $in = $rows->where('to_employee_id', $emp->id);
+                $out = $rows->where('from_employee_id', $emp->id);
+                $last = $out->last();
+                return [
+                    'asset' => $rows->first()->asset,
+                    'first_in' => $in->first()?->assigned_at,
+                    'last_out' => $last?->assigned_at,
+                    'times' => $in->count(),
+                    'condition' => $last?->condition,
+                    'bast' => $last?->bast_number ?? $in->last()?->bast_number,
+                ];
+            })
+            ->filter(fn ($r) => $r['asset'])
+            ->sortByDesc(fn ($r) => $r['last_out'] ?? $r['first_in'])
+            ->values();
     }
 }
