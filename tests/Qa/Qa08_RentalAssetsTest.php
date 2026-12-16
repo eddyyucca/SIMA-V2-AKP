@@ -121,7 +121,7 @@ class Qa08_RentalAssetsTest extends QaTestCase
         $page = fn (Asset $x) => Livewire::test(ViewAsset::class, ['record' => $x->getKey()]);
 
         // masih dipegang karyawan → ditolak
-        $page($held)->callAction('return_vendor', ['returned_at' => now()->toDateString(), 'condition' => 'good'])->assertNotifiedFailure();
+        $page($held)->callAction('return_vendor', ['returned_at' => now()->toDateString(), 'condition' => 'good', 'data_wiped' => true])->assertNotifiedFailure();
         $this->assertNotSame('returned', $held->fresh()->status);
 
         // tarik dulu (checkin) lalu kembalikan; wipe data wajib
@@ -133,7 +133,7 @@ class Qa08_RentalAssetsTest extends QaTestCase
 
         // perbaikan terbuka → ditolak
         $repair = app(AssetService::class)->reportDamage($held->fresh(), null, 'Layar bergaris');
-        $page($held->fresh())->callAction('return_vendor', ['returned_at' => now()->toDateString(), 'condition' => 'good'])->assertNotifiedFailure();
+        $page($held->fresh())->callAction('return_vendor', ['returned_at' => now()->toDateString(), 'condition' => 'good', 'data_wiped' => true])->assertNotifiedFailure();
         app(AssetService::class)->finishRepair($repair, ['action' => 'Diperbaiki vendor']);
 
         // seat lisensi pada aset ikut dicabut

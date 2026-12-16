@@ -37,7 +37,8 @@ class DatabaseSeeder extends Seeder
             $u->syncRoles([$role]);
         }
 
-        if (Category::exists()) return;
+        // Data contoh hanya untuk database kosong. Kategori RAM/HDD/SSD dibuat oleh migrasi (aset induk-anak), jadi tidak dihitung.
+        if (Category::whereNull('code_prefix')->orWhereNotIn('code_prefix', array_keys(Asset::PART_KINDS))->exists()) return;
 
         $cats = [];
         foreach ([['Laptop', 'asset', 'NB'], ['Monitor', 'asset', 'MNT'], ['PC Desktop', 'asset', 'PC'], ['Printer', 'asset', 'PRT'], ['Perangkat Jaringan', 'asset', 'NET'],

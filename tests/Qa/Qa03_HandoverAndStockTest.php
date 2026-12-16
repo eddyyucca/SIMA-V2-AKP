@@ -125,7 +125,7 @@ class Qa03_HandoverAndStockTest extends QaTestCase
             app(\App\Services\AssetService::class)->checkout($disposed, $this->emp('Andi Saputra'));
             $this->fail('aset disposed tidak boleh di-checkout');
         } catch (\InvalidArgumentException $e) {
-            $this->assertStringContainsString('disposed', $e->getMessage());
+            $this->assertStringContainsString('scrap', $e->getMessage());
         }
         $repair = Asset::where('status', 'repair')->whereNotNull('employee_id')->firstOrFail();
         $this->expectException(\InvalidArgumentException::class);
