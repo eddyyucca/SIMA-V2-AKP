@@ -129,7 +129,7 @@ class Qa04_LifecycleAndReportsTest extends QaTestCase
         $this->assertNull($a->employee_id);
         $this->assertNull($a->deleted_at);                                    // data TIDAK dihapus
         $this->assertSame(0, LicenseSeat::where('asset_id', $a->id)->whereNull('revoked_at')->count());   // seat dilepas
-        $this->get(route('disposal.ba', $d))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get(route('disposal.ba', $d))->assertNotFound();               // Scrap tidak lagi membuat BA otomatis (file bersifat opsional)
         $this->assertStringContainsString('Donasi', \Illuminate\Support\Facades\Blade::render('{{ \App\Models\Disposal::METHODS["donate"] }}'));
 
         // tidak bisa diproses dua kali

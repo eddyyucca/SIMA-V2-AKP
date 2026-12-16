@@ -114,7 +114,10 @@ class Qa16_BastViewTest extends QaTestCase
     public function test_disposal_report_can_also_be_viewed_inline(): void
     {
         $this->as($this->staff());
-        $d = Disposal::where('status', 'approved')->whereNotNull('ba_pdf_path')->firstOrFail();
+        // Scrap tidak lagi membuat BA otomatis; berkas bersifat opsional, jadi lampirkan sendiri
+        $d = Disposal::where('status', 'approved')->firstOrFail();
+        \Illuminate\Support\Facades\Storage::disk('local')->put('disposals/qa16-scrap.pdf', "%PDF-1.4\n%qa16\n");
+        $d->update(['ba_pdf_path' => 'disposals/qa16-scrap.pdf']);
         $res = $this->get(route('disposal.ba.view', $d));
         $res->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertStringContainsString('inline', $res->headers->get('content-disposition'));
@@ -122,7 +125,7 @@ class Qa16_BastViewTest extends QaTestCase
         $this->assertStringContainsString('attachment', $this->get(route('disposal.ba', $d))->headers->get('content-disposition'));
         Livewire::test(ManageDisposals::class)
             ->assertActionVisible(TestAction::make('ba_view')->table($d))->assertActionHasUrl(TestAction::make('ba_view')->table($d), route('disposal.ba.view', $d))
-            ->assertActionHasLabel(TestAction::make('ba')->table($d), 'Unduh BA');
+            ->assertActionHasLabel(TestAction::make('ba')->table($d), 'Unduh file');
         $this->as($this->plain())->get(route('disposal.ba.view', $d))->assertForbidden();
     }
 
