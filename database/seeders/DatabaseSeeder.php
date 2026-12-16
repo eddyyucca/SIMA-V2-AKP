@@ -37,7 +37,8 @@ class DatabaseSeeder extends Seeder
             $u->syncRoles([$role]);
         }
 
-        if (Category::exists()) return;
+        // Data dasar sudah ada? (jangan pakai Category::exists(): migrasi bisa menambah kategori sendiri, mis. RAM/HDD/SSD)
+        if (Category::where('name', 'Sparepart')->where('type', 'component')->exists()) return;
 
         $cats = [];
         foreach ([['Laptop', 'asset', 'NB'], ['Monitor', 'asset', 'MNT'], ['PC Desktop', 'asset', 'PC'], ['Printer', 'asset', 'PRT'], ['Perangkat Jaringan', 'asset', 'NET'],
