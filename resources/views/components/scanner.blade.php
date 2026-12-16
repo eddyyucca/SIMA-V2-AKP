@@ -3,7 +3,7 @@
 
 <div class="sq" wire:ignore x-data="{
     on: false, busy: false, err: '', hit: false,
-    scanner: null, cams: [], idx: 0,
+    scanner: null, cams: [], idx: -1,
     get canSwitch() { return this.cams.length > 1 && this.on; },
     boxId: 'sq-' + Math.random().toString(36).slice(2),
 
@@ -18,7 +18,10 @@
         this.busy = true; this.err = '';
         try {
             this.scanner = this.scanner || new Html5Qrcode(this.boxId);
-            const pick = this.cams.length ? { deviceId: { exact: this.cams[this.idx].id } } : { facingMode: 'environment' };
+            // default selalu kamera belakang; deviceId hanya dipakai setelah tombol ganti kamera ditekan
+                const pick = this.idx >= 0 && this.cams[this.idx]
+                    ? { deviceId: { exact: this.cams[this.idx].id } }
+                    : { facingMode: 'environment' };
             let last = '', t0 = 0;
             await this.scanner.start(pick, { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.3333 },
                 (text) => {
@@ -29,7 +32,8 @@
                     $wire.onScan(text);
                 }, () => {});
             this.on = true;
-            if (!this.cams.length) { try { this.cams = await Html5Qrcode.getCameras(); } catch (e) {} }
+            // label kamera baru terbaca setelah izin diberikan, jadi daftarnya disegarkan
+                try { this.cams = await Html5Qrcode.getCameras(); } catch (e) {}
         } catch (e) {
             console.error(e);
             this.scanner = null;
@@ -48,7 +52,7 @@
 
     async swap() {
         if (!this.canSwitch) return;
-        this.idx = (this.idx + 1) % this.cams.length;
+        this.idx = this.idx < 0 ? 1 % this.cams.length : (this.idx + 1) % this.cams.length;
         await this.stop();
         await this.start();
     },
