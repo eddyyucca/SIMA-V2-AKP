@@ -275,3 +275,43 @@ html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
 @media (max-width: 640px) { .fi-ta-header-ctn > .fi-ta-header-toolbar { order: 0; flex-basis: 100%; } .fi-ta-header-toolbar .fi-ta-search-field { width: 100%; } }
 .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-header, .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-actions-ctn { margin-block: -.75rem 0; box-shadow: none; padding-bottom: .9rem; }
 .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-header { margin-block-end: -.9rem; }
+/* ───────── pemindai QR/barcode: kotak pratinjau kamera realtime ───────── */
+.sq{max-width:420px}
+        .sq-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#0f172a;border:1px solid var(--akp-line,#e2e8f1);display:flex;align-items:center;justify-content:center}
+        .dark .sq-stage{border-color:rgba(255,255,255,.12)}
+        .sq-stage video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;display:block}
+        .sq-stage canvas,.sq-stage img[alt="Info icon"],.sq-stage #qr-shaded-region{display:none!important}
+        .sq-view{position:absolute;inset:0}
+        .sq-view>div{border:0!important}
+        /* placeholder saat kamera mati */
+        .sq-idle{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;color:#94a3b8;text-align:center;padding:16px}
+        .sq-idle svg{width:38px;height:38px;opacity:.75}
+        .sq-idle span{font-size:.8rem;line-height:1.45;max-width:24ch}
+        /* bingkai sasaran + garis pemindai */
+        .sq-reticle{position:absolute;z-index:3;inset:46% auto auto 50%;transform:translate(-50%,-50%);height:60%;aspect-ratio:1;width:auto;pointer-events:none}
+        .sq-reticle i{position:absolute;width:26px;height:26px;border:3px solid #ffffff;border-radius:4px;opacity:.95}
+        .sq-reticle i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
+        .sq-reticle i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+        .sq-reticle i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
+        .sq-reticle i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+        .sq-reticle b{position:absolute;left:6%;right:6%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#38bdf8,transparent);box-shadow:0 0 10px #38bdf8;animation:sq-sweep 2.1s ease-in-out infinite}
+        @keyframes sq-sweep{0%,100%{top:8%}50%{top:92%}}
+        @media (prefers-reduced-motion:reduce){.sq-reticle b{animation:none;top:50%}}
+        /* label status di atas video */
+        .sq-hint{position:absolute;z-index:3;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(2,6,23,.82);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:.72rem;font-weight:600;padding:5px 13px;border-radius:999px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+        .sq-spin{position:absolute;z-index:4;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.55);color:#e2e8f0;font-size:.78rem;font-weight:600;gap:8px}
+        .sq-spin::before{content:"";width:16px;height:16px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:sq-rot .8s linear infinite}
+        @keyframes sq-rot{to{transform:rotate(360deg)}}
+        /* kendali */
+        .sq-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+        .sq-btn{padding:8px 16px;border-radius:10px;font-weight:600;font-size:.85rem;border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+        .sq-btn-main{background:#1f78b0;color:#fff}
+        .sq-btn-main:hover{background:#1a6697}
+        .sq-btn-off{background:#b91c1c;color:#fff}
+        .sq-btn-off:hover{background:#991b1b}
+        .sq-btn-alt{background:transparent;color:var(--akp-muted,#64748b);border-color:var(--akp-line,#d1d5db)}
+        .sq-btn-alt:hover{background:rgba(100,116,139,.1)}
+        .sq-btn[disabled]{opacity:.55;cursor:not-allowed}
+        .sq-err{color:#dc2626;font-size:.78rem;margin-top:8px;line-height:1.5}
+        .sq-ok{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(22,163,74,.85);color:#fff;font-weight:700;font-size:.9rem;gap:8px;animation:sq-fade .25s ease}
+        @keyframes sq-fade{from{opacity:0}to{opacity:1}}

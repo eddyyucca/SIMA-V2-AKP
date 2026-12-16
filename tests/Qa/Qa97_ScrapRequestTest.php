@@ -9,6 +9,7 @@ use App\Services\DisposalService;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\QaTestCase;
 
 /** Pengajuan Scrap: file pengajuan opsional (unggahan sendiri), status tampil "Scrap", dan pengajuan salah input bisa dihapus. */
 class Qa97_ScrapRequestTest extends QaTestCase

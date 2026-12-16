@@ -221,11 +221,18 @@ class InventoryAudit extends Command
 
     private function disposals(): void
     {
-        foreach (Disposal::with('asset')->get() as $d) {
-            if ($d->status === 'approved') {
-                $this->check($d->asset->status === 'disposed', "Scrap #{$d->id} disetujui tapi aset {$d->asset->asset_tag} bukan Scrap");
-                $this->check((bool) $d->method, "Scrap #{$d->id} disetujui tanpa metode");
+        // aset bisa soft-deleted; tetap dimuat agar audit tidak fatal saat relasinya kosong
+        foreach (Disposal::with(['asset' => fn ($q) => $q->withTrashed()])->get() as $d) {
+            if ($d->status !== 'approved') {
+                continue;
             }
+            if (! $d->asset) {
+                $this->check(false, "Scrap #{$d->id} disetujui tapi data asetnya tidak ada");
+
+                continue;
+            }
+            $this->check($d->asset->status === 'disposed', "Scrap #{$d->id} disetujui tapi aset {$d->asset->asset_tag} bukan Scrap");
+            $this->check((bool) $d->method, "Scrap #{$d->id} disetujui tanpa metode");
         }
         foreach (Asset::where('status', 'disposed')->get() as $a) {
             $this->check(Disposal::where('asset_id', $a->id)->where('status', 'approved')->exists(), "Aset {$a->asset_tag} berstatus Scrap tanpa persetujuan");
