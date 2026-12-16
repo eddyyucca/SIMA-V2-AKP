@@ -157,7 +157,7 @@ class Qa13_DepreciationTest extends QaTestCase
     {
         $this->as($this->staff());
         $a = $this->laptop(['purchase_date' => now()->subMonths(11)->toDateString(), 'purchase_price' => 12000000]);
-        $d = app(DisposalService::class)->request($a->id, 'Dijual karena diganti', true);
+        $d = app(DisposalService::class)->request($a->id, 'Dijual karena diganti');
 
         $this->as($this->mgmt());
         // metode jual: harga jual wajib
@@ -171,8 +171,7 @@ class Qa13_DepreciationTest extends QaTestCase
         $this->assertSame(now()->toDateString(), $a->retired_at->toDateString());      // penyusutan berhenti hari persetujuan
         $book = $this->dep->bookValueAtRetirement($a);
         $this->assertEquals(round(4000000 - $book, 2), $this->dep->gainLoss($a, 4000000));
-        $html = view('pdf.disposal', ['d' => $d->load(['asset', 'requester', 'approver'])])->render();
-        foreach (['Nilai Buku Saat Dilepas', 'Harga Jual', 'Laba / (Rugi) Pelepasan', 'Harga Perolehan'] as $needle) $this->assertStringContainsString($needle, $html);
+        $this->assertNull($d->ba_pdf_path);                                              // tidak ada lagi PDF BA buatan sistem
         Livewire::test(ManageDisposals::class)->assertTableColumnStateSet('gain_loss', $this->dep->gainLoss($a, 4000000), $d);
     }
 
@@ -180,7 +179,7 @@ class Qa13_DepreciationTest extends QaTestCase
     {
         $this->as($this->staff());
         $a = $this->laptop();
-        $d = app(DisposalService::class)->request($a->id, 'Donasi', true);
+        $d = app(DisposalService::class)->request($a->id, 'Donasi');
         $this->as($this->mgmt());
         try {
             app(DisposalService::class)->approve($d, 'sell', -5);

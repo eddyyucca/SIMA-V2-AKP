@@ -245,3 +245,33 @@ html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
 @media (max-width: 1023px) { a.sr-topbar-link-mobile { margin-inline: auto .75rem; padding: .4rem .85rem; border-radius: 999px; background: #eaf2fb; color: var(--akp-navy, #0f2a5a); font-size: .78rem; letter-spacing: .04em; } }
 @media (max-width: 640px) { .fi-ta-table tbody td.fi-ta-cell:last-child:has(.fi-ta-actions) { position: static; box-shadow: none; } }
 .fi-ta-header-ctn:not(:has([aria-label="Menu tabel"])) .fi-ta-header-toolbar .fi-icon-btn { position: relative; }
+
+/* Panel filter: tombol "Terapkan filter" di baris judul (atas), bukan di dasar panel yang bisa keluar layar */
+.fi-dropdown-panel .fi-ta-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-header { order: 1; flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; white-space: nowrap; }
+.fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-header * { white-space: nowrap; }
+.fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-actions-ctn { order: 2; flex: 0 0 auto; margin: 0 0 0 auto; }
+.fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-actions-ctn .fi-btn { white-space: nowrap; }
+.fi-dropdown-panel .fi-ta-filters > :not(.fi-ta-filters-header):not(.fi-ta-filters-actions-ctn) { order: 3; flex: 0 0 100%; min-width: 0; }
+@media (max-width: 480px) {
+  .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-actions-ctn { flex: 0 0 100%; margin: 0; }
+  .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-actions-ctn .fi-btn { width: 100%; justify-content: center; }
+}
+/* Panel filter: tinggi dibatasi lewat skrip fit-panels (sisa layar), baris judul + tombol Terapkan tetap menempel di atas saat isi di-scroll */
+.fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-header, .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-actions-ctn { position: sticky; top: 0; z-index: 3; background: #fff; padding-block: .75rem; margin-block: -.75rem; box-shadow: 0 .9rem 0 #fff; }
+.dark .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-header, .dark .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-actions-ctn { background: #111827; box-shadow: 0 .9rem 0 #111827; }
+
+/* Modal lebih tinggi dari layar: judul dan tombol (Simpan / Batal) menempel di tepi layar (-1rem = padding pembungkus modal), jadi tidak perlu scroll sampai dasar */
+.fi-modal-window > .fi-modal-footer { position: sticky; bottom: -1rem; z-index: 6; background: #fff; border-top: 1px solid var(--akp-line, #e2e8f1); border-radius: 0 0 16px 16px; box-shadow: 0 -.6rem 0 #fff; }
+.fi-modal-window > .fi-modal-header { position: sticky; top: -1rem; z-index: 6; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 .6rem 0 #fff; }
+.dark .fi-modal-window > .fi-modal-footer, .dark .fi-modal-window > .fi-modal-header { background: #111827; border-color: rgba(255,255,255,.1); box-shadow: none; }
+/* satu baris: [ Tambah ] ................ [ Cari ] [ ⋮ ] — kolom cari di kanan, tepat di samping menu tabel */
+.fi-ta-header-ctn > .fi-ta-header, .fi-ta-header-ctn > .fi-ta-header > .fi-ta-actions { display: contents; }
+.fi-ta-header-ctn > .fi-ta-header .fi-ta-actions > * { order: 1; }
+.fi-ta-header-ctn > .fi-ta-header .fi-ta-actions > .fi-dropdown { order: 3; }
+.fi-ta-header-ctn > .fi-ta-header-toolbar { order: 2; flex: 1 1 auto; justify-content: flex-end; }
+.fi-ta-header-toolbar > div:last-child { justify-content: flex-end; }
+.fi-ta-header-toolbar .fi-ta-search-field { width: min(100%, 22rem); }
+@media (max-width: 640px) { .fi-ta-header-ctn > .fi-ta-header-toolbar { order: 0; flex-basis: 100%; } .fi-ta-header-toolbar .fi-ta-search-field { width: 100%; } }
+.fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-header, .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-actions-ctn { margin-block: -.75rem 0; box-shadow: none; padding-bottom: .9rem; }
+.fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-header { margin-block-end: -.9rem; }

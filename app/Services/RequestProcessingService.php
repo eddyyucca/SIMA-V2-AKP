@@ -48,7 +48,7 @@ class RequestProcessingService
             if (! is_numeric($qty) || (float) $qty <= 0) throw new InvalidArgumentException('Jumlah harus lebih dari 0.');
             if ($kind !== 'consumable' && (float) $qty != (int) $qty) throw new InvalidArgumentException('Jumlah ' . RequestItemLink::KINDS[$kind] . ' harus bilangan bulat.');
             if ($kind === 'asset') {
-                if (in_array($item->status, Asset::INACTIVE, true)) throw new InvalidArgumentException("Aset {$item->asset_tag} sudah disposed / dikembalikan ke vendor.");
+                if (in_array($item->status, Asset::INACTIVE, true)) throw new InvalidArgumentException("Aset {$item->asset_tag} sudah scrap / dikembalikan ke vendor.");
                 $qty = 1;
             }
             $k = "$kind:$id";

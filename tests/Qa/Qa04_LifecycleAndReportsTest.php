@@ -88,15 +88,15 @@ class Qa04_LifecycleAndReportsTest extends QaTestCase
     }
 
     // ------------------------------------------------------------ disposal
-    public function test_disposal_requires_wipe_and_staff_cannot_approve(): void
+    public function test_scrap_request_needs_no_wipe_and_staff_cannot_approve(): void
     {
         $this->as($this->staff());
         $a = $this->freeAsset();
-        Livewire::test(ManageDisposals::class)->callAction('create', ['asset_id' => $a->id, 'reason' => 'Rusak', 'data_wiped' => false])->assertHasActionErrors(['data_wiped']);
+        Livewire::test(ManageDisposals::class)->callAction('create', ['asset_id' => $a->id, 'reason' => ''])->assertHasActionErrors(['reason']);   // alasan wajib
         $this->assertSame(0, Disposal::where('asset_id', $a->id)->count());
 
         $notifBefore = $this->admin()->notifications()->count();
-        Livewire::test(ManageDisposals::class)->callAction('create', ['asset_id' => $a->id, 'reason' => 'Rusak berat', 'data_wiped' => true])->assertHasNoActionErrors();
+        Livewire::test(ManageDisposals::class)->callAction('create', ['asset_id' => $a->id, 'reason' => 'Rusak berat'])->assertHasNoActionErrors();
         $d = Disposal::where('asset_id', $a->id)->firstOrFail();
         $this->assertSame('pending', $d->status);
         $this->assertGreaterThan($notifBefore, $this->admin()->notifications()->count(), 'Admin diberi tahu');
@@ -106,7 +106,7 @@ class Qa04_LifecycleAndReportsTest extends QaTestCase
 
         // pengajuan ganda untuk aset yang sama ditolak
         $this->expectException(\InvalidArgumentException::class);
-        app(\App\Services\DisposalService::class)->request($a->id, 'Dobel', true);
+        app(\App\Services\DisposalService::class)->request($a->id, 'Dobel');
     }
 
     public function test_management_approval_marks_disposed_revokes_seats_and_keeps_data(): void
@@ -114,7 +114,7 @@ class Qa04_LifecycleAndReportsTest extends QaTestCase
         $this->as($this->staff());
         $a = Asset::where('model', 'ProDesk 400 G9')->firstOrFail();           // punya seat lisensi (Windows)
         $this->assertGreaterThan(0, LicenseSeat::where('asset_id', $a->id)->whereNull('revoked_at')->count());
-        $d = app(\App\Services\DisposalService::class)->request($a->id, 'Diganti unit baru', true);
+        $d = app(\App\Services\DisposalService::class)->request($a->id, 'Diganti unit baru');
         $this->assertSame($d->id, Disposal::latest('id')->value('id'));
 
         $this->as($this->mgmt());

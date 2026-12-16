@@ -223,16 +223,13 @@ class InventoryAudit extends Command
     {
         foreach (Disposal::with('asset')->get() as $d) {
             if ($d->status === 'approved') {
-                $this->check($d->asset->status === 'disposed', "Disposal #{$d->id} disetujui tapi aset {$d->asset->asset_tag} bukan disposed");
-                $this->check((bool) $d->method && (bool) $d->ba_pdf_path && $d->data_wiped, "Disposal #{$d->id} disetujui tanpa metode/BA/wipe");
-            }
-            if ($d->status === 'pending') {
-                $this->check($d->data_wiped, "Disposal #{$d->id} pending tanpa wipe");
+                $this->check($d->asset->status === 'disposed', "Scrap #{$d->id} disetujui tapi aset {$d->asset->asset_tag} bukan Scrap");
+                $this->check((bool) $d->method, "Scrap #{$d->id} disetujui tanpa metode");
             }
         }
         foreach (Asset::where('status', 'disposed')->get() as $a) {
-            $this->check(Disposal::where('asset_id', $a->id)->where('status', 'approved')->exists(), "Aset {$a->asset_tag} disposed tanpa persetujuan");
-            $this->check($a->employee_id === null, "Aset disposed {$a->asset_tag} masih ada pemegang");
+            $this->check(Disposal::where('asset_id', $a->id)->where('status', 'approved')->exists(), "Aset {$a->asset_tag} berstatus Scrap tanpa persetujuan");
+            $this->check($a->employee_id === null, "Aset Scrap {$a->asset_tag} masih ada pemegang");
         }
     }
 
@@ -262,7 +259,7 @@ class InventoryAudit extends Command
             foreach ($a->documents ?? [] as $d) $this->check($public->exists($d), "Aset {$a->asset_tag}: dokumen {$d} hilang");
         }
         foreach (Disposal::where('status', 'approved')->get() as $d) {
-            $this->check($d->ba_pdf_path && $local->exists($d->ba_pdf_path), "Disposal #{$d->id}: Berita Acara hilang");
+            if ($d->ba_pdf_path) $this->check($local->exists($d->ba_pdf_path), "Scrap #{$d->id}: file pengajuan hilang");
         }
     }
 }

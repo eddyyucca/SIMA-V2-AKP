@@ -140,7 +140,7 @@ class AssetResource extends Resource
                 Select::make('ownership')->label('Kepemilikan')->options(Asset::OWNERSHIP)->default('owned')->required()->live()->visible(fn (string $operation) => $operation === 'edit')
                     ->helperText('Pilih "Sewa (Rental)" untuk aset IT yang disewa dari vendor.'),
                 Select::make('status')->label('Status')->options(Asset::STATUSES)->default('available')->disabled()->dehydrated(fn (string $operation) => $operation === 'create')
-                    ->helperText('Status berubah otomatis lewat serah terima, perbaikan, dan disposal.'),
+                    ->helperText('Status berubah otomatis lewat serah terima, perbaikan, dan scrap.'),
                 Textarea::make('specs')->columnSpanFull()
                     ->label(fn (Get $get) => Asset::isComputerCategory($get('category_id')) ? 'Catatan spesifikasi tambahan' : 'Spesifikasi')
                     ->helperText(fn (Get $get) => Asset::isComputerCategory($get('category_id')) ? 'Catatan bebas. Riwayat pasang/lepas komponen juga tercatat di sini otomatis.' : null),
@@ -224,10 +224,10 @@ class AssetResource extends Resource
                         ->mapWithKeys(fn ($m) => [$m->id => trim("{$m->brand?->name} {$m->name}")])->sort()->all()),
                 SelectFilter::make('location_id')->label('Lokasi')->searchable()
                     ->options(fn () => Location::whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('location_id')->select('location_id'))->orderBy('name')->pluck('name', 'id')->all()),
-                // sakelar yang dipakai tautan Dashboard: sama dengan hitungan "aset aktif" di kartu (bukan disposed / dikembalikan)
+                // sakelar yang dipakai tautan Dashboard: sama dengan hitungan "aset aktif" di kartu (bukan scrap / dikembalikan)
                 \Filament\Tables\Filters\Filter::make('tanpa_pemegang')->label('Tanpa pemegang')->query(fn ($query) => $query->unheld()),
                 \Filament\Tables\Filters\Filter::make('di_lokasi')->label('Dipakai di lokasi (tanpa penerima)')->query(fn ($query) => $query->placedAtLocation()),
-                \Filament\Tables\Filters\Filter::make('aktif')->label('Aset aktif (bukan disposed / dikembalikan)')->query(fn ($query) => $query->active()),
+                \Filament\Tables\Filters\Filter::make('aktif')->label('Aset aktif (bukan scrap / dikembalikan)')->query(fn ($query) => $query->active()),
                 SelectFilter::make('department')->label('Department')->searchable()
                     ->options(fn () => ['none' => '(Belum dipegang / stok gudang)', 'nodept' => '(Pemegang tanpa department)'] + \App\Models\Department::options())
                     ->query(function ($query, $data) {

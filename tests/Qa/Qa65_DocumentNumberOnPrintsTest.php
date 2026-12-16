@@ -5,26 +5,11 @@ namespace Tests\Qa;
 use App\Models\Asset;
 use App\Models\AssetAssignment;
 use App\Models\BastNumberReservation;
-use App\Models\Disposal;
 use App\Services\AssetService;
 use Tests\QaTestCase;
 
 class Qa65_DocumentNumberOnPrintsTest extends QaTestCase
 {
-    public function test_disposal_ba_shows_a_stable_document_number(): void
-    {
-        $asset = Asset::firstOrFail();
-        $d = Disposal::create(['asset_id' => $asset->id, 'requested_by' => $this->admin()->id, 'reason' => 'uji', 'data_wiped' => true,
-            'method' => 'donate', 'status' => 'approved', 'approved_by' => $this->admin()->id, 'approved_at' => now()]);
-
-        $no = $d->documentNumber();
-        $this->assertMatchesRegularExpression('#^IT/DSPL/\d{4}/\d{2}/\d{4}$#', $no);
-        $this->assertSame($no, $d->fresh()->documentNumber());                                   // sama setiap dicetak ulang
-        $html = view('pdf.disposal', ['d' => $d->load(['asset', 'requester', 'approver'])])->render();
-        $this->assertStringContainsString('No. Dokumen', $html);
-        $this->assertStringContainsString($no, $html);
-    }
-
     public function test_bast_shows_the_document_number_even_when_it_is_a_long_imported_one(): void
     {
         $asset = Asset::with('category')->firstOrFail();

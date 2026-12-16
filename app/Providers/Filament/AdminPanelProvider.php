@@ -69,7 +69,7 @@ class AdminPanelProvider extends PanelProvider
             // tombol "Kembali" di awal tiap halaman (kecuali Dashboard) dan bilah loading global
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_BEFORE, fn (): string => view('filament.back-button')->render())
             ->renderHook(PanelsRenderHook::TOPBAR_START, fn (): string => view('filament.back-button', ['mobile' => true])->render())
-            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.loading-bar')->render())
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.loading-bar')->render() . view('filament.fit-panels')->render())
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn (): string => view('filament.requisition-button')->render())
             // salinan ITERA untuk layar kecil (logo topbar disembunyikan Filament di bawah lg)
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => view('filament.requisition-button', ['mobile' => true])->render())

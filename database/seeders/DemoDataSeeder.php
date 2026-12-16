@@ -519,9 +519,9 @@ class DemoDataSeeder extends Seeder
     {
         $svc = app(DisposalService::class);
         Auth::setUser($staff);
-        $d1 = $svc->request($a[34]->id, 'Laptop usang (2012), tidak bisa menjalankan OS saat ini', true);
-        $d2 = $svc->request($a[35]->id, 'Panel monitor bergaris permanen, biaya perbaikan melebihi nilai', true);
-        $d3 = $svc->request($a[20]->id, 'Printer lama — usulan pergantian', true);
+        $d1 = $svc->request($a[34]->id, 'Laptop usang (2012), tidak bisa menjalankan OS saat ini');
+        $d2 = $svc->request($a[35]->id, 'Panel monitor bergaris permanen, biaya perbaikan melebihi nilai');
+        $d3 = $svc->request($a[20]->id, 'Printer lama — usulan pergantian');
         Auth::setUser($mgmt);
         $svc->approve($d1, 'ewaste');
         $svc->reject($d3);

@@ -220,7 +220,7 @@ class ViewAsset extends ViewRecord
                     }),
                 Action::make('detach_from')->label('Lepas dari Laptop / PC')->icon(Heroicon::OutlinedMinusCircle)
                     ->visible(fn () => $this->can() && $this->record->parent_asset_id)
-                    ->modalDescription('Komponen yang baik kembali ke stok (Tersedia). Yang rusak ditandai Rusak Berat dan bisa diajukan disposal.')
+                    ->modalDescription('Komponen yang baik kembali ke stok (Tersedia). Yang rusak ditandai Rusak Berat dan bisa diajukan scrap.')
                     ->schema([
                         Select::make('condition')->label('Kondisi')->native(false)->default('good')->required()
                             ->options(['good' => 'Baik — kembali ke stok tersedia', 'broken' => 'Rusak — tandai Rusak Berat']),
@@ -267,14 +267,14 @@ class ViewAsset extends ViewRecord
                 Action::make('lost')->label('Tandai Hilang')->icon(Heroicon::OutlinedQuestionMarkCircle)->color('danger')->requiresConfirmation()
                     ->visible(fn () => ! in_array($this->record->status, ['lost', 'disposed', 'returned']))
                     ->action(function () { $this->record->update(['status' => 'lost']); $this->record->refresh(); }),
-                Action::make('dispose')->label('Ajukan Disposal')->icon(Heroicon::OutlinedTrash)->color('danger')
+                Action::make('dispose')->label('Ajukan Scrap')->icon(Heroicon::OutlinedTrash)->color('danger')
                     ->visible(fn () => $this->record->ownership === 'owned' && $this->record->status !== 'disposed' && ! $this->record->disposals()->where('status', 'pending')->exists())
                     ->schema([
                         Textarea::make('reason')->label('Alasan')->required(),
-                        Toggle::make('data_wiped')->label('Data pada perangkat sudah di-wipe')->accepted()->validationMessages(['accepted' => 'Wipe data wajib sebelum pengajuan.']),
+                        \App\Filament\Resources\Disposals\DisposalResource::documentField(),
                     ])
                     ->action(function (array $data, Action $action) {
-                        Ui::run(fn () => app(\App\Services\DisposalService::class)->request($this->record->id, $data['reason'], (bool) $data['data_wiped']), 'Pengajuan disposal dikirim', $action);
+                        Ui::run(fn () => app(\App\Services\DisposalService::class)->request($this->record->id, $data['reason'], $data['document'] ?? null, $data['document_name'] ?? null), 'Pengajuan scrap dikirim', $action);
                     }),
                 Action::make('return_vendor')->label('Kembalikan ke Vendor')->icon(Heroicon::OutlinedArrowUturnLeft)->color('danger')
                     ->visible(fn () => $this->record->ownership === 'rental' && $this->record->status !== 'returned')

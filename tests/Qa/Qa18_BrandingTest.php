@@ -112,13 +112,10 @@ class Qa18_BrandingTest extends QaTestCase
         $this->assertStringContainsString('PT. ADHI KARTIKO PRATAMA TBK', $html);                // kop BAST mengikuti formulir perusahaan
         $this->assertStringContainsString($a->bast_number, $html);                              // isi BAST tetap utuh
 
-        $d = Disposal::with(['asset', 'requester', 'approver'])->where('status', 'approved')->firstOrFail();
-        $this->assertStringContainsString($uri, view('pdf.disposal', ['d' => $d])->render());
-        $this->assertStringContainsString('PT. ADHI KARTIKO PRATAMA TBK', view('pdf.disposal', ['d' => $d])->render());   // kop sama dengan BAST
         $this->assertStringContainsString($uri, view('pdf.table', ['title' => 'Uji', 'head' => ['A'], 'rows' => [['1']]])->render());
 
         // PDF benar-benar terbentuk dengan kop
-        foreach ([\Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.bast', ['a' => $a, 'sigReceiver' => null, 'sigIt' => null]), \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.disposal', ['d' => $d])] as $pdf) {
+        foreach ([\Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.bast', ['a' => $a, 'sigReceiver' => null, 'sigIt' => null])] as $pdf) {
             $this->assertStringStartsWith('%PDF', $pdf->output());
         }
         $this->get('/reports/assets.pdf')->assertOk()->assertHeader('content-type', 'application/pdf');

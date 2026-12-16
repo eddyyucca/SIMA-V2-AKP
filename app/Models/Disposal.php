@@ -11,21 +11,13 @@ class Disposal extends Model
     protected $guarded = [];
     protected $casts = ['approved_at' => 'datetime', 'data_wiped' => 'boolean'];
 
-    public const METHODS = ['sell' => 'Jual', 'auction' => 'Lelang', 'donate' => 'Donasi', 'ewaste' => 'E-waste'];
+    public const METHODS = ['sell' => 'Jual', 'auction' => 'Lelang', 'donate' => 'Donasi', 'ewaste' => 'Limbah'];
 
-    /**
-     * Nomor dokumen Berita Acara Penghapusan: IT/DSPL/<tahun>/<bulan>/<nomor urut 4 digit>.
-     * Bulan = bulan persetujuan (pengajuan yang belum disetujui memakai bulan pengajuan); nomor urut = urutan pengajuan pada bulan itu.
-     * Tetap sama untuk pengajuan yang sama.
-     */
-    public function documentNumber(): string
+    /** Nama file pengajuan scrap yang diunggah (atau nama bawaan untuk dokumen lama). */
+    public function documentDownloadName(): string
     {
-        $when = $this->approved_at ?? $this->created_at ?? now();
-        $col = $this->approved_at ? 'approved_at' : 'created_at';
-        $seq = $this->id
-            ? static::query()->when($this->approved_at, fn ($q) => $q->where('status', 'approved'))->whereBetween($col, [$when->copy()->startOfMonth(), $when->copy()->endOfMonth()])->where('id', '<=', $this->id)->count()
-            : 1;
-        return 'IT/DSPL/' . $when->format('Y') . '/' . $when->format('m') . '/' . str_pad((string) max($seq, 1), 4, '0', STR_PAD_LEFT);
+        $ext = pathinfo((string) $this->ba_pdf_path, PATHINFO_EXTENSION) ?: 'pdf';
+        return $this->document_name ?: 'Pengajuan-Scrap-' . $this->id . '.' . $ext;
     }
 
     public function asset() { return $this->belongsTo(Asset::class)->withTrashed(); }

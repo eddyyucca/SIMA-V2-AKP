@@ -83,7 +83,7 @@ class AssetPartService
         return $this->change($parent, [$part->id], [], $reason, $note, $picId);
     }
 
-    /** @param string $condition 'good' = kembali ke stok tersedia; 'broken' = Rusak Berat (siap diajukan disposal) */
+    /** @param string $condition 'good' = kembali ke stok tersedia; 'broken' = Rusak Berat (siap diajukan scrap) */
     public function uninstall(Asset $part, string $condition = 'good', ?string $note = null, string $reason = 'Perbaikan'): AccessoryHandover
     {
         $parent = $part->parent_asset_id ? Asset::find($part->parent_asset_id) : null;

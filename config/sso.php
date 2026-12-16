@@ -18,7 +18,7 @@ return [
 
     // Level yang disediakan modul ini; dibaca Portal (Modul > Atur > Deteksi level). Kode jangan diubah setelah dipakai.
     'roles' => [
-        'admin' => ['Admin', 'Semua: master data, pengaturan, hapus data, persetujuan disposal, approval request.'],
+        'admin' => ['Admin', 'Semua: master data, pengaturan, hapus data, persetujuan scrap, approval request.'],
         'staff' => ['Staff IT', 'Mengelola inventaris dan transaksi, memproses request. Tanpa pengaturan.'],
         'user' => ['User', 'Karyawan: mengirim request ITERA dan melihat barang miliknya.'],
     ],

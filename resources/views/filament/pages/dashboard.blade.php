@@ -408,7 +408,7 @@
                     @endif
                 </table>
             </div>
-            <div class="pd-sub" style="margin-top:10px">Aset aktif (tanpa disposed dan dikembalikan), dikelompokkan menurut department pemegangnya.</div>
+            <div class="pd-sub" style="margin-top:10px">Aset aktif (tanpa scrap dan dikembalikan), dikelompokkan menurut department pemegangnya.</div>
         </div>
     </section>
 
@@ -498,7 +498,7 @@
                 </table>
                 </div>
                 <p class="pd-sub" style="margin-top:10px;line-height:1.5">
-                    <b>CAPEX</b>: pembelian aset milik sendiri (tanggal beli, termasuk yang sudah disposed), pembelian komponen/upgrade, dan lisensi perpetual.
+                    <b>CAPEX</b>: pembelian aset milik sendiri (tanggal beli, termasuk yang sudah scrap), pembelian komponen/upgrade, dan lisensi perpetual.
                     <b>OPEX</b>: sewa aset (biaya bulanan dibagi per hari sampai hari ini, berhenti saat dikembalikan ke vendor), biaya perbaikan yang sudah selesai, pembelian aksesori dan barang habis pakai, serta langganan (subscription, domain, hosting, VPS) menurut tanggal beli.
                 </p>
             </details>

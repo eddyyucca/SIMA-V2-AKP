@@ -5,39 +5,128 @@
         $money = fn ($v) => 'Rp ' . number_format((float) $v, 0, ',', '.');
         $card = 'background:var(--c-card,rgba(127,127,127,.08));border-radius:12px;padding:16px;margin-bottom:16px';
     @endphp
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
-        <div style="{{ $card }}">
-            <h3 style="font-weight:700;font-size:1.1rem;margin-bottom:8px">{{ $a->asset_tag }} — {{ $a->brand }} {{ $a->model }}</h3>
-            <table style="width:100%;font-size:14px">
-                <tr><td style="color:#888;width:40%">Kategori</td><td>{{ $a->category?->name }}</td></tr>
-                <tr><td style="color:#888">Serial</td><td>{{ $a->serial_number ?: '-' }}</td></tr>
-                <tr><td style="color:#888">Status</td><td><b>{{ $st[$a->status] ?? $a->status }}</b></td></tr>
-                <tr><td style="color:#888">Kondisi</td><td>{{ $cd[$a->condition] ?? $a->condition }}</td></tr>
-                <tr><td style="color:#888">Pemegang saat ini</td><td><b>{{ $a->employee?->name ?? ($a->isPlacedAtLocation() ? 'Ditempatkan di lokasi (tanpa penerima)' : '-') }}</b> {{ $a->employee?->department?->name ? '(' . $a->employee->department->name . ')' : '' }}</td></tr>
-                <tr><td style="color:#888">Lokasi</td><td>{{ $a->location?->name ?? '-' }}</td></tr>
-                <tr><td style="color:#888">Tgl beli</td><td>{{ $a->purchase_date?->format('d/m/Y') ?? '-' }}</td></tr>
-                <tr><td style="color:#888">Harga</td><td>{{ $money($a->purchase_price) }}</td></tr>
-                <tr><td style="color:#888">Vendor / No. PO/PR</td><td>{{ $a->vendor?->name ?? '-' }} / {{ $a->po_pr_no ?: '-' }}</td></tr>
-                <tr><td style="color:#888">Garansi s/d</td><td>{{ $a->warranty_until?->format('d/m/Y') ?? '-' }}</td></tr>
-            </table>
-            @if(! empty($a->spec_data))
-                <table style="width:100%;font-size:13px;margin-top:10px;border-top:1px solid rgba(127,127,127,.25)">
-                    <tr><td colspan="2" style="padding-top:8px;font-weight:700">Spesifikasi</td></tr>
-                    @foreach(\App\Models\Asset::specFields() as $key => $f)
-                        @if(! empty($a->spec_data[$key]))<tr><td style="color:#888;width:35%;padding:2px 0">{{ $f[0] }}</td><td>{{ $a->spec_data[$key] }}</td></tr>@endif
-                    @endforeach
-                </table>
-            @endif
-            @if($a->specs)<pre style="white-space:pre-wrap;font-size:12px;margin-top:8px;color:#888">{{ $a->specs }}</pre>@endif
+    @php
+        $statusTone = ['available' => ['#15803d', '#dcfce7'], 'deployed' => ['#0b6aa2', '#e0f2fe'], 'repair' => ['#b45309', '#fef3c7'], 'borrowed' => ['#6d28d9', '#ede9fe'], 'lost' => ['#b91c1c', '#fee2e2'], 'disposed' => ['#475569', '#e2e8f0'], 'returned' => ['#475569', '#e2e8f0']];
+        $condTone = ['good' => ['#15803d', '#dcfce7'], 'minor_damage' => ['#b45309', '#fef3c7'], 'major_damage' => ['#b91c1c', '#fee2e2']];
+        [$stFg, $stBg] = $statusTone[$a->status] ?? ['#475569', '#e2e8f0'];
+        [$cdFg, $cdBg] = $condTone[$a->condition] ?? ['#475569', '#e2e8f0'];
+        $holder = $a->employee?->name ?? ($a->isPlacedAtLocation() ? 'Ditempatkan di lokasi (tanpa penerima)' : null);
+        $docKind = function (string $path) {
+            $n = strtolower(basename($path));
+            return str_contains($n, 'invoice') ? 'Invoice' : (str_contains($n, 'garansi') || str_contains($n, 'warranty') ? 'Garansi' : 'Dokumen');
+        };
+        $docs = collect($a->documents ?? [])->filter()->values();
+        $warrantyLeft = $a->warranty_until ? now()->startOfDay()->diffInDays($a->warranty_until->startOfDay(), false) : null;
+    @endphp
+    <style>
+        .ad-top { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+        .ad-top > * { min-width: 0; }
+        .ad-top .ad-card { margin-bottom: 0; }
+        .ad-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+        .ad-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: 14px; }
+        .ad-head h3 { font-weight: 700; font-size: 1.15rem; line-height: 1.3; margin: 0; }
+        .ad-sub { flex-basis: 100%; color: #64748b; font-size: .9rem; margin-top: -.35rem; }
+        .ad-pill { display: inline-block; font-size: .72rem; font-weight: 700; padding: .15rem .6rem; border-radius: 999px; letter-spacing: .01em; }
+        .ad-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px 28px; }
+        .ad-gc { display: grid; gap: 18px; align-content: start; }
+        .ad-g h5 { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #64748b; margin: 0 0 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(127,127,127,.22); }
+        .ad-g dl { display: grid; grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); gap: 5px 10px; margin: 0; font-size: 14px; }
+        .ad-g dt { color: #64748b; }
+        .ad-g dd { margin: 0; overflow-wrap: anywhere; }
+        .ad-spec { margin-top: 16px; }
+        .ad-spec dl { grid-template-columns: minmax(96px, 22%) minmax(0, 1fr); }
+        .ad-docs-h { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-bottom: 8px; }
+        .ad-docs-h h4 { font-weight: 700; margin: 0; }
+        .ad-doc { display: flex; align-items: center; gap: .75rem; padding: .55rem 0; border-top: 1px solid rgba(127,127,127,.18); }
+        .ad-doc:first-of-type { border-top: 0; }
+        .ad-doc .ic { width: 1.25rem; height: 1.25rem; flex: none; color: #64748b; }
+        .ad-doc-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+        .ad-doc-kind { flex: none; font-size: .7rem; font-weight: 700; padding: .1rem .5rem; border-radius: 6px; background: rgba(41,170,225,.14); color: #0b6aa2; }
+        .ad-doc a.ad-act { flex: none; font-size: 13px; font-weight: 600; color: #1f78b0; text-decoration: none; padding: .2rem .5rem; border-radius: 6px; }
+        .ad-doc a.ad-act:hover { background: rgba(41,170,225,.12); }
+        .ad-side { text-align: center; }
+        .ad-side .ad-qr { display: inline-block; padding: 8px; background: #fff; border-radius: 10px; line-height: 0; }
+        .ad-side .ad-tag { font-weight: 700; margin-top: 8px; letter-spacing: .02em; }
+        .ad-side .ad-photo { width: 100%; max-height: 190px; object-fit: contain; margin-top: 12px; border-radius: 10px; background: rgba(127,127,127,.08); }
+        @media (max-width: 900px) { .ad-top { grid-template-columns: minmax(0, 1fr); } .ad-side { order: -1; } }
+        @media (max-width: 480px) { .ad-g dl, .ad-spec dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .ad-g dt { margin-top: 6px; } }
+    </style>
+    <div class="ad-top">
+        <div class="ad-col">
+            <div class="ad-card" style="{{ $card }}">
+                <div class="ad-head">
+                    <h3>{{ $a->asset_tag }}</h3>
+                    <span class="ad-pill" style="color:{{ $stFg }};background:{{ $stBg }}">{{ $st[$a->status] ?? $a->status }}</span>
+                    <span class="ad-pill" style="color:{{ $cdFg }};background:{{ $cdBg }}">Kondisi: {{ $cd[$a->condition] ?? $a->condition }}</span>
+                    <div class="ad-sub">{{ trim($a->brand . ' ' . $a->model) ?: '-' }}</div>
+                </div>
+                <div class="ad-groups">
+                  <div class="ad-gc">
+                    <div class="ad-g">
+                        <h5>Identitas</h5>
+                        <dl>
+                            <dt>Kategori</dt><dd>{{ $a->category?->name ?? '-' }}</dd>
+                            <dt>Serial</dt><dd>{{ $a->serial_number ?: '-' }}</dd>
+                        </dl>
+                    </div>
+                    <div class="ad-g">
+                        <h5>Penempatan</h5>
+                        <dl>
+                            <dt>Pemegang</dt><dd>@if($holder)<b>{{ $holder }}</b>@if($a->employee?->department?->name) <span style="color:#64748b">({{ $a->employee->department->name }})</span>@endif @else - @endif</dd>
+                            <dt>Lokasi</dt><dd>{{ $a->location?->name ?? '-' }}</dd>
+                        </dl>
+                    </div>
+                  </div>
+                  <div class="ad-gc">
+                    <div class="ad-g">
+                        <h5>Pembelian</h5>
+                        <dl>
+                            <dt>Tgl beli</dt><dd>{{ $a->purchase_date?->format('d/m/Y') ?? '-' }}</dd>
+                            <dt>Harga</dt><dd>{{ $money($a->purchase_price) }}</dd>
+                            <dt>Vendor</dt><dd>{{ $a->vendor?->name ?? '-' }}</dd>
+                            <dt>No. PO/PR</dt><dd>{{ $a->po_pr_no ?: '-' }}</dd>
+                            <dt>Garansi s/d</dt><dd>{{ $a->warranty_until?->format('d/m/Y') ?? '-' }}@if($warrantyLeft !== null) <span style="font-size:.75rem;font-weight:700;color:{{ $warrantyLeft < 0 ? '#b91c1c' : ($warrantyLeft <= 60 ? '#b45309' : '#15803d') }}">· {{ $warrantyLeft < 0 ? 'sudah habis' : ($warrantyLeft === 0 ? 'berakhir hari ini' : $warrantyLeft . ' hari lagi') }}</span>@endif</dd>
+                        </dl>
+                    </div>
+                  </div>
+                </div>
+                @php $specRows = collect(\App\Models\Asset::specFields())->filter(fn ($f, $key) => ! empty($a->spec_data[$key] ?? null)); @endphp
+                @if($specRows->isNotEmpty() || $a->specs)
+                    <div class="ad-g ad-spec">
+                        <h5>Spesifikasi</h5>
+                        @if($specRows->isNotEmpty())
+                            <dl>@foreach($specRows as $key => $f)<dt>{{ $f[0] }}</dt><dd>{{ $a->spec_data[$key] }}</dd>@endforeach</dl>
+                        @endif
+                        @if($a->specs)<pre style="white-space:pre-wrap;font-size:12px;margin:8px 0 0;color:#64748b;font-family:inherit">{{ $a->specs }}</pre>@endif
+                    </div>
+                @endif
+            </div>
+
+            <div class="ad-card" style="{{ $card }}">
+                <div class="ad-docs-h">
+                    <h4>Dokumen aset</h4>
+                    <span style="font-size:12px;color:#64748b">{{ $docs->isEmpty() ? 'Invoice, garansi' : $docs->count() . ' file' }}</span>
+                </div>
+                @forelse($docs as $doc)
+                    @php $url = \Illuminate\Support\Facades\Storage::disk('public')->url($doc); @endphp
+                    <div class="ad-doc">
+                        <svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+                        <span class="ad-doc-name" title="{{ basename($doc) }}">{{ basename($doc) }}</span>
+                        <span class="ad-doc-kind">{{ $docKind($doc) }}</span>
+                        <a class="ad-act" href="{{ $url }}" target="_blank" rel="noopener">Lihat</a>
+                        <a class="ad-act" href="{{ $url }}" download>Unduh</a>
+                    </div>
+                @empty
+                    <p style="font-size:13px;color:#64748b;margin:0">Belum ada dokumen. Unggah invoice atau garansi lewat tombol <b>Ubah</b>.</p>
+                @endforelse
+            </div>
         </div>
-        <div style="{{ $card }};text-align:center">
-            {!! SimpleSoftwareIO\QrCode\Facades\QrCode::size(160)->margin(1)->generate(\App\Services\LabelService::qrPayload($a->asset_tag)) !!}
-            <div style="font-weight:700;margin-top:4px">{{ $a->asset_tag }}</div>
-            @if($a->displayPhoto())<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($a->displayPhoto()) }}" style="max-height:140px;margin:8px auto;border-radius:8px">@endif
-            @foreach(($a->documents ?? []) as $doc)
-                <div><a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($doc) }}" target="_blank" style="color:#1f78b0;font-size:13px"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m18.38 11.69-7.8 7.8a4.5 4.5 0 0 1-6.36-6.36l9.2-9.2a3 3 0 0 1 4.24 4.24l-9.2 9.2a1.5 1.5 0 0 1-2.12-2.12l7.8-7.8"/></svg> {{ basename($doc) }}</a></div>
-            @endforeach
-        </div>
+
+        <aside class="ad-card ad-side" style="{{ $card }}">
+            <div class="ad-qr">{!! SimpleSoftwareIO\QrCode\Facades\QrCode::size(170)->margin(0)->generate(\App\Services\LabelService::qrPayload($a->asset_tag)) !!}</div>
+            <div class="ad-tag">{{ $a->asset_tag }}</div>
+            @if($a->displayPhoto())<img class="ad-photo" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($a->displayPhoto()) }}" alt="Foto {{ $a->asset_tag }}">@endif
+        </aside>
     </div>
 
     @if($a->ownership === 'rental')

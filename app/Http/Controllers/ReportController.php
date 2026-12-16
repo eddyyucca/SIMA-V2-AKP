@@ -107,18 +107,20 @@ class ReportController extends Controller
         return Storage::disk('local')->download($this->contractPath($request, $contract), $contract->downloadName(), ['Content-Type' => 'application/pdf']);
     }
 
+    /** File pengajuan scrap (unggahan; pengajuan lama berisi PDF buatan sistem): lihat di tab / unduh. */
     public function disposalView(Request $request, Disposal $disposal)
     {
         abort_unless($request->user()->can('view inventory'), 403);
         abort_unless($disposal->ba_pdf_path && Storage::disk('local')->exists($disposal->ba_pdf_path), 404);
-        return Storage::disk('local')->response($disposal->ba_pdf_path, 'BA-Penghapusan-' . $disposal->id . '.pdf', ['Content-Type' => 'application/pdf'], 'inline');
+        $mime = Storage::disk('local')->mimeType($disposal->ba_pdf_path) ?: 'application/octet-stream';
+        return Storage::disk('local')->response($disposal->ba_pdf_path, $disposal->documentDownloadName(), ['Content-Type' => $mime], 'inline');
     }
 
     public function disposal(Request $request, Disposal $disposal)
     {
         abort_unless($request->user()->can('view inventory'), 403);
         abort_unless($disposal->ba_pdf_path && Storage::disk('local')->exists($disposal->ba_pdf_path), 404);
-        return Storage::disk('local')->download($disposal->ba_pdf_path, 'BA-Penghapusan-' . $disposal->id . '.pdf');
+        return Storage::disk('local')->download($disposal->ba_pdf_path, $disposal->documentDownloadName());
     }
 
     /** Hasil cetak daftar aset (PDF sementara, nama acak, hanya yang login dengan izin lihat inventaris). */

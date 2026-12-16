@@ -251,7 +251,7 @@ class Qa19_ArrivalPlanTest extends QaTestCase
         Livewire::test(\App\Filament\Resources\Assets\Pages\ListAssets::class)->searchTable($a->asset_tag)->assertTableColumnStateSet('reserved', 'Calon Pemilik Cadangan', $a);
 
         // pengajuan disposal ditolak
-        try { app(\App\Services\DisposalService::class)->request($a->id, 'x', true); $this->fail('dicadangkan'); } catch (\InvalidArgumentException $e) { $this->assertStringContainsString('dicadangkan', $e->getMessage()); }
+        try { app(\App\Services\DisposalService::class)->request($a->id, 'x'); $this->fail('dicadangkan'); } catch (\InvalidArgumentException $e) { $this->assertStringContainsString('dicadangkan', $e->getMessage()); }
 
         // accessory: hanya stok bebas yang boleh diserahkan ke orang lain
         $acc = $this->acc();

@@ -27,7 +27,7 @@ class AssetService
         }
 
         return $this->record($asset, 'checkout', $d, function (Asset $a) use ($to, $d) {
-            if (in_array($a->status, Asset::INACTIVE, true)) throw new InvalidArgumentException('Aset disposed / sudah dikembalikan ke vendor tidak bisa di-checkout.');
+            if (in_array($a->status, Asset::INACTIVE, true)) throw new InvalidArgumentException('Aset scrap / sudah dikembalikan ke vendor tidak bisa di-checkout.');
             if ($a->status !== 'available') throw new InvalidArgumentException('Aset tidak berstatus Tersedia (gunakan Mutasi atau Pengembalian).');
             $res = \App\Models\ArrivalPlanItem::with('plan')->where('asset_id', $a->id)->whereIn('status', \App\Models\ArrivalPlanItem::RESERVING)->first();
             if ($res && (int) ($d['reservation_plan_id'] ?? 0) !== (int) $res->arrival_plan_id) {
@@ -54,7 +54,7 @@ class AssetService
         }
 
         return $this->record($asset, 'transfer', $d, function (Asset $a) use ($to, $d) {
-            if (in_array($a->status, Asset::INACTIVE, true)) throw new InvalidArgumentException('Aset disposed / sudah dikembalikan ke vendor tidak bisa dimutasi.');
+            if (in_array($a->status, Asset::INACTIVE, true)) throw new InvalidArgumentException('Aset scrap / sudah dikembalikan ke vendor tidak bisa dimutasi.');
             if (in_array($a->status, ['repair', 'lost'], true)) throw new InvalidArgumentException('Aset sedang diperbaiki/hilang; selesaikan dulu sebelum dimutasi.');
             if (! $a->employee_id) throw new InvalidArgumentException('Aset belum dipegang siapa pun; gunakan Serah Terima.');
             if ($a->employee_id === $to->id) throw new InvalidArgumentException('Penerima sama dengan pemegang saat ini.');
@@ -108,7 +108,7 @@ class AssetService
         if (empty($d['data_wiped'])) throw new InvalidArgumentException('Wipe data wajib sebelum aset dikembalikan ke vendor.');
         return DB::transaction(function () use ($asset, $d) {
             $a = Asset::query()->lockForUpdate()->findOrFail($asset->id);
-            if ($a->ownership !== 'rental') throw new InvalidArgumentException('Hanya aset sewa yang dikembalikan ke vendor (aset milik sendiri: gunakan disposal).');
+            if ($a->ownership !== 'rental') throw new InvalidArgumentException('Hanya aset sewa yang dikembalikan ke vendor (aset milik sendiri: gunakan scrap).');
             if ($a->status === 'returned') throw new InvalidArgumentException('Aset sudah dikembalikan ke vendor.');
             if ($a->employee_id) throw new InvalidArgumentException('Aset masih dipegang karyawan; lakukan Checkin dulu.');
             if (Repair::where('asset_id', $a->id)->where('status', '!=', 'done')->exists()) throw new InvalidArgumentException('Masih ada perbaikan yang belum selesai.');
@@ -179,7 +179,7 @@ class AssetService
         });
     }
 
-    /** Alasan aset tidak boleh dihapus lewat tombol hapus massal; null = boleh. Aset yang punya riwayat/pemegang harus lewat alur Disposal/Pengembalian. */
+    /** Alasan aset tidak boleh dihapus lewat tombol hapus massal; null = boleh. Aset yang punya riwayat/pemegang harus lewat alur Scrap/Pengembalian. */
     public function deleteBlocker(Asset $a): ?string
     {
         if ($a->trashed()) return 'sudah dihapus';
@@ -187,7 +187,7 @@ class AssetService
         if ($a->status !== 'available') return 'status ' . (Asset::STATUSES[$a->status] ?? $a->status) . ' (hanya aset Tersedia yang bisa dihapus)';
         if (\App\Models\ArrivalPlanItem::where('asset_id', $a->id)->whereIn('status', \App\Models\ArrivalPlanItem::RESERVING)->exists()) return 'sedang dicadangkan untuk rencana kedatangan';
         if ($a->repairs()->where('status', '!=', 'done')->exists()) return 'masih punya tiket perbaikan terbuka';
-        if ($a->disposals()->where('status', 'pending')->exists()) return 'punya pengajuan disposal yang menunggu';
+        if ($a->disposals()->where('status', 'pending')->exists()) return 'punya pengajuan scrap yang menunggu';
         return null;
     }
 
@@ -222,7 +222,7 @@ class AssetService
     {
         return DB::transaction(function () use ($asset, $reporter, $issue) {
             $a = Asset::query()->lockForUpdate()->findOrFail($asset->id);
-            if (in_array($a->status, Asset::INACTIVE, true)) throw new InvalidArgumentException('Aset sudah disposed / dikembalikan ke vendor.');
+            if (in_array($a->status, Asset::INACTIVE, true)) throw new InvalidArgumentException('Aset sudah scrap / dikembalikan ke vendor.');
             $repair = Repair::create([
                 'asset_id' => $a->id, 'reported_by' => $reporter?->id, 'reported_at' => now(),
                 'issue' => $issue, 'status' => 'reported',

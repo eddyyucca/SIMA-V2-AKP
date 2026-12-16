@@ -241,7 +241,7 @@ class BulkDemoSeeder extends DemoDataSeeder
             [$act, $method, $price] = $plan[$i];
             try {
                 Auth::setUser($staff);
-                $d = $svc->request($a->id, $reasons[$i % count($reasons)], true);
+                $d = $svc->request($a->id, $reasons[$i % count($reasons)]);
                 if ($act === 'pending') continue;
                 Auth::setUser($mgmt);
                 $act === 'approve' ? $svc->approve($d, $method, $price) : $svc->reject($d);

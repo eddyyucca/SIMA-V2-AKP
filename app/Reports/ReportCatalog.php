@@ -30,7 +30,7 @@ class ReportCatalog
             'ip_addresses' => ['title' => 'List IP Device', 'desc' => 'Perangkat, IP, username, dan lokasi (password tidak disertakan).'],
             'warranty' => ['title' => 'Garansi', 'desc' => 'Aset dengan garansi aktif dan akan habis.'],
             'repairs' => ['title' => 'Perbaikan', 'desc' => 'Jumlah, biaya, dan durasi per periode.'],
-            'disposals' => ['title' => 'Disposal', 'desc' => 'Aset yang dihapus beserta metode dan approval.'],
+            'disposals' => ['title' => 'Scrap', 'desc' => 'Aset yang di-scrap beserta metode dan approval.'],
             'opname' => ['title' => 'Stock Opname', 'desc' => 'Hasil dan selisih seluruh sesi.'],
             'arrivals' => ['title' => 'Rencana Kedatangan Karyawan', 'desc' => 'Rencana onsite: tanggal tiba, status, kesiapan barang, dan daftar barang yang disiapkan (filter tanggal tiba).'],
             'depreciation' => ['title' => 'Nilai Aset per Tahun (Penyusutan)', 'desc' => 'Posisi 31 Desember tahun terpilih: harga perolehan, akumulasi, penyusutan tahun itu, dan nilai buku per aset.'],
@@ -134,7 +134,7 @@ class ReportCatalog
                         ['reported' => 'Dilaporkan', 'in_progress' => 'Diproses', 'done' => 'Selesai'][$r->status], (int) $r->reported_at->diffInDays($r->finished_at ?? now())])->all()];
 
             case 'disposals':
-                return ['Disposal Aset', ['Aset', 'Alasan', 'Metode', 'Status', 'Pengaju', 'Disetujui oleh', 'Tanggal'],
+                return ['Scrap Aset', ['Aset', 'Alasan', 'Metode', 'Status', 'Pengaju', 'Disetujui oleh', 'Tanggal'],
                     Disposal::with(['asset', 'requester', 'approver'])->orderBy('created_at')->get()->map(fn ($d) => [$d->asset?->asset_tag, $d->reason, Disposal::METHODS[$d->method] ?? '-',
                         ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$d->status], $d->requester?->name, $d->approver?->name, $dt($d->approved_at)])->all()];
 

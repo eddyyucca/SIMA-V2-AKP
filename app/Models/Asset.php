@@ -15,7 +15,7 @@ class Asset extends Model
 
     public const STATUSES = [
         'available' => 'Tersedia', 'deployed' => 'Dipakai', 'repair' => 'Dalam Perbaikan',
-        'borrowed' => 'Dipinjam', 'lost' => 'Hilang', 'disposed' => 'Disposed', 'returned' => 'Dikembalikan ke Vendor',
+        'borrowed' => 'Dipinjam', 'lost' => 'Hilang', 'disposed' => 'Scrap', 'returned' => 'Dikembalikan ke Vendor',
     ];
     /** Format spesifikasi laptop & PC desktop (urutan tampil). Kunci = isian, nilai = label & petunjuk. */
     public const SPEC_FIELDS = [
@@ -53,7 +53,7 @@ class Asset extends Model
                 AssetTagAlias::firstOrCreate(['asset_id' => $a->id, 'tag' => $old]);
             }
         });
-        // aset induk (laptop / PC): pemegang & lokasi diikuti RAM/HDD/SSD terpasang; bila dilepas (disposed / dikembalikan) komponen kembali ke stok
+        // aset induk (laptop / PC): pemegang & lokasi diikuti RAM/HDD/SSD terpasang; bila dilepas (scrap / dikembalikan) komponen kembali ke stok
         static::updated(function (Asset $a) {
             if ($a->wasChanged(['employee_id', 'location_id']) && $a->children()->exists()) {
                 $a->children()->update(['employee_id' => $a->employee_id, 'location_id' => $a->location_id]);
@@ -64,7 +64,7 @@ class Asset extends Model
         });
         static::saving(function (Asset $a) {
             if ($a->isDirty('spec_data')) $a->spec_data = static::cleanSpecData($a->spec_data);
-            // penyusutan berhenti saat aset dilepas (disposal) atau hilang
+            // penyusutan berhenti saat aset di-scrap atau hilang
             if (in_array($a->status, ['disposed', 'lost'], true) && ! $a->retired_at) {
                 $a->retired_at = now()->toDateString();
             }

@@ -12,7 +12,7 @@ class ComponentService
     public function install(Component $c, Asset $asset, int $qty, string $reason, ?Component $old = null, int $oldQty = 1, ?string $oldNote = null): void
     {
         if (in_array($asset->status, \App\Models\Asset::INACTIVE, true)) {
-            throw new InvalidArgumentException('Aset disposed tidak bisa dimodifikasi.');
+            throw new InvalidArgumentException('Aset scrap tidak bisa dimodifikasi.');
         }
         DB::transaction(function () use ($c, $asset, $qty, $reason, $old, $oldQty, $oldNote) {
             $stock = app(StockService::class);

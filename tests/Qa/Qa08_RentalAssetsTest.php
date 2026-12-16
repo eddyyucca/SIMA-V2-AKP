@@ -121,7 +121,7 @@ class Qa08_RentalAssetsTest extends QaTestCase
         $page = fn (Asset $x) => Livewire::test(ViewAsset::class, ['record' => $x->getKey()]);
 
         // masih dipegang karyawan → ditolak
-        $page($held)->callAction('return_vendor', ['returned_at' => now()->toDateString(), 'condition' => 'good', 'data_wiped' => true])->assertNotifiedFailure();
+        $page($held)->callAction('return_vendor', ['returned_at' => now()->toDateString(), 'condition' => 'good'])->assertNotifiedFailure();
         $this->assertNotSame('returned', $held->fresh()->status);
 
         // tarik dulu (checkin) lalu kembalikan; wipe data wajib
@@ -133,7 +133,7 @@ class Qa08_RentalAssetsTest extends QaTestCase
 
         // perbaikan terbuka → ditolak
         $repair = app(AssetService::class)->reportDamage($held->fresh(), null, 'Layar bergaris');
-        $page($held->fresh())->callAction('return_vendor', ['returned_at' => now()->toDateString(), 'condition' => 'good', 'data_wiped' => true])->assertNotifiedFailure();
+        $page($held->fresh())->callAction('return_vendor', ['returned_at' => now()->toDateString(), 'condition' => 'good'])->assertNotifiedFailure();
         app(AssetService::class)->finishRepair($repair, ['action' => 'Diperbaiki vendor']);
 
         // seat lisensi pada aset ikut dicabut
@@ -166,14 +166,14 @@ class Qa08_RentalAssetsTest extends QaTestCase
             app(AssetService::class)->returnToVendor($owned, ['data_wiped' => true]);
             $this->fail('aset milik sendiri tidak boleh dikembalikan ke vendor');
         } catch (\InvalidArgumentException $e) {
-            $this->assertStringContainsString('disposal', $e->getMessage());
+            $this->assertStringContainsString('scrap', $e->getMessage());
         }
         $rent = $this->rental('free');
         Livewire::test(ViewAsset::class, ['record' => $rent->getKey()])->assertActionHidden('dispose');
-        Livewire::test(ManageDisposals::class)->callAction('create', ['asset_id' => $rent->id, 'reason' => 'x', 'data_wiped' => true])->assertHasActionErrors(['asset_id']);   // aset sewa tidak ada di pilihan disposal
+        Livewire::test(ManageDisposals::class)->callAction('create', ['asset_id' => $rent->id, 'reason' => 'x'])->assertHasActionErrors(['asset_id']);   // aset sewa tidak ada di pilihan disposal
         $this->assertSame(0, Disposal::where('asset_id', $rent->id)->count());
         $this->expectException(\InvalidArgumentException::class);
-        app(DisposalService::class)->request($rent->id, 'x', true);
+        app(DisposalService::class)->request($rent->id, 'x');
     }
 
     public function test_extend_rental_updates_end_date_and_cost_and_is_audited(): void
