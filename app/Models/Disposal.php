@@ -9,7 +9,7 @@ class Disposal extends Model
 {
     use Audited;
     protected $guarded = [];
-    protected $casts = ['approved_at' => 'datetime', 'data_wiped' => 'boolean'];
+    protected $casts = ['approved_at' => 'datetime'];
 
     public const METHODS = ['sell' => 'Jual', 'auction' => 'Lelang', 'donate' => 'Donasi', 'ewaste' => 'Limbah'];
 
