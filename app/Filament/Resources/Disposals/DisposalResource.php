@@ -9,6 +9,7 @@ use App\Models\Disposal;
 use App\Services\DisposalService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -52,32 +53,37 @@ class DisposalResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->modifyQueryUsing(fn ($query) => $query->with(['asset.category', 'requester', 'approver']))->columns([
-            TextColumn::make('asset.asset_tag')->label('Aset')->searchable(),
-            TextColumn::make('asset.category.name')->label('Kategori')->placeholder('-')->badge()->color('gray')
-                ->searchable(query: fn ($query, string $search) => $query->whereHas('asset.category', fn ($q) => $q->where('name', 'like', "%{$search}%"))),
+            TextColumn::make('asset.asset_tag')->label('Aset')->searchable()->weight('semibold'),
+            TextColumn::make('asset.serial_number')->label('SN')->placeholder('-')->searchable()->copyable()->copyMessage('SN disalin'),
             TextColumn::make('merek_model')->label('Merek / Model')->placeholder('-')
                 ->state(fn ($record) => trim(($record->asset?->brand ?? '') . ' ' . ($record->asset?->model ?? '')) ?: null)
-                ->searchable(query: fn ($query, string $search) => $query->whereHas('asset', fn ($q) => $q->where(fn ($w) => $w->where('brand', 'like', "%{$search}%")->orWhere('model', 'like', "%{$search}%")))),
-            TextColumn::make('reason')->label('Alasan')->limit(60)->wrap()->extraCellAttributes(['style' => 'min-width:12rem']),
-            IconColumn::make('has_file')->label('File')->boolean()->state(fn ($record) => (bool) $record->ba_pdf_path),
-            TextColumn::make('method')->label('Metode')->formatStateUsing(fn ($state) => Disposal::METHODS[$state] ?? '-'),
+                ->description(fn ($record) => $record->asset?->category?->name)
+                ->searchable(query: fn ($query, string $search) => $query->whereHas('asset', fn ($q) => $q->where(fn ($w) => $w->where('brand', 'like', "%{$search}%")->orWhere('model', 'like', "%{$search}%")
+                    ->orWhereHas('category', fn ($c) => $c->where('name', 'like', "%{$search}%"))))),
+            TextColumn::make('reason')->label('Alasan')->limit(40)->tooltip(fn ($record) => mb_strlen((string) $record->reason) > 40 ? $record->reason : null)->wrap()->extraCellAttributes(['style' => 'min-width:10rem;max-width:16rem']),
+            IconColumn::make('has_file')->label('File')->state(fn ($record) => $record->ba_pdf_path ? 'yes' : null)
+                ->icon(fn ($state) => $state ? Heroicon::OutlinedPaperClip : null)->color('primary')->tooltip(fn ($record) => $record->ba_pdf_path ? $record->documentDownloadName() : null)
+                ->placeholder('-')->alignCenter(),
+            TextColumn::make('method')->label('Metode')->placeholder('-')->formatStateUsing(fn ($state) => Disposal::METHODS[$state] ?? null)->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('sale_price')->label('Harga jual')->money('IDR', locale: 'id')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('gain_loss')->label('Laba/Rugi')->toggleable()
-                ->state(fn ($record) => $record->status === 'approved' && $record->asset
-                    ? app(\App\Services\DepreciationService::class)->gainLoss($record->asset, (float) $record->sale_price) : null)
+            TextColumn::make('gain_loss')->label('Laba/Rugi')->toggleable(isToggledHiddenByDefault: true)
+                ->state(fn ($record) => self::gainLoss($record))
                 ->money('IDR', locale: 'id')->placeholder('-')->color(fn ($state) => $state === null ? null : ($state >= 0 ? 'success' : 'danger')),
-            TextColumn::make('status')->badge()->formatStateUsing(fn ($state) => ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$state])
-                ->color(fn ($state) => ['pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger'][$state]),
+            TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn ($state) => self::STATUS[$state] ?? $state)
+                ->description(fn ($record) => $record->method ? (Disposal::METHODS[$record->method] ?? $record->method) : null)
+                ->color(fn ($state) => ['pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger'][$state] ?? 'gray'),
             TextColumn::make('requester.name')->label('Pengaju')->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('approver.name')->label('Disetujui oleh')->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('created_at')->label('Diajukan')->date('d/m/Y')->sortable(),
+            TextColumn::make('approver.name')->label('Diproses oleh')->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('created_at')->label('Diajukan')->date('d/m/Y')->sortable()->extraCellAttributes(['style' => 'white-space:nowrap']),
         ])->defaultSort('created_at', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak']),
+                SelectFilter::make('status')->options(self::STATUS),
                 SelectFilter::make('category')->label('Kategori')->options(fn () => \App\Models\Category::where('type', 'asset')->orderBy('name')->pluck('name', 'id'))
                     ->query(fn ($query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('asset', fn ($q) => $q->where('category_id', $data['value'])) : $query),
             ])
+            ->recordAction('detail')->recordUrl(null)   // klik baris: buka detail pengajuan
             ->recordActions([
+                self::detailAction(),
                 Action::make('approve')->label('Setujui')->icon(Heroicon::OutlinedCheck)->color('success')
                     ->visible(fn ($record) => $record->status === 'pending' && auth()->user()->can('approve disposal'))
                     ->schema([
@@ -91,14 +97,34 @@ class DisposalResource extends Resource
                 Action::make('reject')->label('Tolak')->icon(Heroicon::OutlinedXMark)->color('danger')->requiresConfirmation()
                     ->visible(fn ($record) => $record->status === 'pending' && auth()->user()->can('approve disposal'))
                     ->action(fn (Disposal $record, Action $action) => Ui::run(fn () => app(DisposalService::class)->reject($record), 'Pengajuan scrap ditolak', $action)),
-                Action::make('ba_view')->label('Lihat file')->tooltip('Lihat file pengajuan scrap')->icon(Heroicon::OutlinedEye)
-                    ->visible(fn ($record) => (bool) $record->ba_pdf_path)
-                    ->url(fn ($record) => route('disposal.ba.view', $record), shouldOpenInNewTab: true),
-                Action::make('ba')->label('Unduh file')->tooltip('Unduh file pengajuan scrap')->icon(Heroicon::OutlinedDocumentArrowDown)
-                    ->visible(fn ($record) => (bool) $record->ba_pdf_path)
-                    ->url(fn ($record) => route('disposal.ba', $record), shouldOpenInNewTab: true),
-                self::removeAction(),
+                ActionGroup::make([
+                    Action::make('ba_view')->label('Lihat file')->icon(Heroicon::OutlinedEye)
+                        ->visible(fn ($record) => (bool) $record->ba_pdf_path)
+                        ->url(fn ($record) => route('disposal.ba.view', $record), shouldOpenInNewTab: true),
+                    Action::make('ba')->label('Unduh file')->icon(Heroicon::OutlinedDocumentArrowDown)
+                        ->visible(fn ($record) => (bool) $record->ba_pdf_path)
+                        ->url(fn ($record) => route('disposal.ba', $record), shouldOpenInNewTab: true),
+                    self::removeAction(),
+                ])->icon(Heroicon::OutlinedEllipsisVertical)->iconButton()->label('Lainnya')->tooltip('Lainnya'),
             ]);
+    }
+
+    public const STATUS = ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'];
+
+    /** Laba (+) / rugi (−) pelepasan; hanya untuk pengajuan yang sudah disetujui. */
+    public static function gainLoss(Disposal $record): ?float
+    {
+        return $record->status === 'approved' && $record->asset
+            ? app(\App\Services\DepreciationService::class)->gainLoss($record->asset, (float) $record->sale_price) : null;
+    }
+
+    /** Detail pengajuan scrap (juga terbuka saat baris tabel diklik). */
+    public static function detailAction(): Action
+    {
+        return Action::make('detail')->label('Detail')->icon(Heroicon::OutlinedInformationCircle)->color('gray')
+            ->modalHeading(fn ($record) => 'Detail Scrap — ' . ($record->asset?->asset_tag ?? '#' . $record->id))
+            ->modalContent(fn ($record) => view('filament.disposal-detail', ['d' => $record->load(['asset.category', 'asset.location', 'requester', 'approver'])]))
+            ->modalWidth('3xl')->modalSubmitAction(false)->modalCancelActionLabel('Tutup');
     }
 
     /** Hapus pengajuan yang salah input. Yang sudah disetujui juga memulihkan aset; hanya yang berhak menyetujui. */

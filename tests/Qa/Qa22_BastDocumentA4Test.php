@@ -97,7 +97,7 @@ class Qa22_BastDocumentA4Test extends QaTestCase
     public function test_real_pdf_is_a_single_a4_page_for_every_type_and_for_the_form(): void
     {
         $svc = app(AssetService::class);
-        foreach (['checkout', 'checkin', 'transfer'] as $type) {
+        foreach (['checkout', 'transfer'] as $type) {                                     // pengembalian tidak punya BAST
             $a = $this->movement($type)->fresh();
             $svc->makeBast($a);
             $pdf = \Storage::disk('local')->get($a->fresh()->bast_pdf_path);
@@ -107,10 +107,14 @@ class Qa22_BastDocumentA4Test extends QaTestCase
         }
         $this->as($this->staff());
         $asset = $this->freeAsset();
-        foreach (['checkout', 'transfer', 'checkin'] as $type) {
+        foreach (['checkout', 'transfer'] as $type) {
             $pdf = $svc->bastFormPdf($asset, $type, null);
             $this->assertSame(1, $this->pages($pdf), "formulir {$type} harus 1 halaman");
         }
+        try {
+            $svc->bastFormPdf($asset, 'checkin', null);
+            $this->fail('formulir pengembalian tidak boleh dibuat');
+        } catch (\InvalidArgumentException) {}
     }
 
     public function test_long_values_still_fit_on_one_page(): void

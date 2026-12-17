@@ -73,10 +73,15 @@ class Qa16_BastViewTest extends QaTestCase
         } finally {
             \Storage::disk('local')->put($a->bast_pdf_path, $backup);
         }
-        $b = AssetAssignment::create(['asset_id' => Asset::first()->id, 'type' => 'checkin', 'bast_number' => 'BAST/TEST/0001', 'assigned_at' => now(), 'condition' => 'good']);
+        $b = AssetAssignment::create(['asset_id' => Asset::first()->id, 'type' => 'checkout', 'bast_number' => 'BAST/TEST/0001', 'assigned_at' => now(), 'condition' => 'good']);
         // serah terima hasil impor SIMA tidak punya PDF: dibuat saat pertama dibuka
         $this->get(route('bast.view', $b))->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertNotNull($b->fresh()->bast_pdf_path);
+        // pengembalian hanya riwayat: tidak ada dokumen, dan tidak dibuatkan
+        $in = AssetAssignment::create(['asset_id' => Asset::first()->id, 'type' => 'checkin', 'assigned_at' => now(), 'condition' => 'good']);
+        $this->get(route('bast.view', $in))->assertNotFound();
+        $this->get(route('bast.download', $in))->assertNotFound();
+        $this->assertNull($in->fresh()->bast_pdf_path);
     }
 
     public function test_bast_list_shows_both_view_and_download_actions(): void
@@ -89,8 +94,12 @@ class Qa16_BastViewTest extends QaTestCase
             ->assertActionHasUrl(TestAction::make('bast_view')->table($a), route('bast.view', $a))
             ->assertActionHasUrl(TestAction::make('bast')->table($a), route('bast.download', $a));
         // serah terima tanpa PDF (hasil impor SIMA): tombol tetap ada, PDF dibuat saat dibuka
-        $b = AssetAssignment::create(['asset_id' => Asset::first()->id, 'type' => 'checkin', 'bast_number' => 'BAST/TEST/0002', 'assigned_at' => now()->addDay(), 'condition' => 'good']);
+        $b = AssetAssignment::create(['asset_id' => Asset::first()->id, 'type' => 'checkout', 'bast_number' => 'BAST/TEST/0002', 'assigned_at' => now()->addDay(), 'condition' => 'good']);
         Livewire::test(ManageAssetAssignments::class)->assertActionVisible(TestAction::make('bast_view')->table($b))->assertActionVisible(TestAction::make('bast')->table($b));
+        // pengembalian: tetap tercatat di daftar, tanpa tombol BAST
+        $in = AssetAssignment::create(['asset_id' => Asset::first()->id, 'type' => 'checkin', 'assigned_at' => now()->addDays(2), 'condition' => 'good']);
+        Livewire::test(ManageAssetAssignments::class)->assertCanSeeTableRecords([$in])
+            ->assertActionHidden(TestAction::make('bast_view')->table($in))->assertActionHidden(TestAction::make('bast')->table($in));
     }
 
     public function test_asset_history_has_lihat_and_unduh_links_for_each_bast(): void
@@ -104,13 +113,18 @@ class Qa16_BastViewTest extends QaTestCase
         $this->assertStringContainsString('href="' . route('bast.download', $row) . '"', $html);                  // Unduh
         $this->assertStringContainsString('>Lihat</a>', $html);
         $this->assertStringContainsString('>Unduh</a>', $html);
-        $this->assertGreaterThanOrEqual($a->assignments()->count(), substr_count($html, '>Lihat</a>'));          // semua baris, termasuk yang PDF-nya belum dibuat (data impor SIMA)
+        $this->assertGreaterThanOrEqual($a->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->count(), substr_count($html, '>Lihat</a>'));   // semua serah terima / mutasi, termasuk yang PDF-nya belum dibuat (data impor SIMA)
 
         // baris tanpa PDF (hasil impor) juga punya tautan, dan PDF dibuat saat dibuka
-        $bare = AssetAssignment::create(['asset_id' => $a->id, 'type' => 'checkin', 'bast_number' => 'BAST/SIMA-TEST-1', 'assigned_at' => now()->addDays(2), 'condition' => 'good']);
+        $bare = AssetAssignment::create(['asset_id' => $a->id, 'type' => 'checkout', 'bast_number' => 'BAST/SIMA-TEST-1', 'assigned_at' => now()->addDays(2), 'condition' => 'good']);
+        $in = AssetAssignment::create(['asset_id' => $a->id, 'type' => 'checkin', 'assigned_at' => now()->addDays(3), 'condition' => 'good', 'notes' => 'Kembali QA16']);
         $html = $this->get(\App\Filament\Resources\Assets\AssetResource::getUrl('view', ['record' => $a]))->assertOk()->getContent();
         $this->assertStringContainsString('href="' . route('bast.view', $bare) . '" target="_blank"', $html);
         $this->get(route('bast.view', $bare))->assertOk()->assertHeader('content-type', 'application/pdf');
+        // pengembalian tampil sebagai riwayat saja: tanpa tautan dokumen
+        $this->assertStringContainsString('Kembali QA16', $html);
+        $this->assertStringContainsString('Tanpa BAST', $html);
+        $this->assertStringNotContainsString(route('bast.view', $in), $html);
     }
 
     public function test_disposal_report_can_also_be_viewed_inline(): void

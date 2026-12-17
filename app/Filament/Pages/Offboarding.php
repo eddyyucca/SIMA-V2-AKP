@@ -81,7 +81,7 @@ class Offboarding extends Page
 
     /**
      * Aset yang PERNAH dipakai karyawan tetapi sudah tidak dipegang lagi, dari riwayat serah terima / pengembalian / mutasi.
-     * Per aset: tanggal pertama diterima, tanggal terakhir dikembalikan, berapa kali diterima, kondisi saat dikembalikan, dan nomor BAST pengembalian.
+     * Per aset: tanggal pertama diterima, tanggal terakhir dikembalikan, berapa kali diterima, kondisi saat dikembalikan, dan nomor BAST serah terima terakhir (pengembalian tidak memakai BAST).
      */
     private function history(Employee $emp, array $heldIds)
     {
@@ -100,7 +100,7 @@ class Offboarding extends Page
                     'last_out' => $last?->assigned_at,
                     'times' => $in->count(),
                     'condition' => $last?->condition,
-                    'bast' => $last?->bast_number ?? $in->last()?->bast_number,
+                    'bast' => $in->filter(fn ($r) => $r->hasDocument())->last()?->bast_number,   // BAST serah terima terakhir; pengembalian tanpa BAST
                 ];
             })
             ->filter(fn ($r) => $r['asset'])

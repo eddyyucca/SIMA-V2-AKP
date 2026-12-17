@@ -1,36 +1,48 @@
 @php
-    $link = 'color:#1f78b0;font-weight:600';
-    $generated = $asset->assignments()->get();   // semua serah terima/pengembalian/mutasi; PDF dibuat saat dibuka bila belum ada (data impor SIMA)
+    // serah terima & mutasi saja: pengembalian hanya dicatat di riwayat, tanpa dokumen. PDF dibuat saat dibuka bila belum ada (data impor SIMA)
+    $generated = $asset->assignments()->whereIn('type', \App\Models\AssetAssignment::DOCUMENT_TYPES)->get();
     $files = $asset->bastFiles()->with(['assignment', 'uploader'])->latest('id')->get();
 @endphp
-<div style="font-size:13px">
-    <h4 style="font-weight:700;margin-bottom:6px">BAST dari sistem ({{ $generated->count() }})</h4>
-    <table style="width:100%;margin-bottom:18px">
-        <thead><tr style="text-align:left;color:#888"><th>No. BAST</th><th>Jenis</th><th>Tanggal</th><th></th></tr></thead>
+<style>
+    .bf-h { font-weight: 700; margin: 0 0 8px; }
+    .bf-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px; }
+    .bf-table th { text-align: left; font-size: 12px; font-weight: 600; color: #64748b; padding: 8px 12px; border-bottom: 1px solid rgba(127,127,127,.25); white-space: nowrap; }
+    .bf-table td { padding: 9px 12px; border-bottom: 1px solid rgba(127,127,127,.12); vertical-align: top; }
+    .bf-table tbody tr:last-child td { border-bottom: 0; }
+    .bf-table th:first-child, .bf-table td:first-child { padding-left: 0; }
+    .bf-table th:last-child, .bf-table td:last-child { padding-right: 0; text-align: right; white-space: nowrap; }
+    .bf-table .sub { display: block; font-size: 12px; color: #64748b; }
+    .bf-table .empty { color: #64748b; text-align: left; }
+    .bf-table a { color: #1f78b0; font-weight: 600; text-decoration: none; }
+</style>
+<div>
+    <h4 class="bf-h">BAST dari sistem ({{ $generated->count() }})</h4>
+    <table class="bf-table">
+        <thead><tr><th>No. BAST</th><th>Jenis</th><th>Tanggal</th><th></th></tr></thead>
         <tbody>
         @forelse($generated as $g)
             <tr>
-                <td>{{ $g->bast_number }}</td>
+                <td style="white-space:nowrap">{{ $g->bast_number }}</td>
                 <td>{{ \App\Models\AssetAssignment::TYPES[$g->type] }}</td>
-                <td>{{ $g->assigned_at->format('d/m/Y') }}</td>
-                <td style="white-space:nowrap;text-align:right"><a href="{{ route('bast.view', $g) }}" target="_blank" style="{{ $link }}">Lihat</a> · <a href="{{ route('bast.download', $g) }}" style="{{ $link }}">Unduh</a></td>
+                <td style="white-space:nowrap">{{ $g->assigned_at->format('d/m/Y') }}</td>
+                <td><a href="{{ route('bast.view', $g) }}" target="_blank" rel="noopener">Lihat</a> · <a href="{{ route('bast.download', $g) }}">Unduh</a></td>
             </tr>
-        @empty<tr><td colspan="4" style="color:#888">Belum ada</td></tr>@endforelse
+        @empty<tr><td colspan="4" class="empty">Belum ada</td></tr>@endforelse
         </tbody>
     </table>
 
-    <h4 style="font-weight:700;margin-bottom:6px">PDF bertanda tangan yang diunggah ({{ $files->count() }})</h4>
-    <table style="width:100%">
-        <thead><tr style="text-align:left;color:#888"><th>Diunggah</th><th>Untuk BAST</th><th>Keterangan</th><th></th></tr></thead>
+    <h4 class="bf-h">PDF bertanda tangan yang diunggah ({{ $files->count() }})</h4>
+    <table class="bf-table">
+        <thead><tr><th>Diunggah</th><th>Untuk BAST</th><th>Keterangan</th><th></th></tr></thead>
         <tbody>
         @forelse($files as $f)
             <tr>
-                <td>{{ $f->created_at->format('d/m/Y H:i') }}<br><span style="color:#888">{{ $f->uploader?->name }}</span></td>
+                <td style="white-space:nowrap">{{ $f->created_at->format('d/m/Y H:i') }}<span class="sub">{{ $f->uploader?->name }}</span></td>
                 <td>{{ $f->assignment?->bast_number ?? '-' }}</td>
                 <td>{{ $f->note ?: '-' }}</td>
-                <td style="white-space:nowrap;text-align:right"><a href="{{ route('bast.file', $f) }}" target="_blank" style="{{ $link }}">Lihat</a> · <a href="{{ route('bast.file.download', $f) }}" style="{{ $link }}">Unduh</a></td>
+                <td><a href="{{ route('bast.file', $f) }}" target="_blank" rel="noopener">Lihat</a> · <a href="{{ route('bast.file.download', $f) }}">Unduh</a></td>
             </tr>
-        @empty<tr><td colspan="4" style="color:#888">Belum ada unggahan. Gunakan tombol Upload BAST.</td></tr>@endforelse
+        @empty<tr><td colspan="4" class="empty">Belum ada unggahan. Gunakan tombol Upload BAST.</td></tr>@endforelse
         </tbody>
     </table>
 </div>

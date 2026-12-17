@@ -40,6 +40,7 @@ class ReportController extends Controller
      */
     private function ensureBastPdf(AssetAssignment $assignment): string
     {
+        abort_unless($assignment->hasDocument(), 404, 'Pengembalian hanya dicatat di riwayat, tanpa dokumen BAST.');
         $disk = Storage::disk('local');
         if (! $assignment->bast_pdf_path || ! $disk->exists($assignment->bast_pdf_path)) {
             try {

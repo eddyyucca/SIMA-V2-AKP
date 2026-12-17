@@ -203,6 +203,36 @@ class Qa13_DepreciationTest extends QaTestCase
         $this->assertNotNull($this->dep->bookValueAtRetirement($a));
     }
 
+    public function test_lost_asset_found_again_resumes_depreciation(): void
+    {
+        $this->as($this->staff());
+        $a = $this->laptop(['purchase_date' => now()->subMonths(5)->toDateString()]);
+        Livewire::test(ViewAsset::class, ['record' => $a->getKey()])->assertActionHidden('found')->callAction('lost')->assertHasNoActionErrors();
+        $this->assertNotNull($a->fresh()->retired_at);
+
+        Livewire::test(ViewAsset::class, ['record' => $a->getKey()])->assertActionVisible('found')->callAction('found')->assertHasNoActionErrors();
+        $a->refresh();
+        $this->assertSame('available', $a->status);                                    // tanpa pemegang -> Tersedia
+        $this->assertNull($a->retired_at);                                             // penyusutan berjalan lagi
+        $this->assertSame('Berjalan', $this->dep->statusLabel($a, now()->addMonth()));
+        $this->assertSame(7, $this->dep->months($a, now()->addMonth()));               // tidak ada bulan yang terlewat selama hilang
+        $this->assertGreaterThan(0.0, $this->dep->bookValue($a, now()->addMonth()));
+    }
+
+    public function test_lost_asset_with_holder_found_again_returns_to_holder(): void
+    {
+        $this->as($this->staff());
+        $emp = \App\Models\Employee::firstOrFail();
+        $a = $this->laptop(['status' => 'deployed', 'employee_id' => $emp->id]);
+        $a->update(['status' => 'lost']);
+        $this->assertNotNull($a->fresh()->retired_at);
+        Livewire::test(ViewAsset::class, ['record' => $a->getKey()])->callAction('found')->assertHasNoActionErrors();
+        $a->refresh();
+        $this->assertSame('deployed', $a->status);                                     // masih dipegang karyawan -> Dipakai
+        $this->assertSame($emp->id, $a->employee_id);
+        $this->assertNull($a->retired_at);
+    }
+
     // ---------------------------------------------------------------- UI
     public function test_asset_detail_shows_depreciation_card_with_yearly_schedule(): void
     {

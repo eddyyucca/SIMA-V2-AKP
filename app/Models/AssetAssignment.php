@@ -15,6 +15,13 @@ class AssetAssignment extends Model
     public const NUMBER_PREFIX = 'IT/BAST/';
     public const LEGACY_NUMBER_PREFIX = 'BAST/';
 
+    /** Jenis yang punya dokumen BAST (nomor, PDF, tanda tangan). Pengembalian hanya dicatat sebagai riwayat, tanpa file. */
+    public const DOCUMENT_TYPES = ['checkout', 'transfer'];
+
+    public static function typeHasDocument(string $type): bool { return in_array($type, self::DOCUMENT_TYPES, true); }
+
+    public function hasDocument(): bool { return self::typeHasDocument((string) $this->type); }
+
     /** Waktu acuan kelengkapan pada dokumen BAST ini: terakhir diperbarui, atau tanggal BAST. */
     public function equipmentAsOf(): \Illuminate\Support\Carbon
     {

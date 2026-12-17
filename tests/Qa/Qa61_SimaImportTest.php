@@ -172,7 +172,10 @@ class Qa61_SimaImportTest extends QaTestCase
         // nomor BAST lama dipakai; yang tidak punya diberi nomor LEGACY unik
         $this->assertTrue(DB::table('asset_assignments')->where('bast_number', 'IT/BAST/2024/06/0001')->exists());
         $this->assertTrue(DB::table('asset_assignments')->where('bast_number', 'like', AssetAssignment::LEGACY_NUMBER_PREFIX . 'SIMA-%')->exists());
-        $this->assertSame(DB::table('asset_assignments')->count(), DB::table('asset_assignments')->distinct('bast_number')->count('bast_number'));
+        $this->assertSame(DB::table('asset_assignments')->whereNotNull('bast_number')->count(), DB::table('asset_assignments')->distinct('bast_number')->count('bast_number'));
+        // pengembalian hasil impor: hanya riwayat, tanpa nomor BAST
+        $this->assertSame(0, DB::table('asset_assignments')->where('type', 'checkin')->whereNotNull('bast_number')->count());
+        $this->assertSame(0, DB::table('asset_assignments')->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->whereNull('bast_number')->count());
 
         // dipegang tapi tanpa riwayat -> baris penyesuaian, bukan dibiarkan tak konsisten
         $this->assertGreaterThanOrEqual(1, DB::table('asset_assignments')->where('notes', 'like', 'Penyesuaian saldo%')->count());

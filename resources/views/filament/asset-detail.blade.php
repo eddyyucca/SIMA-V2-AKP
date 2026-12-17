@@ -3,7 +3,7 @@
         $a = $record->loadMissing(['category', 'employee.department', 'location', 'vendor']);
         $st = \App\Models\Asset::STATUSES; $cd = \App\Models\Asset::CONDITIONS;
         $money = fn ($v) => 'Rp ' . number_format((float) $v, 0, ',', '.');
-        $card = 'background:var(--c-card,rgba(127,127,127,.08));border-radius:12px;padding:16px;margin-bottom:16px';
+        $card = 'background:var(--c-card,rgba(127,127,127,.08));border-radius:12px;padding:16px';
     @endphp
     @php
         $statusTone = ['available' => ['#15803d', '#dcfce7'], 'deployed' => ['#0b6aa2', '#e0f2fe'], 'repair' => ['#b45309', '#fef3c7'], 'borrowed' => ['#6d28d9', '#ede9fe'], 'lost' => ['#b91c1c', '#fee2e2'], 'disposed' => ['#475569', '#e2e8f0'], 'returned' => ['#475569', '#e2e8f0']];
@@ -48,9 +48,35 @@
         .ad-side .ad-qr { display: inline-block; padding: 8px; background: #fff; border-radius: 10px; line-height: 0; }
         .ad-side .ad-tag { font-weight: 700; margin-top: 8px; letter-spacing: .02em; }
         .ad-side .ad-photo { width: 100%; max-height: 190px; object-fit: contain; margin-top: 12px; border-radius: 10px; background: rgba(127,127,127,.08); }
+        /* seluruh isi halaman: satu tumpukan dengan jarak antar kartu yang sama */
+        .ad-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+        .ad-page > * { min-width: 0; }
+        /* kartu riwayat & tabelnya */
+        .ad-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-bottom: 10px; }
+        .ad-sec-h h4 { font-weight: 700; margin: 0; }
+        .ad-sec-h .ad-count { font-size: 12px; color: #64748b; white-space: nowrap; }
+        .ad-scroll { overflow-x: auto; }
+        .ad-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .ad-table th { text-align: left; font-size: 12px; font-weight: 600; color: #64748b; padding: 8px 12px; border-bottom: 1px solid rgba(127,127,127,.25); white-space: nowrap; }
+        .ad-table td { padding: 10px 12px; border-bottom: 1px solid rgba(127,127,127,.12); vertical-align: top; line-height: 1.4; }
+        .ad-table tbody tr:last-child td { border-bottom: 0; }
+        .ad-table th:first-child, .ad-table td:first-child { padding-left: 0; }
+        .ad-table th:last-child, .ad-table td:last-child { padding-right: 0; }
+        .ad-table .nw { white-space: nowrap; }
+        .ad-table .sub { display: block; font-size: 12px; color: #64748b; }
+        .ad-table .empty { color: #64748b; padding: 14px 0; }
+        .ad-table a { color: #1f78b0; font-weight: 600; text-decoration: none; }
+        .ad-table a:hover { text-decoration: underline; }
+        .ad-type { display: inline-block; font-size: 12px; font-weight: 600; padding: .1rem .55rem; border-radius: 999px; white-space: nowrap; }
+        .ad-type.checkout { color: #0b6aa2; background: #e0f2fe; }
+        .ad-type.checkin { color: #0f766e; background: #ccfbf1; }
+        .ad-type.transfer { color: #6d28d9; background: #ede9fe; }
+        .ad-list { font-size: 14px; list-style: disc; padding-left: 20px; margin: 0; }
+        .ad-list .empty { list-style: none; margin-left: -20px; color: #64748b; }
         @media (max-width: 900px) { .ad-top { grid-template-columns: minmax(0, 1fr); } .ad-side { order: -1; } }
         @media (max-width: 480px) { .ad-g dl, .ad-spec dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .ad-g dt { margin-top: 6px; } }
     </style>
+    <div class="ad-page">
     <div class="ad-top">
         <div class="ad-col">
             <div class="ad-card" style="{{ $card }}">
@@ -213,76 +239,103 @@
         @if($bastNow)<p style="font-size:12px;color:#888;margin-top:6px">BAST pemegang: <a href="{{ route('bast.view', $bastNow) }}" target="_blank" style="color:#1f78b0">{{ $bastNow->bast_number }}</a> — kelengkapan per {{ $bastNow->equipmentAsOf()->format('d/m/Y') }}@if(app(\App\Services\AssetService::class)->equipmentOutdated($a)) <b style="color:#d97706">(belum memuat komponen terbaru)</b>@endif</p>@endif
     </div>
 
-    @php $installs = $a->installHandovers()->with(['items.stockable', 'employee', 'pic', 'creator'])->withCount('files')->get(); @endphp
-    <div style="{{ $card }};overflow-x:auto">
-        <h4 style="font-weight:700;margin-bottom:6px">Riwayat pemasangan komponen (upgrade / perbaikan)</h4>
-        <table style="width:100%;font-size:13px;min-width:700px">
-            <thead><tr style="text-align:left;color:#888"><th>Tanggal</th><th>Dokumen</th><th>Alasan</th><th>Komponen</th><th>Pemegang saat itu</th><th>Dikerjakan</th><th>TTD</th></tr></thead>
+    @php
+        $installs = $a->installHandovers()->with(['items.stockable', 'employee', 'pic', 'creator'])->withCount('files')->get();
+        $moves = $a->assignments()->with(['from', 'to', 'location', 'bastFiles', 'creator'])->get();
+        $repairs = $a->repairs;
+        $seats = \App\Models\LicenseSeat::with('license')->where('asset_id', $a->id)->whereNull('revoked_at')->get();
+        $usage = \App\Models\StockMovement::with('stockable')->where('asset_id', $a->id)->where('stockable_type', \App\Models\Consumable::class)->where('type', 'out')->latest('moved_at')->get();
+        $qty = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
+        $repairSt = ['reported' => 'Dilaporkan', 'in_progress' => 'Diproses', 'done' => 'Selesai'];
+    @endphp
+
+    <div style="{{ $card }}">
+        <div class="ad-sec-h"><h4>Riwayat pemegang</h4><span class="ad-count">Serah terima, mutasi, pengembalian · {{ $moves->count() }} catatan</span></div>
+        <div class="ad-scroll">
+        <table class="ad-table" style="min-width:760px">
+            <thead><tr><th>Tanggal</th><th>Jenis</th><th>Dari</th><th>Kepada</th><th>Kondisi</th><th>Catatan</th><th>Dokumen BAST</th></tr></thead>
+            <tbody>
+            @forelse($moves as $as)
+                <tr>
+                    <td class="nw">{{ $as->assigned_at->format('d/m/Y') }}<span class="sub">{{ $as->assigned_at->format('H:i') }}</span></td>
+                    <td><span class="ad-type {{ $as->type }}">{{ \App\Models\AssetAssignment::TYPES[$as->type] }}</span></td>
+                    <td>{{ $as->from?->name ?? 'Gudang IT' }}</td>
+                    <td>{{ $as->to?->name ?? ($as->type === 'checkout' && $as->location ? 'Lokasi: ' . $as->location->name : 'Gudang IT') }}</td>
+                    <td class="nw">{{ $cd[$as->condition] ?? $as->condition }}</td>
+                    <td>{{ $as->notes ?: '-' }}@if($as->creator)<span class="sub">Dicatat {{ $as->creator->name }}</span>@endif</td>
+                    <td>
+                        @if($as->hasDocument())
+                            <span class="nw">{{ $as->bast_number }}</span>
+                            <span class="sub nw"><a href="{{ route('bast.view', $as) }}" target="_blank" rel="noopener">Lihat</a> · <a href="{{ route('bast.download', $as) }}">Unduh</a>@foreach($as->bastFiles as $bf) · <a href="{{ route('bast.file', $bf) }}" target="_blank" rel="noopener">Scan TTD{{ $as->bastFiles->count() > 1 ? ' ' . $loop->iteration : '' }}</a>@endforeach</span>
+                        @else
+                            <span class="sub">Tanpa BAST</span>
+                        @endif
+                    </td>
+                </tr>
+            @empty<tr><td colspan="7" class="empty">Belum ada riwayat pemegang</td></tr>@endforelse
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <div style="{{ $card }}">
+        <div class="ad-sec-h"><h4>Riwayat pemasangan komponen</h4><span class="ad-count">Upgrade / perbaikan · {{ $installs->count() }} catatan</span></div>
+        <div class="ad-scroll">
+        <table class="ad-table" style="min-width:760px">
+            <thead><tr><th>Tanggal</th><th>Dokumen</th><th>Alasan</th><th>Komponen</th><th>Pemegang saat itu</th><th>Dikerjakan</th><th>TTD</th></tr></thead>
             <tbody>
             @forelse($installs as $ih)
-                <tr style="border-top:1px solid rgba(127,127,127,.2)">
-                    <td style="white-space:nowrap">{{ $ih->handed_at->format('d/m/Y') }}</td>
-                    <td style="white-space:nowrap"><a href="{{ route('accessory-bast.view', $ih) }}" target="_blank" style="color:#1f78b0;font-weight:600">{{ $ih->bast_number }}</a></td>
+                <tr>
+                    <td class="nw">{{ $ih->handed_at->format('d/m/Y') }}</td>
+                    <td class="nw"><a href="{{ route('accessory-bast.view', $ih) }}" target="_blank" rel="noopener">{{ $ih->bast_number }}</a></td>
                     <td>{{ $ih->reason ?: '-' }}</td>
-                    <td>{{ $ih->itemsSummary() }}@foreach(($ih->meta['spec_changes'] ?? []) as $sc)<br><span style="color:#888">{{ $sc['label'] }}: {{ $sc['from'] ?: '-' }} → {{ $sc['to'] }}</span>@endforeach</td>
-                    <td>{{ $ih->employee?->name ?? 'Belum ada pemegang' }}@if($ih->pic)<br><span style="color:#888">Peminta: {{ $ih->pic->name }}</span>@endif</td>
+                    <td>{{ $ih->itemsSummary() }}@foreach(($ih->meta['spec_changes'] ?? []) as $sc)<span class="sub">{{ $sc['label'] }}: {{ $sc['from'] ?: '-' }} → {{ $sc['to'] }}</span>@endforeach</td>
+                    <td>{{ $ih->employee?->name ?? 'Belum ada pemegang' }}@if($ih->pic)<span class="sub">Peminta: {{ $ih->pic->name }}</span>@endif</td>
                     <td>{{ $ih->creator?->name ?? '-' }}</td>
-                    <td style="white-space:nowrap">{!! $ih->files_count > 0 ? '<span style="color:#059669">TTD ✓</span>' : '<span style="color:#d97706">Belum TTD</span>' !!}</td>
+                    <td class="nw">{!! $ih->files_count > 0 ? '<span style="color:#059669;font-weight:600">TTD ✓</span>' : '<span style="color:#d97706;font-weight:600">Belum TTD</span>' !!}</td>
                 </tr>
-            @empty<tr><td colspan="7" style="color:#888">Belum ada pemasangan komponen</td></tr>@endforelse
+            @empty<tr><td colspan="7" class="empty">Belum ada pemasangan komponen</td></tr>@endforelse
             </tbody>
         </table>
+        </div>
     </div>
 
-    <div style="{{ $card }};overflow-x:auto">
-        <h4 style="font-weight:700;margin-bottom:6px">Riwayat pemegang (serah terima, mutasi, pengembalian)</h4>
-        <table style="width:100%;font-size:13px;min-width:600px">
-            <thead><tr style="text-align:left;color:#888"><th>Tanggal</th><th>Jenis</th><th>Dari</th><th>Kepada</th><th>Kondisi</th><th>BAST</th></tr></thead>
+    <div style="{{ $card }}">
+        <div class="ad-sec-h"><h4>Riwayat perbaikan</h4><span class="ad-count">{{ $repairs->count() }} catatan</span></div>
+        <div class="ad-scroll">
+        <table class="ad-table" style="min-width:640px">
+            <thead><tr><th>Tanggal</th><th>Kerusakan</th><th>Tindakan</th><th style="text-align:right">Biaya</th><th>Garansi</th><th>Status</th></tr></thead>
             <tbody>
-            @forelse($a->assignments()->with(['from', 'to', 'bastFiles'])->get() as $as)
+            @forelse($repairs as $r)
                 <tr>
-                    <td>{{ $as->assigned_at->format('d/m/Y H:i') }}</td>
-                    <td>{{ \App\Models\AssetAssignment::TYPES[$as->type] }}</td>
-                    <td>{{ $as->from?->name ?? 'Gudang IT' }}</td>
-                    <td>{{ $as->to?->name ?? 'Gudang IT' }}</td>
-                    <td>{{ $cd[$as->condition] ?? $as->condition }}</td>
-                    <td style="white-space:nowrap">{{ $as->bast_number }} · <a href="{{ route('bast.view', $as) }}" target="_blank" style="color:#1f78b0">Lihat</a> · <a href="{{ route('bast.download', $as) }}" style="color:#1f78b0">Unduh</a>@foreach($as->bastFiles as $bf) · <a href="{{ route('bast.file', $bf) }}" target="_blank" style="color:#1f78b0">Scan TTD{{ $as->bastFiles->count() > 1 ? ' ' . $loop->iteration : '' }}</a>@endforeach</td>
+                    <td class="nw">{{ $r->reported_at->format('d/m/Y') }}</td>
+                    <td>{{ $r->issue }}</td>
+                    <td>{{ $r->action ?: '-' }}</td>
+                    <td class="nw" style="text-align:right">{{ $money($r->cost) }}</td>
+                    <td class="nw">{{ $r->warranty_claim ? 'Klaim' : '-' }}</td>
+                    <td class="nw">{{ $repairSt[$r->status] ?? $r->status }}</td>
                 </tr>
-            @empty<tr><td colspan="6" style="color:#888">Belum ada riwayat</td></tr>@endforelse
+            @empty<tr><td colspan="6" class="empty">Belum ada perbaikan</td></tr>@endforelse
             </tbody>
         </table>
+        </div>
     </div>
 
-    <div style="{{ $card }};overflow-x:auto">
-        <h4 style="font-weight:700;margin-bottom:6px">Riwayat perbaikan</h4>
-        <table style="width:100%;font-size:13px;min-width:600px">
-            <thead><tr style="text-align:left;color:#888"><th>Tanggal</th><th>Kerusakan</th><th>Tindakan</th><th>Biaya</th><th>Garansi</th><th>Status</th></tr></thead>
-            <tbody>
-            @forelse($a->repairs as $r)
-                <tr>
-                    <td>{{ $r->reported_at->format('d/m/Y') }}</td><td>{{ $r->issue }}</td><td>{{ $r->action ?: '-' }}</td>
-                    <td>{{ $money($r->cost) }}</td><td>{{ $r->warranty_claim ? 'Klaim' : '-' }}</td>
-                    <td>{{ ['reported' => 'Dilaporkan', 'in_progress' => 'Diproses', 'done' => 'Selesai'][$r->status] }}</td>
-                </tr>
-            @empty<tr><td colspan="6" style="color:#888">Belum ada perbaikan</td></tr>@endforelse
-            </tbody>
-        </table>
-    </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
         <div style="{{ $card }}">
-            <h4 style="font-weight:700;margin-bottom:6px">Lisensi pada aset ini</h4>
-            <ul style="font-size:14px;list-style:disc;padding-left:20px">
-                @forelse(\App\Models\LicenseSeat::with('license')->where('asset_id', $a->id)->whereNull('revoked_at')->get() as $s)
-                    <li>{{ $s->license?->name }} <span style="color:#888">(sejak {{ $s->assigned_at->format('d/m/Y') }})</span></li>
-                @empty<li style="list-style:none;color:#888">Belum ada</li>@endforelse
+            <div class="ad-sec-h"><h4>Lisensi pada aset ini</h4><span class="ad-count">{{ $seats->count() }} aktif</span></div>
+            <ul class="ad-list">
+                @forelse($seats as $s)
+                    <li>{{ $s->license?->name }} <span style="color:#64748b;font-size:12px">· sejak {{ $s->assigned_at->format('d/m/Y') }}</span></li>
+                @empty<li class="empty">Belum ada</li>@endforelse
             </ul>
         </div>
         <div style="{{ $card }}">
-            <h4 style="font-weight:700;margin-bottom:6px">Pemakaian consumable untuk aset ini</h4>
-            <ul style="font-size:14px;list-style:disc;padding-left:20px">
-                @forelse(\App\Models\StockMovement::with('stockable')->where('asset_id', $a->id)->where('stockable_type', \App\Models\Consumable::class)->where('type', 'out')->latest('moved_at')->get() as $m)
-                    <li>{{ $m->stockable?->name }} × {{ rtrim(rtrim(number_format($m->qty, 2), '0'), '.') }} <span style="color:#888">({{ $m->moved_at->format('d/m/Y') }})</span></li>
-                @empty<li style="list-style:none;color:#888">Belum ada</li>@endforelse
+            <div class="ad-sec-h"><h4>Pemakaian consumable</h4><span class="ad-count">{{ $usage->count() }} catatan</span></div>
+            <ul class="ad-list">
+                @forelse($usage as $m)
+                    <li>{{ $m->stockable?->name }} × {{ $qty($m->qty) }} <span style="color:#64748b;font-size:12px">· {{ $m->moved_at->format('d/m/Y') }}</span></li>
+                @empty<li class="empty">Belum ada</li>@endforelse
             </ul>
         </div>
     </div>
@@ -328,4 +381,5 @@
             @endif
         </div>
     @endif
+    </div>
 </x-filament-panels::page>

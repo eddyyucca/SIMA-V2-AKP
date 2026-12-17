@@ -35,7 +35,8 @@ class ViewAsset extends ViewRecord
 
     private function can(): bool { return auth()->user()->can('manage inventory'); }
 
-    private function handoverFields(bool $withEmployee, string $label = 'Penerima', bool $employeeOptional = false): array
+    /** @param bool $signatures false untuk pengembalian: hanya dicatat di riwayat, tanpa BAST / tanda tangan */
+    private function handoverFields(bool $withEmployee, string $label = 'Penerima', bool $employeeOptional = false, bool $signatures = true): array
     {
         return array_values(array_filter([
             $withEmployee ? Select::make('employee_id')->label($employeeOptional ? 'Karyawan penerima (opsional)' : 'Karyawan penerima')->searchable()->required(! $employeeOptional)->live()
@@ -46,14 +47,14 @@ class ViewAsset extends ViewRecord
                 ->required($employeeOptional ? fn (Get $get) => blank($get('employee_id')) : false)),
             Textarea::make('notes')->label('Catatan'),
             $withEmployee ? Toggle::make('borrowed')->label('Peminjaman sementara (status Dipinjam)')->visible(fn (Get $get) => ! $employeeOptional || filled($get('employee_id'))) : null,
-            SignaturePad::make('signature_receiver')->label("Tanda tangan {$label}"),
-            SignaturePad::make('signature_it')->label('Tanda tangan Staff IT'),
+            $signatures ? SignaturePad::make('signature_receiver')->label("Tanda tangan {$label}") : null,
+            $signatures ? SignaturePad::make('signature_it')->label('Tanda tangan Staff IT') : null,
         ]));
     }
 
     private function hasBastDocs(): bool
     {
-        return $this->record->assignments()->exists() || $this->record->bastFiles()->exists();
+        return $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->exists() || $this->record->bastFiles()->exists();
     }
 
     /** Jalankan perubahan RAM / HDD / SSD; sukses -> nomor dokumen + tombol cetak, gagal -> alasan dan aksi dibatalkan. */
@@ -117,10 +118,10 @@ class ViewAsset extends ViewRecord
                     ->modalHeading('Upload PDF BAST bertanda tangan')
                     ->modalDescription('Setiap unggahan disimpan permanen dan tidak menimpa file sebelumnya. Unggah BAST terbaru setiap ada mutasi.')
                     ->modalSubmitActionLabel('Simpan')
-                    ->fillForm(fn () => ['assignment_id' => $this->record->assignments()->orderByDesc('assigned_at')->orderByDesc('id')->value('id')])
+                    ->fillForm(fn () => ['assignment_id' => $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->reorder()->orderByDesc('assigned_at')->orderByDesc('id')->value('id')])
                     ->schema([
                         Select::make('assignment_id')->label('Untuk BAST (opsional)')->native(false)->placeholder('Tidak terkait BAST tertentu')
-                            ->options(fn () => $this->record->assignments()->orderByDesc('assigned_at')->orderByDesc('id')->get()
+                            ->options(fn () => $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->reorder()->orderByDesc('assigned_at')->orderByDesc('id')->get()
                                 ->mapWithKeys(fn ($x) => [$x->id => $x->bast_number . ' — ' . AssetAssignment::TYPES[$x->type] . ' ' . $x->assigned_at->format('d/m/Y')])->all()),
                         TextInput::make('note')->label('Keterangan (opsional)')->maxLength(250)->placeholder('mis. Mutasi dari Andi ke Budi'),
                         FileUpload::make('files')->label('File PDF BAST')->required()->multiple()->maxFiles(10)->disk('local')->directory('bast-signed')->visibility('private')
@@ -142,8 +143,8 @@ class ViewAsset extends ViewRecord
                     ->modalSubmitActionLabel('Buat PDF')
                     ->fillForm(fn () => ['type' => $this->record->employee_id ? 'transfer' : 'checkout'])
                     ->schema([
-                        Select::make('type')->label('Jenis BAST')->required()->native(false)->options(AssetAssignment::TYPES),
-                        Select::make('employee_id')->label('Karyawan penerima / pengembali (opsional, kosongkan untuk diisi tulisan tangan)')->searchable()
+                        Select::make('type')->label('Jenis BAST')->required()->native(false)->options(array_intersect_key(AssetAssignment::TYPES, array_flip(AssetAssignment::DOCUMENT_TYPES))),
+                        Select::make('employee_id')->label('Karyawan penerima (opsional, kosongkan untuk diisi tulisan tangan)')->searchable()
                             ->options(fn () => Employee::activeOptionsWithNik()),
                     ])
                     ->action(function (array $data, Action $action) {
@@ -200,10 +201,11 @@ class ViewAsset extends ViewRecord
                 }),
             Action::make('checkin')->label('Checkin')->icon(Heroicon::OutlinedArrowDownTray)
                 ->visible(fn () => $this->can() && ($this->record->employee_id || $this->record->isPlacedAtLocation()))
-                ->schema(fn () => $this->handoverFields(false, 'Pengembali'))
+                ->modalDescription('Pengembalian hanya dicatat di riwayat pemegang, tanpa dokumen BAST.')
+                ->schema(fn () => $this->handoverFields(false, 'Pengembali', false, false))
                 ->fillForm(fn () => ['condition' => $this->record->condition, 'location_id' => $this->record->location_id])
                 ->action(function (array $data, Action $action) {
-                    Ui::run(fn () => app(AssetService::class)->checkin($this->record, $data), 'Pengembalian dicatat, BAST dibuat', $action);
+                    Ui::run(fn () => app(AssetService::class)->checkin($this->record, $data), 'Pengembalian dicatat di riwayat', $action);
                     $this->record->refresh();
                 }),
             ActionGroup::make([
@@ -267,6 +269,16 @@ class ViewAsset extends ViewRecord
                 Action::make('lost')->label('Tandai Hilang')->icon(Heroicon::OutlinedQuestionMarkCircle)->color('danger')->requiresConfirmation()
                     ->visible(fn () => ! in_array($this->record->status, ['lost', 'disposed', 'returned']))
                     ->action(function () { $this->record->update(['status' => 'lost']); $this->record->refresh(); }),
+                Action::make('found')->label('Tandai Ditemukan')->icon(Heroicon::OutlinedCheckCircle)->color('success')->requiresConfirmation()
+                    ->modalDescription(fn () => $this->record->employee_id
+                        ? 'Aset kembali berstatus Dipakai oleh ' . $this->record->employee?->name . ', dan penyusutan berjalan lagi.'
+                        : 'Aset kembali berstatus Tersedia, dan penyusutan berjalan lagi.')
+                    ->visible(fn () => $this->record->status === 'lost')
+                    ->action(function () {
+                        $this->record->update(['status' => $this->record->employee_id ? 'deployed' : 'available']);
+                        $this->record->refresh();
+                        \Filament\Notifications\Notification::make()->title('Aset ditandai ditemukan')->success()->send();
+                    }),
                 Action::make('dispose')->label('Ajukan Scrap')->icon(Heroicon::OutlinedTrash)->color('danger')
                     ->visible(fn () => $this->record->ownership === 'owned' && $this->record->status !== 'disposed' && ! $this->record->disposals()->where('status', 'pending')->exists())
                     ->schema([

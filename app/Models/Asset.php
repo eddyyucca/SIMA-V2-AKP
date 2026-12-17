@@ -68,6 +68,10 @@ class Asset extends Model
             if (in_array($a->status, ['disposed', 'lost'], true) && ! $a->retired_at) {
                 $a->retired_at = now()->toDateString();
             }
+            // aset hilang yang ditemukan kembali: penyusutan berjalan lagi (bulan selama hilang ikut terhitung)
+            if ($a->isDirty('status') && $a->getOriginal('status') === 'lost' && ! in_array($a->status, ['disposed', 'lost'], true)) {
+                $a->retired_at = null;
+            }
             // 1) pilihan master -> kolom teks (dipakai label, laporan, pencarian)
             if ($a->brand_id && ($a->isDirty('brand_id') || blank($a->brand))) {
                 $a->brand = Brand::withTrashed()->find($a->brand_id)?->name;

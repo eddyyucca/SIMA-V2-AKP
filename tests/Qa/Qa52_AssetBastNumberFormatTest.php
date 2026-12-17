@@ -25,7 +25,7 @@ class Qa52_AssetBastNumberFormatTest extends QaTestCase
     public function test_every_number_uses_the_it_prefix_and_the_pdf_is_named_after_it(): void
     {
         $this->assertGreaterThan(0, AssetAssignment::count());
-        foreach (AssetAssignment::all() as $a) {
+        foreach (AssetAssignment::whereIn('type', AssetAssignment::DOCUMENT_TYPES)->get() as $a) {
             $this->assertMatchesRegularExpression('#^IT/BAST/\d{4}/\d{2}/\d{4}$#', $a->bast_number);
             $this->assertSame('bast/' . str_replace('/', '-', $a->bast_number) . '.pdf', $a->bast_pdf_path);
             $this->assertStringStartsWith('IT-BAST-', basename($a->bast_pdf_path));
@@ -48,7 +48,7 @@ class Qa52_AssetBastNumberFormatTest extends QaTestCase
         $second = $svc->checkout($this->freeAsset(), $emp, ['condition' => 'good']);
         $this->assertSame("IT/BAST/{$ym}/0501", $second->bast_number, 'nomor lama tetap dihitung, tidak ada nomor ganda');
         $this->assertSame("IT/BAST/{$ym}/0502", $svc->checkout($this->freeAsset(), $emp, ['condition' => 'good'])->bast_number);
-        $this->assertSame(AssetAssignment::count(), AssetAssignment::distinct('bast_number')->count('bast_number'));
+        $this->assertSame(AssetAssignment::whereNotNull('bast_number')->count(), AssetAssignment::distinct('bast_number')->count('bast_number'));
     }
 
     public function test_renumber_command_converts_number_file_and_pdf_keeping_a_backup(): void

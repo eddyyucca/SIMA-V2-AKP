@@ -88,7 +88,7 @@
                 <p style="opacity:.75">Belum ada aset yang pernah dipakai dan sudah dikembalikan.</p>
             @else
                 <div style="overflow-x:auto"><table class="cb-tbl">
-                    <thead><tr><th>Kode</th><th>Kategori</th><th>Merek / Model</th><th>Serial</th><th>Diterima</th><th>Dikembalikan</th><th>Kondisi saat kembali</th><th>BAST</th></tr></thead>
+                    <thead><tr><th>Kode</th><th>Kategori</th><th>Merek / Model</th><th>Serial</th><th>Diterima</th><th>Dikembalikan</th><th>Kondisi saat kembali</th><th>BAST serah terima</th></tr></thead>
                     <tbody>
                     @foreach($history as $h)
                         @php $a = $h['asset']; @endphp

@@ -37,7 +37,7 @@ class AssetService
         });
     }
 
-    /** Pengembalian (checkin) ke gudang IT. */
+    /** Pengembalian (checkin) ke gudang IT: hanya dicatat di riwayat, tanpa dokumen BAST / tanda tangan. */
     public function checkin(Asset $asset, array $d = []): AssetAssignment
     {
         return $this->record($asset, 'checkin', $d, function (Asset $a) {
@@ -67,8 +67,9 @@ class AssetService
         $assignment = DB::transaction(function () use ($asset, $type, $d, $plan) {
             $a = Asset::query()->lockForUpdate()->findOrFail($asset->id);
             $p = $plan($a);
+            $doc = AssetAssignment::typeHasDocument($type);   // pengembalian: tanpa nomor, PDF, dan tanda tangan
 
-            $reservation = \App\Models\BastNumberReservation::where('asset_id', $a->id)->where('type', $type)->whereNull('used_at')->lockForUpdate()->orderBy('id')->first();
+            $reservation = $doc ? \App\Models\BastNumberReservation::where('asset_id', $a->id)->where('type', $type)->whereNull('used_at')->lockForUpdate()->orderBy('id')->first() : null;
             $row = AssetAssignment::create([
                 'asset_id' => $a->id,
                 'type' => $type,
@@ -76,9 +77,9 @@ class AssetService
                 'to_employee_id' => $p['to'],
                 'location_id' => $d['location_id'] ?? $a->location_id,
                 'condition' => $d['condition'] ?? $a->condition,
-                'signature_receiver_path' => $this->saveSignature($d['signature_receiver'] ?? null, 'recv'),
-                'signature_it_path' => $this->saveSignature($d['signature_it'] ?? null, 'it'),
-                'bast_number' => $reservation?->bast_number ?? $this->nextBastNumber($type),   // nomor yang sudah tercetak di formulir dipakai persis
+                'signature_receiver_path' => $doc ? $this->saveSignature($d['signature_receiver'] ?? null, 'recv') : null,
+                'signature_it_path' => $doc ? $this->saveSignature($d['signature_it'] ?? null, 'it') : null,
+                'bast_number' => $doc ? ($reservation?->bast_number ?? $this->nextBastNumber($type)) : null,   // nomor yang sudah tercetak di formulir dipakai persis
                 'notes' => $d['notes'] ?? null,
                 'assigned_at' => $d['assigned_at'] ?? now(),
                 'created_by' => $d['created_by'] ?? auth()->id(),
@@ -96,8 +97,10 @@ class AssetService
             return $row;
         });
 
-        $this->makeBast($assignment);
-        $this->mailBast($assignment);
+        if ($assignment->hasDocument()) {
+            $this->makeBast($assignment);
+            $this->mailBast($assignment);
+        }
 
         return $assignment->fresh();
     }
@@ -311,10 +314,10 @@ class AssetService
     /** Formulir BAST (untuk dicetak dan ditandatangani) dari data aset saat ini, dengan nomor dokumen otomatis (dicadangkan). Tidak membuat catatan serah terima. */
     public function bastFormPdf(Asset $asset, string $type, ?Employee $emp = null): string
     {
-        if (! isset(AssetAssignment::TYPES[$type])) throw new \InvalidArgumentException('Jenis BAST tidak dikenal.');
+        if (! AssetAssignment::typeHasDocument($type)) throw new \InvalidArgumentException('Jenis BAST tidak dikenal (pengembalian tidak memakai BAST).');
         $holder = $asset->employee;
-        $from = match ($type) { 'checkout' => null, 'transfer' => $holder, default => $holder ?: $emp };
-        $to = $type === 'checkin' ? null : $emp;
+        $from = $type === 'transfer' ? $holder : null;
+        $to = $emp;
 
         $a = new AssetAssignment([
             'asset_id' => $asset->id, 'type' => $type, 'condition' => $asset->condition, 'location_id' => $asset->location_id,
@@ -369,6 +372,7 @@ class AssetService
 
     public function makeBast(AssetAssignment $a): void
     {
+        if (! $a->hasDocument()) throw new \InvalidArgumentException('Pengembalian tidak memakai dokumen BAST.');
         $a->loadMissing(['asset.category', 'from.department', 'to.department', 'location', 'creator']);
         $sig = fn ($p) => $p && Storage::disk('local')->exists($p)
             ? 'data:image/png;base64,' . base64_encode(Storage::disk('local')->get($p)) : null;

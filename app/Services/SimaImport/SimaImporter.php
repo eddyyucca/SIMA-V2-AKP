@@ -339,9 +339,10 @@ class SimaImporter
                     if (! $cur) continue;   // checkin tanpa pemegang tercatat
                     $type = 'checkin'; $from = $cur; $to = null; $cur = null;
                 }
-                $b = $this->pickBast($bast[$legacyAssetId] ?? collect(), $at);
+                // pengembalian hanya riwayat: tanpa nomor / dokumen BAST
+                $b = AssetAssignment::typeHasDocument($type) ? $this->pickBast($bast[$legacyAssetId] ?? collect(), $at) : null;
                 $num = $b->document_number ?? null;
-                if (! $num || DB::table('asset_assignments')->where('bast_number', $num)->exists()) $num = AssetAssignment::LEGACY_NUMBER_PREFIX . 'SIMA-' . $log->id;
+                if (AssetAssignment::typeHasDocument($type) && (! $num || DB::table('asset_assignments')->where('bast_number', $num)->exists())) $num = AssetAssignment::LEGACY_NUMBER_PREFIX . 'SIMA-' . $log->id;
                 $id = DB::table('asset_assignments')->insertGetId([
                     'asset_id' => $assetId, 'type' => $type, 'from_employee_id' => $from, 'to_employee_id' => $to, 'location_id' => $this->map->get('location', $log->location_id),
                     'condition' => 'good', 'bast_number' => $num, 'notes' => $this->s($log->note) ? 'SIMA: ' . $this->s($log->note) : 'Diimpor dari SIMA',
@@ -361,7 +362,7 @@ class SimaImporter
             $type = $a->employee_id ? ($hist ? 'transfer' : 'checkout') : 'checkin';
             DB::table('asset_assignments')->insert([
                 'asset_id' => $a->id, 'type' => $type, 'from_employee_id' => $hist ?: null, 'to_employee_id' => $a->employee_id, 'condition' => 'good',
-                'bast_number' => AssetAssignment::LEGACY_NUMBER_PREFIX . 'SIMA-SYNC-' . $a->id . '-' . now()->format('YmdHis'), 'notes' => 'Penyesuaian saldo saat impor SIMA (riwayat SIMA tidak lengkap).',
+                'bast_number' => AssetAssignment::typeHasDocument($type) ? AssetAssignment::LEGACY_NUMBER_PREFIX . 'SIMA-SYNC-' . $a->id . '-' . now()->format('YmdHis') : null, 'notes' => 'Penyesuaian saldo saat impor SIMA (riwayat SIMA tidak lengkap).',
                 'assigned_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
             $this->stat('assignments_balancing');

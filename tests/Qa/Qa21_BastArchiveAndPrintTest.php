@@ -199,9 +199,10 @@ class Qa21_BastArchiveAndPrintTest extends QaTestCase
         $this->as($this->staff());
         $asset = $this->freeAsset();
         $before = [$asset->status, $asset->employee_id, AssetAssignment::count(), AssetBastFile::count()];
-        foreach (['checkout', 'transfer', 'checkin'] as $type) {
+        foreach (['checkout', 'transfer'] as $type) {
             $this->page($asset)->callAction('bast_print', ['type' => $type])->assertHasNoActionErrors()->assertFileDownloaded('Formulir-BAST-' . str_replace('/', '-', $asset->asset_tag) . '.pdf');
         }
+        $this->page($asset)->callAction('bast_print', ['type' => 'checkin'])->assertHasActionErrors(['type']);   // pengembalian tanpa BAST: tidak ada di pilihan
         $this->page($asset)->callAction('bast_print', ['type' => 'checkout', 'employee_id' => $this->emp('Andi Saputra')->id])->assertHasNoActionErrors()->assertFileDownloaded();
         $this->page($asset)->callAction('bast_print', ['type' => null])->assertHasActionErrors(['type' => 'required']);
         $after = $asset->fresh();

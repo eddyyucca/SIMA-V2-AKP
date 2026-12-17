@@ -28,7 +28,8 @@ class AssetAssignmentResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->modifyQueryUsing(fn ($query) => $query->with(['asset', 'from', 'to', 'location', 'creator', 'bastFiles']))->columns([
-            TextColumn::make('bast_number')->label('No. BAST')->searchable()->sortable(),
+            TextColumn::make('bast_number')->label('No. BAST')->searchable()->sortable()
+                ->state(fn ($record) => $record->hasDocument() ? $record->bast_number : null)->placeholder('Tanpa BAST'),
             TextColumn::make('assigned_at')->label('Tanggal')->dateTime('d/m/Y H:i')->sortable(),
             TextColumn::make('type')->label('Jenis')->badge()->formatStateUsing(fn ($state) => AssetAssignment::TYPES[$state]),
             TextColumn::make('asset.asset_tag')->label('Aset')->searchable(['asset_tag', 'serial_number']),
@@ -58,11 +59,13 @@ class AssetAssignmentResource extends Resource
             ->filtersFormColumns(2)
             ->recordActions([
                 Action::make('bast_view')->label('Lihat')->icon(Heroicon::OutlinedEye)
+                    ->visible(fn ($record) => $record->hasDocument())
                     ->url(fn ($record) => route('bast.view', $record), shouldOpenInNewTab: true),
                 Action::make('bast_signed')->label('Scan TTD')->icon(Heroicon::OutlinedDocumentCheck)
                     ->visible(fn ($record) => $record->bastFiles->isNotEmpty())
                     ->url(fn ($record) => route('bast.file', $record->bastFiles->sortByDesc('id')->first()), shouldOpenInNewTab: true),
                 Action::make('bast')->label('Unduh BAST')->icon(Heroicon::OutlinedArrowDownTray)
+                    ->visible(fn ($record) => $record->hasDocument())
                     ->url(fn ($record) => route('bast.download', $record), shouldOpenInNewTab: true),
             ]);
     }

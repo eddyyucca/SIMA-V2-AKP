@@ -60,6 +60,12 @@ class Qa01_DataAndAccessTest extends QaTestCase
     public function test_every_handover_has_numbered_bast_pdf_and_signatures(): void
     {
         foreach (AssetAssignment::all() as $r) {
+            if (! $r->hasDocument()) {                                                          // pengembalian: hanya riwayat, tanpa BAST / tanda tangan
+                $this->assertNull($r->bast_number);
+                $this->assertNull($r->bast_pdf_path);
+                $this->assertNull($r->signature_receiver_path);
+                continue;
+            }
             $this->assertMatchesRegularExpression('#^IT/BAST/\d{4}/\d{2}/\d{4}$#', $r->bast_number);
             $this->assertTrue(\Storage::disk('local')->exists($r->bast_pdf_path), "BAST {$r->bast_number} hilang");
             $this->assertStringStartsWith('%PDF', \Storage::disk('local')->get($r->bast_pdf_path));

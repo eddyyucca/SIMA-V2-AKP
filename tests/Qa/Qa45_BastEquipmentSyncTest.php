@@ -107,13 +107,15 @@ class Qa45_BastEquipmentSyncTest extends QaTestCase
         $this->assertCount(2, $this->doc($b2)['extras']);
         $this->assertSame($b2->id, $this->holderBast($a)->id);
 
-        // dikembalikan ke gudang: BAST pengembalian adalah catatan saat itu, tidak diperbarui oleh pemasangan di gudang
+        // dikembalikan ke gudang: pengembalian hanya riwayat (tanpa BAST); pemasangan di gudang tidak menyentuh BAST mana pun
         $c = app(AssetService::class)->checkin($a->fresh(), ['condition' => 'good']);
+        $this->assertNull($c->bast_number);
+        $this->assertNull($c->bast_pdf_path);
         $this->assertNull($this->holderBast($a));
         $ram3 = $this->part('Baterai QA45b');
-        $before = Storage::disk('local')->get($c->bast_pdf_path);
+        $before = Storage::disk('local')->get($b2->bast_pdf_path);
         $this->svc()->installComponents($a->fresh(), [['component_id' => $ram3->id, 'qty' => 1]], [], 'Penambahan');
-        $this->assertSame($before, Storage::disk('local')->get($c->bast_pdf_path));
+        $this->assertSame($before, Storage::disk('local')->get($b2->bast_pdf_path));        // BAST mutasi sebelumnya tetap
         $this->assertNull($c->fresh()->equipment_updated_at);
     }
 
