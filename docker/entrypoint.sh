@@ -34,6 +34,11 @@ if [ "$AUTO_MIGRATE" = "true" ] && [ "$1" = "apache2-foreground" ]; then
     runuser -u www-data -- php artisan db:seed --class='Database\Seeders\RolesSeeder' --force
 fi
 
+# thumbnail foto untuk tabel (idempoten; yang sudah ada dilewati). Latar belakang: tidak menunda server siap.
+if [ "$AUTO_MIGRATE" = "true" ] && [ "$1" = "apache2-foreground" ]; then
+    (runuser -u www-data -- php artisan photos:thumbs >/dev/null 2>&1 &)
+fi
+
 if [ "$1" = "apache2-foreground" ]; then
     exec "$@"
 fi

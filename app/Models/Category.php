@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Category extends Model
 {
-    use SoftDeletes, Audited;
+    use SoftDeletes, Audited, \App\Models\Concerns\BumpsDataVersion;
     protected $guarded = [];
 
     /** Umur ekonomis bawaan (tahun) untuk kategori yang belum punya sendiri: dari Pengaturan, atau config. */

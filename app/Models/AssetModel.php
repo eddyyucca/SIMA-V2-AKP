@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AssetModel extends Model
 {
-    use SoftDeletes, Audited;
+    use SoftDeletes, Audited, \App\Models\Concerns\BumpsDataVersion, \App\Models\Concerns\WarmsPhotoThumbs;
     protected $table = 'asset_models';
     protected $guarded = [];
 

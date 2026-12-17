@@ -125,7 +125,7 @@
         <aside class="ad-card ad-side" style="{{ $card }}">
             <div class="ad-qr">{!! SimpleSoftwareIO\QrCode\Facades\QrCode::size(170)->margin(0)->generate(\App\Services\LabelService::qrPayload($a->asset_tag)) !!}</div>
             <div class="ad-tag">{{ $a->asset_tag }}</div>
-            @if($a->displayPhoto())<img class="ad-photo" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($a->displayPhoto()) }}" alt="Foto {{ $a->asset_tag }}">@endif
+            @if($a->displayPhoto())<img class="ad-photo" src="{{ \App\Support\Thumb::url($a->displayPhoto(), 480) }}" loading="lazy" decoding="async" alt="Foto {{ $a->asset_tag }}">@endif
         </aside>
     </div>
 

@@ -86,6 +86,12 @@ class Dashboard extends BaseDashboard
      */
     public function departmentData(): array
     {
+        // memuat seluruh aset aktif lalu menghitung nilai buku satu per satu: di-cache sampai data aset/karyawan/kategori berubah
+        return \App\Support\DataVersion::remember("dash.dept:{$this->deptCategory}:{$this->deptValue}:" . now()->format('Y-m'), 600, fn () => $this->computeDepartmentData());
+    }
+
+    private function computeDepartmentData(): array
+    {
         $q = Asset::active()->with('employee');
         if ($this->deptCategory !== '') $q->where('category_id', (int) $this->deptCategory);
         $dep = app(\App\Services\DepreciationService::class);

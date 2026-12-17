@@ -14,10 +14,32 @@ use Illuminate\Support\Collection;
  */
 class DepreciationService
 {
-    /** Parameter perhitungan satu aset. */
+    /** @var \WeakMap<Asset, array{0: string, 1: array}>|null Profil per objek aset: satu aset dipakai berkali-kali dalam satu perhitungan. */
+    private ?\WeakMap $memo = null;
+
+    /** Parameter perhitungan satu aset (dihitung sekali per objek selama masukannya tidak berubah). */
     public function profile(Asset $a): array
     {
+        $p = $this->prof($a);
+        return ['start' => $p['start']?->copy(), 'end' => $p['end']?->copy()] + $p;   // Carbon bisa diubah pemanggil: beri salinan
+    }
+
+    /** Sama dengan profile() tanpa menyalin Carbon: hanya untuk pemakaian baca-saja di dalam kelas ini. */
+    private function prof(Asset $a): array
+    {
+        $this->memo ??= new \WeakMap();
         $a->loadMissing('category');
+        // tanda tangan masukan dari atribut mentah (tanpa cast Eloquent/Carbon: dipanggil ribuan kali per halaman)
+        $r = $a->getAttributes();
+        $c = $a->getRelation('category')?->getAttributes() ?? [];
+        $sig = ($r['ownership'] ?? '') . '|' . ($r['purchase_price'] ?? '') . '|' . ($r['purchase_date'] ?? '') . '|' . ($r['useful_life_years'] ?? '') . '|' . ($r['residual_percent'] ?? '')
+            . '|' . ($c['useful_life_years'] ?? '') . '|' . ($c['residual_percent'] ?? '') . '|' . config('depreciation.threshold') . '|' . config('depreciation.default_residual_percent') . '|' . \App\Models\Category::defaultLifeYears();
+        if (isset($this->memo[$a]) && $this->memo[$a][0] === $sig) return $this->memo[$a][1];
+        return ($this->memo[$a] = [$sig, $this->buildProfile($a)])[1];
+    }
+
+    private function buildProfile(Asset $a): array
+    {
         $cost = round((float) $a->purchase_price, 2);
         $reason = match (true) {
             $a->ownership === 'rental' => 'rental',
@@ -42,7 +64,7 @@ class DepreciationService
     /** Jumlah bulan yang sudah disusutkan sampai $asOf (maksimum = umur). */
     public function months(Asset $a, Carbon $asOf): int
     {
-        $p = $this->profile($a);
+        $p = $this->prof($a);
         if (! $p['depreciable']) return 0;
         $stop = $a->retired_at && $a->retired_at->lt($asOf) ? $a->retired_at : $asOf;
         $m = ($stop->year - $p['start']->year) * 12 + ($stop->month - $p['start']->month) + 1;
@@ -51,14 +73,14 @@ class DepreciationService
 
     public function accumulated(Asset $a, Carbon $asOf): float
     {
-        $p = $this->profile($a);
+        $p = $this->prof($a);
         return $p['depreciable'] ? round($p['base'] * $this->months($a, $asOf) / $p['life_months'], 2) : 0.0;
     }
 
     /** Nilai buku pada posisi tanggal: 0 jika belum diperoleh, sudah dilepas/hilang, dibebankan, atau sewa. */
     public function bookValue(Asset $a, Carbon $asOf): float
     {
-        $p = $this->profile($a);
+        $p = $this->prof($a);
         if (! $p['depreciable'] || $asOf->lt($p['start'])) return 0.0;
         if ($a->retired_at && $asOf->gt($a->retired_at)) return 0.0;
         return round($p['cost'] - $this->accumulated($a, $asOf), 2);
@@ -67,7 +89,7 @@ class DepreciationService
     /** Nilai buku tepat pada tanggal pelepasan (untuk laba/rugi); null jika belum dilepas. */
     public function bookValueAtRetirement(Asset $a): ?float
     {
-        $p = $this->profile($a);
+        $p = $this->prof($a);
         if (! $a->retired_at || ! $p['depreciable']) return $a->retired_at ? 0.0 : null;
         return round($p['cost'] - $this->accumulated($a, $a->retired_at->copy()), 2);
     }
@@ -82,7 +104,7 @@ class DepreciationService
     /** Jadwal penyusutan per tahun kalender (tahun pertama & terakhir parsial). */
     public function schedule(Asset $a): array
     {
-        $p = $this->profile($a);
+        $p = $this->prof($a);
         if (! $p['depreciable']) return [];
         $last = $p['start']->copy()->addMonths($p['life_months'] - 1);
         $stop = $a->retired_at && $a->retired_at->lt($last) ? $a->retired_at->copy()->startOfMonth() : $last;
@@ -100,15 +122,24 @@ class DepreciationService
         return $rows;
     }
 
+    /** @var array<int, Carbon> */
+    private array $yearEnds = [];
+
+    /** 31 Desember suatu tahun (dipakai berulang untuk ribuan aset; hanya dibaca). */
+    private function yearEnd(int $year): Carbon
+    {
+        return $this->yearEnds[$year] ??= Carbon::create($year, 12, 31);
+    }
+
     /** Penyusutan yang dibebankan pada tahun tertentu. */
     public function expenseInYear(Asset $a, int $year): float
     {
-        return round($this->accumulated($a, Carbon::create($year, 12, 31)) - $this->accumulated($a, Carbon::create($year - 1, 12, 31)), 2);
+        return round($this->accumulated($a, $this->yearEnd($year)) - $this->accumulated($a, $this->yearEnd($year - 1)), 2);
     }
 
     public function statusLabel(Asset $a, Carbon $asOf): string
     {
-        $p = $this->profile($a);
+        $p = $this->prof($a);
         return match (true) {
             $p['reason'] === 'rental' => 'Sewa (tidak disusutkan)',
             $p['reason'] === 'no_cost' => 'Tanpa harga/tanggal beli',
@@ -123,12 +154,18 @@ class DepreciationService
     /** Apakah aset termasuk yang "dimiliki" pada posisi tanggal (sudah dibeli, belum dilepas, disusutkan). */
     public function isHeld(Asset $a, Carbon $asOf): bool
     {
-        $p = $this->profile($a);
+        $p = $this->prof($a);
         return $p['depreciable'] && $asOf->gte($p['start']) && ! ($a->retired_at && $asOf->gt($a->retired_at));
     }
 
     /** Total seluruh aset milik sendiri pada posisi tanggal. */
     public function totals(Carbon $asOf): array
+    {
+        // ribuan aset dihitung satu per satu: hasilnya di-cache sampai data aset/kategori/pengaturan berubah
+        return \App\Support\DataVersion::remember('depr.totals:' . $asOf->toDateString() . ':' . md5(json_encode(config('depreciation'))), 600, fn () => $this->computeTotals($asOf));
+    }
+
+    private function computeTotals(Carbon $asOf): array
     {
         $t = ['count' => 0, 'cost' => 0.0, 'accumulated' => 0.0, 'book' => 0.0, 'year_expense' => 0.0];
         foreach (Asset::with('category')->where('ownership', 'owned')->get() as $a) {
@@ -136,7 +173,7 @@ class DepreciationService
             if (! $this->isHeld($a, $asOf)) continue;
             $acc = $this->accumulated($a, $asOf);
             $t['count']++;
-            $t['cost'] += $this->profile($a)['cost'];
+            $t['cost'] += $this->prof($a)['cost'];
             $t['accumulated'] += $acc;
             $t['book'] += $this->bookValue($a, $asOf);
         }
@@ -146,8 +183,8 @@ class DepreciationService
     /** Baris laporan per aset untuk satu tahun (posisi 31 Desember). */
     public function yearRow(Asset $a, int $year): array
     {
-        $asOf = Carbon::create($year, 12, 31);
-        $p = $this->profile($a);
+        $asOf = $this->yearEnd($year);
+        $p = $this->prof($a);
         return [
             'profile' => $p, 'held' => $this->isHeld($a, $asOf),
             'accumulated' => $this->accumulated($a, $asOf), 'expense' => $this->expenseInYear($a, $year),
@@ -162,7 +199,7 @@ class DepreciationService
         $years = [];
         foreach ($assets as $a) {
             $name = $a->category?->name ?? 'Tanpa kategori';
-            $p = $this->profile($a);
+            $p = $this->prof($a);
             $out[$name]['count'] = ($out[$name]['count'] ?? 0) + 1;
             $out[$name]['cost'] = ($out[$name]['cost'] ?? 0) + ($p['depreciable'] ? $p['cost'] : 0);
             foreach ($this->schedule($a) as $row) {

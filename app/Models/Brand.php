@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Brand extends Model
 {
-    use SoftDeletes, Audited;
+    use SoftDeletes, Audited, \App\Models\Concerns\BumpsDataVersion;
     protected $guarded = [];
 
     protected static function booted(): void

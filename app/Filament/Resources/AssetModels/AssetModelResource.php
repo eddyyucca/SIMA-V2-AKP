@@ -52,7 +52,7 @@ class AssetModelResource extends Resource
             TextInput::make('name')->label('Nama model')->required()->maxLength(150)
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get) => $rule->where('brand_id', $get('brand_id')))
                 ->validationMessages(['unique' => 'Model ini sudah ada pada merek tersebut.']),
-            FileUpload::make('photo_path')->label('Foto model')->image()->maxSize(5120)->disk('public')->visibility('public')->directory('models')
+            FileUpload::make('photo_path')->label('Foto model')->image()->maxSize(5120)->disk('public')->imageResizeMode('contain')->imageResizeTargetWidth('1600')->imageResizeTargetHeight('1600')->imageResizeUpscale(false)->visibility('public')->directory('models')
                 ->helperText('Tampil pada semua aset bermodel ini yang belum punya foto sendiri.'),
             Textarea::make('default_specs')->label('Spesifikasi bawaan')->helperText('Terisi otomatis ke spesifikasi aset baru yang memakai model ini.'),
         ]);
@@ -61,7 +61,8 @@ class AssetModelResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->modifyQueryUsing(fn ($query) => $query->with(['brand', 'category'])->withCount('assets'))->columns([
-            \Filament\Tables\Columns\ImageColumn::make('photo_path')->label('')->disk('public')->circular(),
+            \Filament\Tables\Columns\ImageColumn::make('photo_path')->label('')->circular()->imageSize(40)->checkFileExistence(false)->extraImgAttributes(['loading' => 'lazy', 'decoding' => 'async'])
+                ->getStateUsing(fn ($record) => \App\Support\Thumb::url($record->photo_path, 96)),
             TextColumn::make('brand.name')->label('Merek')->searchable()->sortable(),
             TextColumn::make('name')->label('Model')->searchable()->sortable()->weight('bold'),
             TextColumn::make('category.name')->label('Kategori'),

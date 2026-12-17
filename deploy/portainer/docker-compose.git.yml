@@ -52,6 +52,26 @@ services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    shm_size: 256mb                      # bawaan Docker 64 MB: terlalu kecil untuk buffer & query paralel
+    # Tuning untuk server kecil-menengah (±2–4 GB RAM untuk Postgres). Bawaan Postgres dibuat untuk mesin 512 MB.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - random_page_cost=1.1             # penyimpanan SSD
+      - -c
+      - jit=off                          # JIT memperlambat query pendek ala aplikasi web
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - checkpoint_completion_target=0.9
     ports:
       - "127.0.0.1:${DB_HOST_PORT:-5446}:5432"      # untuk DBeaver lewat SSH tunnel (hanya localhost server)
     environment:
