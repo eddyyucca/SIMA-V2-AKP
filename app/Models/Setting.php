@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 /** Pengaturan aplikasi (key-value), perubahan tercatat di audit log. */
 class Setting extends Model
 {
-    use Audited;
+    use Audited, \App\Models\Concerns\BumpsDataVersion;
 
     protected $guarded = [];
 
@@ -42,6 +42,7 @@ class Setting extends Model
     private static function forgetCache(): void
     {
         Cache::forget('app_settings');
+        \App\Support\DataVersion::bump();   // pengaturan (mis. umur penyusutan bawaan) memengaruhi hasil hitungan yang di-cache
         app()->forgetInstance(self::MEMO);
     }
 

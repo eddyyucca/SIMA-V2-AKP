@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Asset extends Model
 {
-    use SoftDeletes, Audited, Concerns\HasUniqueSerial;
+    use SoftDeletes, Audited, Concerns\HasUniqueSerial, \App\Models\Concerns\BumpsDataVersion, \App\Models\Concerns\WarmsPhotoThumbs;
     protected $guarded = [];
     protected $casts = ['agent_last_seen' => 'datetime', 'purchase_date' => 'date', 'warranty_until' => 'date', 'documents' => 'array', 'spec_data' => 'array', 'purchase_price' => 'decimal:2',
         'rental_start' => 'date', 'rental_end' => 'date', 'returned_at' => 'date', 'retired_at' => 'date', 'installed_at' => 'datetime', 'rental_monthly_cost' => 'decimal:2', 'rental_deposit' => 'decimal:2'];

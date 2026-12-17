@@ -34,6 +34,7 @@ Route::get('/hardware/{id}/agent', function (string $id) {
 })->whereNumber('id');
 
 Route::middleware([Authenticate::class])->group(function () {
+    Route::get('/thumb/{size}/{path}', [\App\Http\Controllers\ThumbController::class, 'show'])->whereNumber('size')->where('path', '.+')->name('thumb');
     Route::get('/agent/ekspor/rollout.csv', [\App\Http\Controllers\AgentExportController::class, 'rollout'])->name('agent.export.rollout');
     Route::get('/agent/ekspor/peringatan.csv', [\App\Http\Controllers\AgentExportController::class, 'alerts'])->name('agent.export.alerts');
     Route::get('/agent/ekspor/anomali.csv', [\App\Http\Controllers\AgentExportController::class, 'anomalies'])->name('agent.export.anomalies');

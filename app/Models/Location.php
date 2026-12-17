@@ -8,6 +8,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Location extends Model
 {
-    use SoftDeletes, Audited;
+    use SoftDeletes, Audited, \App\Models\Concerns\BumpsDataVersion;
     protected $guarded = [];
 }

@@ -174,7 +174,7 @@ class AssetResource extends Resource
                     ->helperText('Terisi otomatis dari kategori; boleh diubah untuk aset ini.'),
             ]),
             Section::make('Foto & Dokumen')->columns(2)->schema([
-                FileUpload::make('photo_path')->label('Foto aset (cadangan)')->helperText('Foto Model otomatis ditampilkan untuk semua aset bermodel tersebut dan menimpa foto ini. Foto ini hanya dipakai bila Model belum punya foto.')->image()->maxSize(5120)->disk('public')->visibility('public')->directory('assets'),
+                FileUpload::make('photo_path')->label('Foto aset (cadangan)')->helperText('Foto Model otomatis ditampilkan untuk semua aset bermodel tersebut dan menimpa foto ini. Foto ini hanya dipakai bila Model belum punya foto.')->image()->maxSize(5120)->disk('public')->imageResizeMode('contain')->imageResizeTargetWidth('1600')->imageResizeTargetHeight('1600')->imageResizeUpscale(false)->visibility('public')->directory('assets'),
                 FileUpload::make('documents')->label('Dokumen (invoice, garansi)')->multiple()->maxSize(5120)
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->disk('public')->visibility('public')->directory('asset-docs')->downloadable()->openable(),
                 Textarea::make('notes')->label('Catatan')->columnSpanFull(),
@@ -186,7 +186,8 @@ class AssetResource extends Resource
     {
         return $table->modifyQueryUsing(fn ($query) => $query->where('ownership', 'owned')->with(['category', 'employee', 'location', 'reservationItem.plan', 'modelRef', 'parent']))
             ->columns([
-                ImageColumn::make('photo')->label('')->disk('public')->circular()->getStateUsing(fn ($record) => $record->displayPhoto())->toggleable(),
+                ImageColumn::make('photo')->label('')->circular()->imageSize(40)->checkFileExistence(false)->extraImgAttributes(['loading' => 'lazy', 'decoding' => 'async'])
+                    ->getStateUsing(fn ($record) => \App\Support\Thumb::url($record->displayPhoto(), 96))->toggleable(),
                 TextColumn::make('asset_tag')->label('Kode')->searchable()->sortable()->weight('bold')->copyable(),
                 TextColumn::make('category.name')->label('Kategori')->searchable()->sortable(),
                 TextColumn::make('brand')->label('Merek / Model')->formatStateUsing(fn ($state, $record) => trim("{$record->brand} {$record->model}"))->searchable(['brand', 'model']),
@@ -213,17 +214,17 @@ class AssetResource extends Resource
                 SelectFilter::make('category_id')->label('Kategori')->searchable()
                     ->options(fn () => Category::where('type', 'asset')->orderBy('name')->pluck('name', 'id')->all()),
                 SelectFilter::make('spec_name')->label('Name Asset')->searchable()
-                    ->options(fn () => Asset::query()->whereNotNull('spec_data')->pluck('spec_data')->map(fn ($d) => trim((string) data_get($d, 'name')))->filter()->unique()->sort()->mapWithKeys(fn ($v) => [$v => $v])->all())
+                    ->options(fn () => \App\Support\DataVersion::remember('assets.filter.spec_name', 600, fn () => collect(\DB::select("select distinct trim(spec_data->>'name') as n from assets where deleted_at is null and spec_data is not null and trim(coalesce(spec_data->>'name', '')) <> '' order by 1"))->pluck('n')->mapWithKeys(fn ($v) => [$v => $v])->all()))
                     ->query(fn ($query, array $data) => filled($data['value'] ?? null) ? $query->whereRaw("spec_data->>'name' = ?", [$data['value']]) : $query),
                 SelectFilter::make('status')->label('Status')->options(Asset::STATUSES),
                 SelectFilter::make('condition')->label('Kondisi')->options(Asset::CONDITIONS),
                 SelectFilter::make('brand_id')->label('Merek')->searchable()
-                    ->options(fn () => Brand::whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('brand_id')->select('brand_id'))->orderBy('name')->pluck('name', 'id')->all()),
+                    ->options(fn () => \App\Support\DataVersion::remember('assets.filter.brand', 600, fn () => Brand::whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('brand_id')->select('brand_id'))->orderBy('name')->pluck('name', 'id')->all())),
                 SelectFilter::make('asset_model_id')->label('Model')->searchable()
-                    ->options(fn () => AssetModel::with('brand')->whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('asset_model_id')->select('asset_model_id'))->get()
-                        ->mapWithKeys(fn ($m) => [$m->id => trim("{$m->brand?->name} {$m->name}")])->sort()->all()),
+                    ->options(fn () => \App\Support\DataVersion::remember('assets.filter.model', 600, fn () => AssetModel::with('brand')->whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('asset_model_id')->select('asset_model_id'))->get()
+                        ->mapWithKeys(fn ($m) => [$m->id => trim("{$m->brand?->name} {$m->name}")])->sort()->all())),
                 SelectFilter::make('location_id')->label('Lokasi')->searchable()
-                    ->options(fn () => Location::whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('location_id')->select('location_id'))->orderBy('name')->pluck('name', 'id')->all()),
+                    ->options(fn () => \App\Support\DataVersion::remember('assets.filter.location', 600, fn () => Location::whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('location_id')->select('location_id'))->orderBy('name')->pluck('name', 'id')->all())),
                 // sakelar yang dipakai tautan Dashboard: sama dengan hitungan "aset aktif" di kartu (bukan scrap / dikembalikan)
                 \Filament\Tables\Filters\Filter::make('tanpa_pemegang')->label('Tanpa pemegang')->query(fn ($query) => $query->unheld()),
                 \Filament\Tables\Filters\Filter::make('di_lokasi')->label('Dipakai di lokasi (tanpa penerima)')->query(fn ($query) => $query->placedAtLocation()),

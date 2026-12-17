@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Department extends Model
 {
-    use SoftDeletes, Audited;
+    use SoftDeletes, Audited, \App\Models\Concerns\BumpsDataVersion;
     protected $guarded = [];
     protected $casts = ['hris_synced_at' => 'datetime'];
 
