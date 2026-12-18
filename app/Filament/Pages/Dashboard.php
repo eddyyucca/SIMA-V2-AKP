@@ -88,7 +88,9 @@ class Dashboard extends BaseDashboard
     {
         // memuat seluruh aset aktif lalu menghitung nilai buku satu per satu: di-cache sampai data aset/karyawan/kategori berubah
         // Cache produksi tidak boleh membaca objek (cache.serializable_classes = false): simpan array biasa, bungkus Collection sesudah dibaca.
-        $d = \App\Support\DataVersion::remember("dash.dept:{$this->deptCategory}:{$this->deptValue}:" . now()->format('Y-m'), 600, function () {
+        // Kunci "v2": entri cache lama (berisi objek Collection, dari sebelum perbaikan ini) tidak pernah dibaca lagi,
+        // jadi tidak ada lagi error "htmlspecialchars(): array given" sesaat setelah update dipasang.
+        $d = \App\Support\DataVersion::remember("dash.dept.v2:{$this->deptCategory}:{$this->deptValue}:" . now()->format('Y-m'), 600, function () {
             $d = $this->computeDepartmentData();
             return ['rows' => $d['rows']->all(), 'topCats' => $d['topCats']->all(), 'count' => $d['count'], 'value' => $d['value'], 'categories' => $d['categories']->all()];
         });
