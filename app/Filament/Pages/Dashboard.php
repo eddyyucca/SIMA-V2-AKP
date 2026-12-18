@@ -92,7 +92,16 @@ class Dashboard extends BaseDashboard
         // jadi tidak ada lagi error "htmlspecialchars(): array given" sesaat setelah update dipasang.
         $d = \App\Support\DataVersion::remember("dash.dept.v2:{$this->deptCategory}:{$this->deptValue}:" . now()->format('Y-m'), 600, function () {
             $d = $this->computeDepartmentData();
-            return ['rows' => $d['rows']->all(), 'topCats' => $d['topCats']->all(), 'count' => $d['count'], 'value' => $d['value'], 'categories' => $d['categories']->all()];
+
+            // Ubah SEMUA isi (termasuk Model / Collection / stdClass di dalamnya) menjadi array murni,
+            // karena cache produksi tidak boleh berisi objek apa pun, sedalam apa pun letaknya.
+            return json_decode(json_encode([
+                'rows'       => $d['rows'],
+                'topCats'    => $d['topCats'],
+                'count'      => $d['count'],
+                'value'      => $d['value'],
+                'categories' => $d['categories'],
+            ]), true);
         });
         return ['rows' => collect($d['rows']), 'topCats' => collect($d['topCats']), 'count' => $d['count'], 'value' => $d['value'], 'categories' => collect($d['categories'])];
     }
