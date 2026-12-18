@@ -87,7 +87,12 @@ class Dashboard extends BaseDashboard
     public function departmentData(): array
     {
         // memuat seluruh aset aktif lalu menghitung nilai buku satu per satu: di-cache sampai data aset/karyawan/kategori berubah
-        return \App\Support\DataVersion::remember("dash.dept:{$this->deptCategory}:{$this->deptValue}:" . now()->format('Y-m'), 600, fn () => $this->computeDepartmentData());
+        // Cache produksi tidak boleh membaca objek (cache.serializable_classes = false): simpan array biasa, bungkus Collection sesudah dibaca.
+        $d = \App\Support\DataVersion::remember("dash.dept:{$this->deptCategory}:{$this->deptValue}:" . now()->format('Y-m'), 600, function () {
+            $d = $this->computeDepartmentData();
+            return ['rows' => $d['rows']->all(), 'topCats' => $d['topCats']->all(), 'count' => $d['count'], 'value' => $d['value'], 'categories' => $d['categories']->all()];
+        });
+        return ['rows' => collect($d['rows']), 'topCats' => collect($d['topCats']), 'count' => $d['count'], 'value' => $d['value'], 'categories' => collect($d['categories'])];
     }
 
     private function computeDepartmentData(): array

@@ -107,4 +107,25 @@ class Qa77_PerformanceTest extends QaTestCase
             $this->assertTrue($has($t, $c), "$t.$c belum berindeks");
         }
     }
+
+    /** Cache produksi (database) melarang objek: nilai yang di-cache harus array/skalar, dan hasilnya tetap Collection setelah dibaca. */
+    public function test_dashboard_cache_survives_real_serialization_without_objects(): void
+    {
+        config(['cache.stores.array.serialize' => true, 'cache.serializable_classes' => false]);
+        Cache::purge('array');
+        $this->as($this->admin());
+
+        $dash = \Livewire\Livewire::test(\App\Filament\Pages\Dashboard::class)->instance();
+        $fresh = $dash->departmentData();
+        $cached = $dash->departmentData();                       // kedua kali dibaca dari cache yang benar-benar diserialisasi
+
+        foreach (['rows', 'topCats', 'categories'] as $k) {
+            $this->assertInstanceOf(\Illuminate\Support\Collection::class, $cached[$k]);
+            $this->assertSame($fresh[$k]->all(), $cached[$k]->all());
+        }
+        $this->get(\App\Filament\Pages\Dashboard::getUrl())->assertOk();
+        $this->get(\App\Filament\Pages\Dashboard::getUrl())->assertOk();   // request kedua: kena cache
+        $dep = app(DepreciationService::class);
+        $this->assertSame($dep->totals(now()), $dep->totals(now()));
+    }
 }
