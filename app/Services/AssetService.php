@@ -260,11 +260,19 @@ class AssetService
             $a = Asset::query()->lockForUpdate()->findOrFail($asset->id);
             $old = $a->status;
             if ($old === $status) throw new InvalidArgumentException('Status aset sudah ' . Asset::STATUSES[$status] . '.');
-            if (in_array($status, ['deployed', 'borrowed'], true) && ! $a->employee_id) {
+            // aset yang ditempatkan di lokasi memang tanpa pemegang: boleh kembali Dipakai (mis. setelah Hilang), tetapi ke Tersedia harus lewat Checkin
+            $placed = ! $a->employee_id && $a->hasOpenPlacement();
+            if (in_array($status, ['deployed', 'borrowed'], true) && ! $a->employee_id && ! ($placed && $status === 'deployed')) {
                 throw new InvalidArgumentException('Aset belum punya pemegang. Gunakan Checkout agar penerima dan BAST tercatat.');
             }
             if ($status === 'available' && $a->employee_id) {
                 throw new InvalidArgumentException('Aset masih dipegang ' . ($a->employee?->name ?? 'karyawan') . '. Gunakan Checkin agar pengembalian tercatat di riwayat.');
+            }
+
+            if ($status === 'available' && $placed) {
+                throw new InvalidArgumentException($old === 'deployed'
+                    ? 'Aset masih ditempatkan di lokasi. Gunakan Checkin agar pengembalian tercatat di riwayat.'
+                    : 'Aset masih tercatat ditempatkan di lokasi. Ubah dulu ke Dipakai, lalu gunakan Checkin agar pengembalian tercatat di riwayat.');
             }
 
             if ($status === 'repair') {

@@ -55,6 +55,7 @@ class StockService
                     'install' => $locked instanceof Component ? [0, -$qty] : throw new InvalidArgumentException('Hanya komponen yang bisa dipasang.'),
                     'uninstall' => $locked instanceof Component ? [0, $qty] : throw new InvalidArgumentException('Hanya komponen yang bisa dilepas.'),
                     'adjust' => [$qty, $qty],
+                    default => throw new InvalidArgumentException("Tipe $type tidak valid."),
                 };
                 if ($type === 'out' && $locked instanceof Accessory && empty($meta['from_plan'])) {
                     $reserved = (int) \App\Models\ArrivalPlanItem::where('accessory_id', $locked->id)->whereIn('status', \App\Models\ArrivalPlanItem::RESERVING)->sum('qty');

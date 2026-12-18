@@ -22,7 +22,8 @@ class LinkAssetModels extends Command
 
         $linked = 0;
         // simpan memicu logika "teks → master" di Asset::booted (membuat Model bila belum ada)
-        $q->orderBy('id')->each(function (Asset $a) use (&$linked) {
+        // eachById: baris yang sudah ditautkan keluar dari saringan, jadi halaman berbasis offset akan melewatkan sebagian data
+        $q->eachById(function (Asset $a) use (&$linked) {
             $a->save();
             if ($a->asset_model_id) $linked++;
         });

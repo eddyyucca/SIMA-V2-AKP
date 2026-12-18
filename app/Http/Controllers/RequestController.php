@@ -323,7 +323,7 @@ class RequestController extends Controller
         $employee = $this->resolveEmployee($request, true);
 
         $validated = $request->validate([
-            'type'           => 'nullable|in:ITR,BAK,SURAT_JALAN,TICKET_SISTEM,WO,PEMINJAMAN_ASET',
+            'type'           => 'required|in:ITR,BAK,SURAT_JALAN,TICKET_SISTEM,WO,PEMINJAMAN_ASET',
             'title'          => (in_array($request->type, ['TT', 'WO'], true) ? 'nullable' : 'required') . '|string|max:255',
             'category'       => ($request->type === 'TICKET_SISTEM' ? ['required', Rule::in(self::TICKET_CATEGORIES)] : 'nullable'),
             // NIK wajib angka saja; wajib diisi untuk semua tipe kecuali Surat Jalan, tetapi hanya bila NIK-nya belum ada di database karyawan
@@ -348,6 +348,7 @@ class RequestController extends Controller
             // Wajib upload foto khusus tipe Surat Jalan & BAK (Ticket Sistem & Peminjaman Aset: opsional)
             'attachment'     => (in_array($request->type, ['SURAT_JALAN', 'BAK'], true) ? 'required' : 'nullable') . '|image|mimes:jpeg,png,jpg,gif|max:5120',
         ], [
+            'type.required' => 'Jenis request wajib dipilih.',
             'attachment.required' => 'Foto wajib diupload sebelum submit.',
             'employee_nik.regex' => 'NIK hanya boleh berisi angka (tanpa huruf, spasi, atau tanda baca).',
             'employee_nik.required' => 'NIK karyawan ini belum ada di database. Isi NIK (angka saja).',
@@ -575,10 +576,8 @@ class RequestController extends Controller
             app(RequestLifecycle::class)->notifyIt($item);
         }
 
-        // request yang belum pernah disetujui belum punya nomor tiket: pakai judul / jenisnya supaya pesan tidak menulis Request ""
-        $ref = $item->ticket_number ?: ($item->title ?: ($item->type ?: 'Request'));
-        $message = 'Request "' . $ref . '" berhasil diperbarui';
-        $message .= $item->status === 'Pending' ? ' dan dikirim ulang ke Tim IT untuk ditinjau.' : '.';
+        $message = 'Request "' . $this->requestRef($item) . '" berhasil diperbarui';
+        $message .= $isResubmission ? ' dan dikirim ulang ke Tim IT untuk ditinjau.' : '.';
 
         if ($request->expectsJson()) {
             return response()->json(['success' => true, 'message' => $message]);
@@ -782,7 +781,13 @@ class RequestController extends Controller
         }
         $item->delete();
 
-        return back()->with('success', 'Request "' . $item->ticket_number . '" berhasil dihapus.');
+        return back()->with('success', 'Request "' . $this->requestRef($item) . '" berhasil dihapus.');
+    }
+
+    /** Sebutan request dalam pesan: yang belum pernah disetujui belum punya nomor tiket, jadi dipakai judul / jenisnya (bukan Request ""). */
+    private function requestRef(ITRequest $item): string
+    {
+        return $item->ticket_number ?: ($item->title ?: ($item->type ?: 'Request'));
     }
 
     // 8. Hapus beberapa request sekaligus (khusus Super Admin - admin biasa tidak lagi bisa hapus massal)

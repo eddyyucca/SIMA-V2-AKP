@@ -68,9 +68,10 @@ class InventoryAudit extends Command
         foreach (Component::withTrashed()->get() as $c) {
             $m = $c->movements;
             $in = $m->whereIn('type', ['in', 'adjust'])->sum('qty');
+            $out = $m->where('type', 'out')->sum('qty');      // komponen yang dikeluarkan mengurangi total dan tersedia
             $inst = $m->where('type', 'install')->sum('qty') - $m->where('type', 'uninstall')->sum('qty');
-            $this->check((int) $c->qty_total === (int) $in, "Komponen '{$c->name}': total {$c->qty_total} != masuk {$in}");
-            $this->check((int) $c->qty_available === (int) ($in - $inst), "Komponen '{$c->name}': tersedia {$c->qty_available} != " . ($in - $inst));
+            $this->check((int) $c->qty_total === (int) ($in - $out), "Komponen '{$c->name}': total {$c->qty_total} != " . ($in - $out));
+            $this->check((int) $c->qty_available === (int) ($in - $out - $inst), "Komponen '{$c->name}': tersedia {$c->qty_available} != " . ($in - $out - $inst));
         }
     }
 
@@ -177,7 +178,7 @@ class InventoryAudit extends Command
             }
             if ($a->employee_id) {
                 $this->check(in_array($a->status, ['deployed', 'borrowed', 'repair', 'lost'], true), "Aset {$a->asset_tag}: dipegang tapi status {$a->status}");
-            } else {
+            } elseif (! ($a->status === 'deployed' && $last?->type === 'checkout')) {   // checkout tanpa penerima = ditempatkan di lokasi, sah berstatus Dipakai
                 $this->check(in_array($a->status, ['available', 'repair', 'lost', 'disposed', 'returned'], true), "Aset {$a->asset_tag}: tanpa pemegang tapi status {$a->status}");
             }
         }

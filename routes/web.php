@@ -33,8 +33,11 @@ Route::get('/hardware/{id}/agent', function (string $id) {
     return $newId ? redirect(\App\Filament\Resources\AgentMonitor\AgentMonitorResource::getUrl('view', ['record' => $newId])) : redirect('/admin');
 })->whereNumber('id');
 
-Route::middleware([Authenticate::class])->group(function () {
-    Route::get('/thumb/{size}/{path}', [\App\Http\Controllers\ThumbController::class, 'show'])->whereNumber('size')->where('path', '.+')->name('thumb');
+// Thumbnail hanya butuh login: dimuat sebagai gambar di halaman, jadi tidak ikut mengalihkan ke Portal / Ganti Password.
+Route::get('/thumb/{size}/{path}', [\App\Http\Controllers\ThumbController::class, 'show'])->whereNumber('size')->where('path', '.+')->middleware(Authenticate::class)->name('thumb');
+
+// Unduhan dan dokumen: aturan sesi sama dengan panel /admin (sesi Portal masih sah, password awal sudah diganti).
+Route::middleware([Authenticate::class, \App\Http\Middleware\EnforcePortalSession::class, \App\Http\Middleware\ForcePasswordChange::class])->group(function () {
     Route::get('/agent/ekspor/rollout.csv', [\App\Http\Controllers\AgentExportController::class, 'rollout'])->name('agent.export.rollout');
     Route::get('/agent/ekspor/peringatan.csv', [\App\Http\Controllers\AgentExportController::class, 'alerts'])->name('agent.export.alerts');
     Route::get('/agent/ekspor/anomali.csv', [\App\Http\Controllers\AgentExportController::class, 'anomalies'])->name('agent.export.anomalies');

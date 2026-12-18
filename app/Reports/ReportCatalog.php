@@ -77,10 +77,12 @@ class ReportCatalog
             case 'asset_history':
                 $rows = [];
                 foreach (AssetAssignment::with(['asset', 'from', 'to'])->orderBy('assigned_at')->get() as $a)
-                    $rows[] = [$a->asset?->asset_tag, $dt($a->assigned_at), AssetAssignment::TYPES[$a->type], $a->from?->name ?? 'Gudang IT', $a->to?->name ?? 'Gudang IT', $a->hasDocument() ? $a->bast_number : ($a->notes ?: 'Pengembalian (tanpa BAST)')];
+                    $rows[] = [$a->assigned_at, [$a->asset?->asset_tag, $dt($a->assigned_at), AssetAssignment::TYPES[$a->type], $a->from?->name ?? 'Gudang IT', $a->to?->name ?? 'Gudang IT', $a->hasDocument() ? $a->bast_number : ($a->notes ?: 'Pengembalian (tanpa BAST)')]];
                 foreach (Repair::with('asset')->orderBy('reported_at')->get() as $r)
-                    $rows[] = [$r->asset?->asset_tag, $dt($r->reported_at), 'Perbaikan', '-', '-', $r->issue . ' → ' . ($r->action ?: '-')];
-                usort($rows, fn ($x, $y) => [$x[0], $x[1]] <=> [$y[0], $y[1]]);
+                    $rows[] = [$r->reported_at, [$r->asset?->asset_tag, $dt($r->reported_at), 'Perbaikan', '-', '-', $r->issue . ' → ' . ($r->action ?: '-')]];
+                // urut per aset lalu waktu sebenarnya (teks d/m/Y tidak bisa diurutkan sebagai tanggal)
+                usort($rows, fn ($x, $y) => [$x[1][0], $x[0]?->getTimestamp()] <=> [$y[1][0], $y[0]?->getTimestamp()]);
+                $rows = array_column($rows, 1);
                 return ['Riwayat Aset', ['Aset', 'Waktu', 'Kejadian', 'Dari', 'Kepada', 'Keterangan'], $rows];
 
             case 'stock':

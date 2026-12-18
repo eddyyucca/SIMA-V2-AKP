@@ -8,7 +8,7 @@ use App\Models\Employee;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Aset yang sedang dipegang seorang karyawan (dikunci NIK, termasuk alias), untuk aplikasi lain (HRIS offboarding).
+ * Aset yang sedang dipegang seorang karyawan (dikunci NIK utama; NIK lokal diselaraskan dengan HRIS oleh hris:sync-employees), untuk aplikasi lain (HRIS offboarding).
  * Bentuk respons SAMA dengan SIMA lama; hanya data ringkas, tanpa harga atau nomor seri.
  */
 class EmployeeAssetsIntegrationController extends Controller

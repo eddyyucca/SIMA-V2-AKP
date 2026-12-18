@@ -158,7 +158,7 @@ class AgentHelperController extends Controller
                     'id' => $open->id,
                     'status' => 'open',
                     'started_at' => $open->started_at?->toIso8601String(),
-                    'started_by' => $open->starter?->display_name ?: trim(($open->starter?->first_name ?? '').' '.($open->starter?->last_name ?? '')),
+                    'started_by' => (string) $open->starter?->name,
                 ],
                 'messages' => $this->messagesAfter($open, $after),
             ];
@@ -190,7 +190,7 @@ class AgentHelperController extends Controller
             'id' => $m->id,
             'sender' => $m->sender,
             'name' => $m->sender === 'it'
-                ? ($m->author?->display_name ?: trim(($m->author?->first_name ?? '').' '.($m->author?->last_name ?? '')) ?: 'IT')
+                ? ($m->author?->name ?: 'IT')
                 : null,
             'body' => $m->body,
             'created_at' => $m->created_at?->toIso8601String(),
