@@ -34,10 +34,6 @@
     $svg = fn ($k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' . $icons[$k] . '"/></svg>';
     $actIcon = ['checkout' => ['out', 'var(--akp-blue)'], 'checkin' => ['check', 'var(--akp-teal)'], 'transfer' => ['user', 'var(--akp-sky)'], 'stock' => ['box', 'var(--akp-navy)']];
 
-    $lowUrl = fn (string $res) => $res::getUrl() . '?' . http_build_query(['filters' => ['low' => ['isActive' => '1']]]);
-    $lowByKind = $d['lowStock']->groupBy('kind')->map->count();
-    $lowMain = $lowByKind->has('Accessory') || $lowByKind->isEmpty() ? $lowUrl(\App\Filament\Resources\Accessories\AccessoryResource::class)
-        : ($lowByKind->has('Consumable') ? $lowUrl(\App\Filament\Resources\Consumables\ConsumableResource::class) : $lowUrl(\App\Filament\Resources\Components\ComponentResource::class));
     $catTotal = max($d['byCategory']->sum(), 1);
     $locMax = max($d['byLocation']->max() ?? 1, 1);
     $alertCount = $d['lowStock']->count() + $d['licenses']->count() + $d['warranty']->count() + $d['lateRepairs']->count() + $d['resignedHolding']->count() + $d['overSeats']->count() + $d['rentalExpiring']->count() + $d['arrivalsAtRisk']->count();
@@ -61,7 +57,7 @@
     .pd-btn.primary:hover{filter:brightness(1.06)}
     .pd-btn svg{width:20px;height:20px}
     .pd-grid{display:grid;gap:24px;margin-top:24px}
-    .pd-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+    .pd-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
     @media(max-width:1080px){.pd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:640px){.pd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pd-kpi .pd-val{font-size:1.5rem}}
     .pd-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:.2s}
@@ -278,23 +274,6 @@
         @endforeach
         <div class="pd-card hover pd-kpi pd-stretch">
             <div class="top">
-                <div class="pd-label">Stok ≤ minimum</div>
-                <div class="pd-ico" style="background:{{ $d['lowStock']->count() ? 'linear-gradient(135deg,var(--akp-danger),#e25555)' : 'linear-gradient(135deg,var(--akp-blue),var(--akp-sky))' }}">{!! $svg('alert') !!}</div>
-            </div>
-            <div class="pd-val"><a class="pd-main" href="{{ $lowMain }}">{{ $d['lowStock']->count() }}<small>item</small></a></div>
-            <div class="pd-sub">{{ $d['lowStock']->count() ? 'perlu dibeli segera' : 'stok aman' }}
-                @if($lowByKind->isNotEmpty())
-                    <br>@foreach(['Accessory' => \App\Filament\Resources\Accessories\AccessoryResource::class, 'Consumable' => \App\Filament\Resources\Consumables\ConsumableResource::class, 'Komponen' => \App\Filament\Resources\Components\ComponentResource::class] as $kind => $res)
-                        @if($lowByKind->has($kind))<a class="pd-over" href="{{ $lowUrl($res) }}">{{ $kind }} {{ $lowByKind[$kind] }}</a>{{ ! $loop->last ? ' · ' : '' }}@endif
-                    @endforeach
-                @endif
-            </div>
-            <div style="margin-top:12px">
-                <span class="pd-badge" style="background:{{ $d['lowStock']->count() ? 'rgba(214,69,69,.10);color:#b13a3a' : 'rgba(47,169,155,.12);color:#17766b' }}">{{ $d['lowStock']->count() ? 'Perlu tindakan' : 'Terkendali' }}</span>
-            </div>
-        </div>
-        <div class="pd-card hover pd-kpi pd-stretch">
-            <div class="top">
                 <div class="pd-label">Nilai buku aset</div>
                 <div class="pd-ico" style="background:linear-gradient(135deg,var(--akp-sky),var(--akp-sky))">{!! $svg('coin') !!}</div>
             </div>
@@ -488,14 +467,42 @@
 
             <details style="margin-top:16px">
                 <summary style="cursor:pointer;font-size:.85rem;color:var(--mute);font-weight:600">Lihat tabel per bulan &amp; cara perhitungan</summary>
-                <div style="overflow-x:auto">
-                <table class="pd-sp-tbl">
-                    <thead><tr><th>Bulan</th><th>CAPEX</th><th>OPEX</th><th>Total</th></tr></thead>
-                    <tbody>
-                    @foreach($sp['months'] as $m => $v)<tr><td>{{ $mon($m) }} {{ $sp['year'] }}</td><td>{{ $rp($v['capex']) }}</td><td>{{ $rp($v['opex']) }}</td><td>{{ $rp($v['capex'] + $v['opex']) }}</td></tr>@endforeach
-                    <tr style="font-weight:700"><td>Total</td><td>{{ $rp($sp['capex']) }}</td><td>{{ $rp($sp['opex']) }}</td><td>{{ $rp($sp['total']) }}</td></tr>
-                    </tbody>
-                </table>
+                {{-- pilih bulan: "Semua bulan" = ringkasan 12 bulan; satu bulan = rincian per pos belanja bulan itu --}}
+                <div x-data="{ m: '' }">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px">
+                        <span class="pd-sub" style="margin:0" x-text="m ? 'Rincian per pos belanja' : 'Ringkasan per bulan, {{ $sp['year'] }}'">Ringkasan per bulan, {{ $sp['year'] }}</span>
+                        <div class="pd-ctl">
+                            <select x-model="m" aria-label="Bulan">
+                                <option value="">Semua bulan</option>
+                                @foreach($sp['months'] as $m => $v)<option value="{{ $m }}">{{ \Illuminate\Support\Carbon::create(2000, $m, 1)->translatedFormat('F') }} {{ $sp['year'] }}{{ $v['capex'] + $v['opex'] > 0 ? '' : ' (kosong)' }}</option>@endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto" x-show="m === ''">
+                    <table class="pd-sp-tbl">
+                        <thead><tr><th>Bulan</th><th>CAPEX</th><th>OPEX</th><th>Total</th></tr></thead>
+                        <tbody>
+                        @foreach($sp['months'] as $m => $v)<tr><td><a href="#" class="pd-mxl" @click.prevent="m = '{{ $m }}'">{{ $mon($m) }} {{ $sp['year'] }}</a></td><td>{{ $rp($v['capex']) }}</td><td>{{ $rp($v['opex']) }}</td><td>{{ $rp($v['capex'] + $v['opex']) }}</td></tr>@endforeach
+                        <tr style="font-weight:700"><td>Total</td><td>{{ $rp($sp['capex']) }}</td><td>{{ $rp($sp['opex']) }}</td><td>{{ $rp($sp['total']) }}</td></tr>
+                        </tbody>
+                    </table>
+                    </div>
+                    @foreach($sp['months'] as $m => $v)
+                        <div style="overflow-x:auto" x-show="m === '{{ $m }}'" x-cloak>
+                        <table class="pd-sp-tbl">
+                            <thead><tr><th>Pos belanja · {{ \Illuminate\Support\Carbon::create(2000, $m, 1)->translatedFormat('F') }} {{ $sp['year'] }}</th><th>Jenis</th><th>Nilai</th><th>Porsi</th></tr></thead>
+                            <tbody>
+                            @foreach($sp['lines'] as $line)
+                                @php $val = (float) $line['monthly'][$m]; $monthTotal = $v['capex'] + $v['opex']; @endphp
+                                <tr style="{{ $val > 0 ? '' : 'color:var(--mute)' }}"><td>{{ $line['label'] }}</td><td>{{ strtoupper($line['kind']) }}</td><td>{{ $val > 0 ? $rp($val) : '–' }}</td><td>{{ $monthTotal > 0 && $val > 0 ? round($val / $monthTotal * 100) . '%' : '' }}</td></tr>
+                            @endforeach
+                            <tr style="font-weight:700"><td>Total CAPEX</td><td></td><td>{{ $rp($v['capex']) }}</td><td></td></tr>
+                            <tr style="font-weight:700"><td>Total OPEX</td><td></td><td>{{ $rp($v['opex']) }}</td><td></td></tr>
+                            <tr style="font-weight:800"><td>Total {{ $mon($m) }}</td><td></td><td>{{ $rp($v['capex'] + $v['opex']) }}</td><td></td></tr>
+                            </tbody>
+                        </table>
+                        </div>
+                    @endforeach
                 </div>
                 <p class="pd-sub" style="margin-top:10px;line-height:1.5">
                     <b>CAPEX</b>: pembelian aset milik sendiri (tanggal beli, termasuk yang sudah scrap), pembelian komponen/upgrade, dan lisensi perpetual.

@@ -227,16 +227,25 @@
     @endif
 
     <div style="{{ $card }}">
-        <h4 style="font-weight:700;margin-bottom:6px">Komponen terpasang <span style="font-weight:400;font-size:12px;color:#888">(kelengkapan aset; tampil di BAST pemegang)</span></h4>
-        @php $bastNow = app(\App\Services\AssetService::class)->currentHolderBast($a); @endphp
+        @php
+            $bastNow = app(\App\Services\AssetService::class)->currentHolderBast($a);
+            $parts = $a->installedComponentsDetailed();
+            $accs = $a->attachedAccessories();
+        @endphp
+        <div class="ad-sec-h"><h4>Kelengkapan aset</h4><span class="ad-count">Komponen terpasang &amp; accessories · tampil di BAST pemegang · {{ $parts->count() + $accs->count() }} item</span></div>
         <ul style="font-size:14px;list-style:disc;padding-left:20px">
-            @forelse($a->installedComponentsDetailed() as $c)
-                <li>{{ $c['component']?->name }} × {{ rtrim(rtrim(number_format($c['qty'], 2), '0'), '.') }}
+            @foreach($parts as $c)
+                <li>{{ $c['component']?->name }} × {{ rtrim(rtrim(number_format($c['qty'], 2), '0'), '.') }} <span class="ad-type checkout" style="font-size:11px">Komponen</span>
                     <span style="color:#888;font-size:12px">@if($c['installed_at']) · dipasang {{ $c['installed_at']->format('d/m/Y') }}@endif @if($c['po']) · PO {{ $c['po'] }}@endif @if($c['cost'] > 0) · Rp {{ number_format($c['cost'], 0, ',', '.') }}@endif</span>
                     @if($c['doc'])<a href="{{ route('accessory-bast.view', $c['doc']) }}" target="_blank" style="color:#1f78b0;font-size:12px"> · {{ $c['doc']->bast_number }}</a>@endif</li>
-            @empty<li style="list-style:none;color:#888">Belum ada</li>@endforelse
+            @endforeach
+            @foreach($accs as $r)
+                <li>{{ $r['accessory']->name }}@if($r['accessory']->brand_model) <span style="color:#64748b">({{ $r['accessory']->brand_model }})</span>@endif × {{ $r['qty'] }} <span class="ad-type transfer" style="font-size:11px">Accessories</span>
+                    <span style="color:#888;font-size:12px">@if($r['added_at']) · ditambahkan {{ $r['added_at']->format('d/m/Y') }}@endif</span></li>
+            @endforeach
+            @if($parts->isEmpty() && $accs->isEmpty())<li style="list-style:none;color:#888">Belum ada. Gunakan Lainnya → Pasang Komponen / Tambah Accessories.</li>@endif
         </ul>
-        @if($bastNow)<p style="font-size:12px;color:#888;margin-top:6px">BAST pemegang: <a href="{{ route('bast.view', $bastNow) }}" target="_blank" style="color:#1f78b0">{{ $bastNow->bast_number }}</a> — kelengkapan per {{ $bastNow->equipmentAsOf()->format('d/m/Y') }}@if(app(\App\Services\AssetService::class)->equipmentOutdated($a)) <b style="color:#d97706">(belum memuat komponen terbaru)</b>@endif</p>@endif
+        @if($bastNow)<p style="font-size:12px;color:#888;margin-top:6px">BAST pemegang: <a href="{{ route('bast.view', $bastNow) }}" target="_blank" style="color:#1f78b0">{{ $bastNow->bast_number }}</a> — kelengkapan per {{ $bastNow->equipmentAsOf()->format('d/m/Y') }}@if(app(\App\Services\AssetService::class)->equipmentOutdated($a)) <b style="color:#d97706">(belum memuat kelengkapan terbaru)</b>@endif</p>@endif
     </div>
 
     @php

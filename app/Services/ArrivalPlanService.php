@@ -222,7 +222,9 @@ class ArrivalPlanService
             $accItems = $ready->where('type', '!=', 'asset');
             if ($accItems->isNotEmpty()) {
                 $h = app(AccessoryHandoverService::class)->checkout($emp, $accItems->map(fn ($it) => ['item' => 'accessory:' . $it->accessory_id, 'qty' => $it->qty])->all(),
-                    null, "Rencana kedatangan {$p->plan_no}", ['type' => 'employee', 'from_plan' => true]);
+                    null, "Rencana kedatangan {$p->plan_no}", ['type' => 'employee', 'from_plan' => true,
+                        // tanda tangan yang sama dengan BAST aset ikut tercetak di bukti serah terima accessories
+                        'signatures' => array_filter(['giver' => $d['signature_it'] ?? null, 'receiver' => $d['signature_receiver'] ?? null])]);
                 foreach ($accItems as $it) {
                     $mid = $h->items->firstWhere('accessory_id', $it->accessory_id)?->stock_movement_id;
                     $it->update(['status' => 'handed_over', 'stock_movement_id' => $mid]);

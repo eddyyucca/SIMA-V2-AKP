@@ -42,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
         foreach ([\App\Models\Category::class, \App\Models\Department::class, \App\Models\Location::class, \App\Models\Vendor::class] as $master) {
             Gate::policy($master, \App\Policies\MasterPolicy::class);
         }
+        // Semua modal aksi: jendela modal menjadi area scroll sendiri (setinggi layar), judul dan tombol Kirim / Batal selalu terlihat.
+        // Lebih andal daripada menggulir lapisan halaman (scrollbar di tepi layar, tombol tersembunyi di bawah, beda di tiap browser / zoom).
+        \Filament\Actions\Action::configureUsing(fn (\Filament\Actions\Action $action) => $action->stickyModalHeader()->stickyModalFooter());
         // Aksi per baris tabel: hanya ikon, nama tampil sebagai tooltip saat kursor di atas ikon.
         \Filament\Tables\Table::configureUsing(fn (\Filament\Tables\Table $table) => $table
             ->paginationPageOptions(fn () => \App\Support\PerPage::filamentOptionsFor($table))

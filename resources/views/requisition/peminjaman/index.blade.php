@@ -20,12 +20,12 @@
     <!-- Sidebar Left (versi ringkas - navigasi saja, tanpa filter/stat) -->
     <aside id="sidebar" class="w-64 glass-card p-6 flex flex-col justify-between fixed lg:static inset-y-0 left-0 z-40 h-screen overflow-y-auto -translate-x-full lg:translate-x-0 transition-transform duration-300">
         <div>
-            <div class="mb-8 flex items-start justify-between">
-                <div>
+            <div class="mb-8 flex items-start justify-between gap-2">
+                <div class="min-w-0">
                     <img src="{{ asset('images/logo-akp.png') }}" alt="AKP Logo" class="h-10 w-auto mb-2">
-                    <p class="text-sm text-white font-medium">PT Adhi Kartiko Pratama Tbk</p>
+                    <p class="text-[13px] leading-5 text-white font-semibold tracking-tight whitespace-nowrap">PT Adhi Kartiko Pratama Tbk</p>
                 </div>
-                <button type="button" onclick="closeSidebar()" title="Tutup Menu" class="md:hidden text-slate-400 hover:text-white text-2xl font-bold leading-none">
+                <button type="button" onclick="closeSidebar()" title="Tutup Menu" class="lg:hidden text-slate-400 hover:text-white text-2xl font-bold leading-none">
                     &times;
                 </button>
             </div>
@@ -46,10 +46,10 @@
         <div class="pt-4 border-t border-slate-800 space-y-3">
             <div class="flex items-center gap-2">
                 @if (auth()->user()->isAdmin())
-                    <a href="{{ \App\Filament\Resources\Employees\EmployeeResource::getUrl() }}" title="Kelola Akun &amp; akses login (IT Asset › Karyawan)" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-800/80 transition-all duration-200">
+                    <a href="{{ \App\Filament\Resources\Employees\EmployeeResource::getUrl() }}" title="Kelola Akun &amp; akses login (IT Asset › Karyawan)" class="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 text-xs font-semibold whitespace-nowrap border border-slate-800/80 transition-all duration-200">
                         <svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.59 3.94c.09-.54.56-.94 1.11-.94h2.59c.55 0 1.02.4 1.11.94l.21 1.28c.07.37.32.68.65.87.07.04.15.08.22.12.35.18.77.2 1.12.05l1.2-.48c.51-.2 1.09 0 1.37.48l1.3 2.24c.28.48.17 1.09-.25 1.45l-1.01.83c-.29.24-.44.6-.42.97a6.6 6.6 0 0 1 0 .25c-.02.37.13.73.42.97l1.01.83c.42.36.53.97.25 1.45l-1.3 2.24c-.28.48-.86.68-1.37.48l-1.2-.48a1.28 1.28 0 0 0-1.12.05c-.07.04-.15.08-.22.12-.33.19-.58.5-.65.87l-.21 1.28c-.09.54-.56.94-1.11.94H10.7c-.55 0-1.02-.4-1.11-.94l-.21-1.28a1.28 1.28 0 0 0-.65-.87 5.5 5.5 0 0 1-.22-.12c-.35-.18-.77-.2-1.12-.05l-1.2.48c-.51.2-1.09 0-1.37-.48l-1.3-2.24a1.13 1.13 0 0 1 .25-1.45l1.01-.83c.29-.24.44-.6.42-.97a6.6 6.6 0 0 1 0-.25c.02-.37-.13-.73-.42-.97l-1.01-.83a1.13 1.13 0 0 1-.25-1.45l1.3-2.24c.28-.48.86-.68 1.37-.48l1.2.48c.35.14.77.13 1.12-.05.07-.04.15-.08.22-.12.33-.19.58-.5.65-.87l.21-1.28ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg> Kelola Akun
                     </a>
-                    <a href="{{ \Filament\Facades\Filament::getUrl() }}" title="Kembali ke IT Asset" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-800/80 transition-all duration-200">
+                    <a href="{{ \Filament\Facades\Filament::getUrl() }}" title="Kembali ke IT Asset" class="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 text-xs font-semibold whitespace-nowrap border border-slate-800/80 transition-all duration-200">
                         <svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.06-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.38a1.5 1.5 0 0 1-1.06-.44Z"/></svg> IT Asset
                     </a>
                 @endif
@@ -89,14 +89,12 @@
                 <table class="rtable w-full min-w-[960px] text-left text-xs text-slate-300">
                     <thead class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800 bg-[#151b2c] sticky top-0 z-10">
                         <tr>
-                            <th class="py-3 px-4 whitespace-nowrap">No. Peminjaman</th>
-                            <th class="py-3 px-4 whitespace-nowrap">Peminjam / Username</th>
-                            <th class="py-3 px-4 whitespace-nowrap">Aset / Keperluan</th>
-                            <th class="py-3 px-4 whitespace-nowrap">Tgl Pinjam - Kembali</th>
-                            <th class="py-3 px-4 whitespace-nowrap">Durasi</th>
-                            <th class="py-3 px-4 whitespace-nowrap">Status</th>
-                            <th class="py-3 px-4 whitespace-nowrap">Disetujui Oleh</th>
-                            <th class="py-3 px-4 whitespace-nowrap text-center md:sticky md:right-0 md:bg-[#151b2c] md:shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.6)]">Aksi</th>
+                            <th class="py-3 px-3 whitespace-nowrap">No. Peminjaman</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Peminjam / Username</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Aset / Keperluan</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Tgl Pinjam - Kembali / Durasi</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Status</th>
+                            <th class="py-3 px-3 whitespace-nowrap text-center md:sticky md:right-0 md:bg-[#151b2c] md:shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.6)]">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="peminjamanBody" class="divide-y divide-slate-800">

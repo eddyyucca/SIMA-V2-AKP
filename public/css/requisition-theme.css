@@ -568,7 +568,7 @@ aside h3, aside .uppercase[class*="text-"] { color: #7b8aa3 !important; letter-s
    ===================================================================== */
 #modalContainer { border-radius: 20px !important; }
 #modalContainer #modalTitle { text-transform: none !important; font-size: 20px !important; font-weight: 750 !important; letter-spacing: -0.015em !important; color: var(--akp-navy) !important; }
-#modalContainer .modal-subtitle { margin: 4px 0 0; font-size: 13px; color: #64748b; line-height: 1.45; max-width: 560px; }
+#modalContainer .modal-subtitle { margin: 4px 0 0; font-size: 13px; color: #64748b; line-height: 1.45; max-width: 720px; }
 #modalContainer > div.flex.items-center.justify-between { align-items: flex-start; border-bottom: 1px solid #e8edf4 !important; padding-bottom: 16px !important; margin-bottom: 22px !important; }
 #modalContainer form { display: grid; gap: 18px; }
 #modalContainer form.space-y-4 > * { margin-top: 0 !important; }
@@ -581,6 +581,8 @@ aside h3, aside .uppercase[class*="text-"] { color: #7b8aa3 !important; letter-s
 }
 #modalContainer input:not([type="file"]):not([type="checkbox"]), #modalContainer select { min-height: 42px; }
 #modalContainer textarea { min-height: 88px; line-height: 1.5; }
+/* keterangan di baris item: setinggi input lain supaya satu baris sejajar (tetap bisa ditarik lebih tinggi) */
+#modalContainer [class*="-item-row"] textarea { min-height: 0; height: 42px; resize: vertical; }
 #modalContainer input::placeholder, #modalContainer textarea::placeholder { color: #9aa8bc !important; }
 #modalContainer input:focus, #modalContainer select:focus, #modalContainer textarea:focus { border-color: #29aae1 !important; box-shadow: 0 0 0 3px rgba(41, 170, 225, .2) !important; outline: none !important; }
 /* baris barang (repeater) */
@@ -598,7 +600,10 @@ aside h3, aside .uppercase[class*="text-"] { color: #7b8aa3 !important; letter-s
 #modalContainer form > div:last-child button[type="button"] { background: #fff !important; border: 1px solid #d6deea !important; color: #334155 !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 650 !important; }
 #modalContainer form > div:last-child button[type="submit"] { min-height: 44px; padding: 0 26px !important; border-radius: 12px !important; font-size: 14px !important; }
 @media (max-width: 640px) { #modalContainer { padding: 18px !important; } #modalContainer form > div:last-child { flex-direction: column-reverse; align-items: stretch; } }
-#modalContainer form > div:last-child { position: sticky; bottom: -1px; background: #fff; z-index: 3; margin-top: 4px; padding-bottom: 4px; box-shadow: 0 -14px 14px -14px rgba(16, 38, 74, .18); }
+/* kaki form menempel di bawah kartu: offset = padding kartu (p-6 / md:p-8) supaya isi form tidak terlihat mengintip di bawah tombol */
+#modalContainer form > div:last-child { position: sticky; bottom: -1.5rem; margin-bottom: -1.5rem; padding-bottom: 1.5rem; background: #fff; z-index: 3; margin-top: 4px; box-shadow: 0 -14px 14px -14px rgba(16, 38, 74, .18); }
+@media (min-width: 768px) { #modalContainer form > div:last-child { bottom: -2rem; margin-bottom: -2rem; padding-bottom: 2rem; } }
+#modalContainer form > div:last-child > p { margin: 0; }
 
 /* tombol Approve di Incoming Requests: aturan "badge status" (bg-emerald-500/…) di atas menimpa gayanya sehingga tombol aktif tampil pucat (teks putih di atas hijau muda,
    kontras ±1,1) dan nyaris sama dengan kondisi terkunci. Kelas khusus ini menang atas aturan badge: aktif = biru merek, terkunci = abu jelas. */

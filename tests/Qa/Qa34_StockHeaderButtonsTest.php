@@ -46,9 +46,9 @@ class Qa34_StockHeaderButtonsTest extends QaTestCase
         $this->as($this->staff());
         $emp = Employee::where('status', 'active')->firstOrFail();
         $c = Consumable::create(['name' => 'Kertas QA34', 'unit' => 'rim', 'qty' => 10, 'min_qty' => 0]);
-        Livewire::test(ManageConsumables::class)->callAction('stock_out_header', ['item_id' => $c->id, 'qty' => 3, 'target' => 'employee', 'employee_id' => $emp->id])->assertHasNoActionErrors();
+        Livewire::test(ManageConsumables::class)->callAction('stock_out_header', ['lines' => [['item_id' => $c->id, 'qty' => 3]], 'target' => 'employee', 'employee_id' => $emp->id])->assertHasNoActionErrors();
         $this->assertEquals(7, $c->fresh()->qty);
-        Livewire::test(ManageConsumables::class)->callAction('stock_out_header', ['item_id' => $c->id, 'qty' => 99, 'target' => 'employee', 'employee_id' => $emp->id]);
+        Livewire::test(ManageConsumables::class)->callAction('stock_out_header', ['lines' => [['item_id' => $c->id, 'qty' => 99]], 'target' => 'employee', 'employee_id' => $emp->id]);
         $this->assertEquals(7, $c->fresh()->qty);                                                // melebihi stok: ditolak, tidak berubah
 
         $cmp = Component::create(['name' => 'SSD QA34', 'qty_total' => 3, 'min_qty' => 0]);

@@ -164,11 +164,13 @@ class Qa11_StockPurchasesTest extends QaTestCase
         $this->assertCount(1, $r);
         $this->assertSame([$this->vendorB()->id, 250000.0, 6.0], [$r[0]->vendor_id, (float) $r[0]->unit_price, (float) $r[0]->qty]);
         $this->assertSame('Stok awal', $a->movements()->where('type', 'in')->first()->reason);
-        // harga & vendor pada barang tidak lagi bisa diubah manual (hanya lewat pembelian)
-        Livewire::test(ManageAccessories::class)->callAction(TestAction::make('edit')->table($a), ['name' => 'Headset QA 2', 'unit_price' => 1, 'vendor_id' => $this->vendorA()->id])->assertHasNoActionErrors();
+        // harga & vendor terakhir boleh dikoreksi di form edit; riwayat pembelian (stok awal) tidak ikut berubah
+        Livewire::test(ManageAccessories::class)->callAction(TestAction::make('edit')->table($a), ['name' => 'Headset QA 2', 'unit_price' => 240000, 'vendor_id' => $this->vendorA()->id])->assertHasNoActionErrors();
         $a->refresh();
-        $this->assertEquals(250000, (float) $a->unit_price);
-        $this->assertSame($this->vendorB()->id, $a->vendor_id);
+        $this->assertEquals(240000, (float) $a->unit_price);
+        $this->assertSame($this->vendorA()->id, $a->vendor_id);
+        $r0 = $a->receipts()->first();
+        $this->assertSame([$this->vendorB()->id, 250000.0], [$r0->vendor_id, (float) $r0->unit_price]);
     }
 
     public function test_correcting_a_purchase_updates_item_price_vendor_and_average(): void

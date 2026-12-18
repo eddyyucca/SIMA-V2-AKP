@@ -87,7 +87,7 @@ class Qa36_EndToEndSupportItemsTest extends QaTestCase
 
         // 3. stok keluar: consumable lewat modal; lainnya lewat BAST -> nomor sesuai jenis
         if ($kind === 'consumable') {
-            Livewire::test($page)->callAction('stock_out_header', ['item_id' => $item->id, 'qty' => 3, 'target' => 'employee', 'employee_id' => $emp->id, 'notes' => 'dipakai'])->assertHasNoActionErrors();
+            Livewire::test($page)->callAction('stock_out_header', ['lines' => [['item_id' => $item->id, 'qty' => 3]], 'target' => 'employee', 'employee_id' => $emp->id, 'notes' => 'dipakai'])->assertHasNoActionErrors();
             $out = StockMovement::where('stockable_type', $class)->where('stockable_id', $item->id)->where('type', 'out')->firstOrFail();
             $this->assertEquals(7, $qty());
             $h = $this->svc()->checkout($emp, [['item' => "consumable:{$item->id}", 'qty' => 1]]);          // juga bisa lewat BAST

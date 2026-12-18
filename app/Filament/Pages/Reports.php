@@ -85,28 +85,14 @@ class Reports extends Page
         $active = $assets->whereNotIn('status', \App\Models\Asset::INACTIVE)->count();
         $used = $by(['deployed', 'borrowed']);
 
-        // rincian: per kategori (banyak kategori) atau per model (satu kategori); dikelompokkan jadi Dipakai / Tersedia / Perbaikan / Lainnya
+        // rincian: satu kategori -> per model; beberapa kategori -> per kategori (+ model terbanyak tiap kategori bila masih muat).
+        // Baris dibatasi TABLE_ROWS supaya slide 16:9 selalu presisi; sisanya diringkas jadi "Lainnya".
         $bucket = fn ($st) => match ($st) { 'deployed', 'borrowed' => 'used', 'available' => 'spare', 'repair' => 'repair', default => 'other' };
-        $key = count($catIds) === 1
-            ? fn ($a) => trim(($a->brand ?? '') . ' ' . ($a->model ?? '')) ?: '(Tanpa model)'
-            : fn ($a) => $a->category?->name ?? '(Tanpa kategori)';
-        $rows = $assets->whereNotIn('status', \App\Models\Asset::INACTIVE)->groupBy($key)->map(function ($g) use ($bucket) {
-            $r = ['used' => 0, 'spare' => 0, 'repair' => 0, 'other' => 0];
-            foreach ($g as $a) $r[$bucket($a->status)]++;
-            return $r + ['total' => $g->count()];
-        })->sortByDesc('total')->take(8);
-
-        $availableAssets = $assets->where('status', 'available');
-        $spare = $availableAssets
-            ->groupBy(fn ($a) => trim(($a->brand ?? '') . ' ' . ($a->model ?? '')) ?: '(Tanpa model)')->map->count()->sortDesc()->take(10);
-
-        // laptop: spare dikelompokkan per kelas L1–L4 (dari Name spesifikasi / CPU)
-        $tiers = [];
-        if ($laptop) {
-            $cnt = $availableAssets->groupBy(fn ($a) => static::laptopTier($a) ?? '-')->map->count();
-            foreach (self::LAPTOP_TIERS as $k => $label) $tiers[$label] = (int) ($cnt[$k] ?? 0);
-            if (($cnt['-'] ?? 0) > 0) $tiers['Lainnya (spesifikasi belum diisi)'] = (int) $cnt['-'];
-        }
+        $live = $assets->whereNotIn('status', \App\Models\Asset::INACTIVE);
+        $modelOf = fn ($a) => trim(($a->brand ?? '') . ' ' . ($a->model ?? '')) ?: '(Tanpa model)';
+        $catOf = fn ($a) => $a->category?->name ?? '(Tanpa kategori)';
+        $single = count($catIds) === 1;
+        $table = static::breakdown($live, $single ? $modelOf : $catOf, $single ? 'model' : 'kategori', $single ? null : $modelOf);
 
         $detail = [];
         if ($laptop) {
@@ -115,11 +101,18 @@ class Reports extends Page
             foreach ($assets->whereNotIn('status', \App\Models\Asset::INACTIVE) as $a) $detail[static::laptopTier($a) ?? '-'][$bucket($a->status)]++;
             $detail = collect($detail)->map(fn ($r) => $r + ['total' => $r['used'] + $r['spare'] + $r['repair'] + $r['other']])->filter(fn ($r, $k) => $k !== '-' || $r['total'] > 0)->values()->all();
         }
-        $name = match (true) { ! $catNames => null, count($catNames) <= 3 => implode(' + ', $catNames), default => count($catNames) . ' kategori' };
+        sort($catNames);
+        $name = match (true) {
+            ! $catNames => 'Semua Kategori Aset',
+            count($catNames) <= 3 => implode(' · ', $catNames),
+            default => count($catNames) . ' kategori: ' . implode(', ', array_slice($catNames, 0, 3)) . ' +' . (count($catNames) - 3),
+        };
         return [
-            'name' => $name ?: 'Semua Kategori Aset',
-            'title' => 'DASHBOARD MONITORING ' . strtoupper($name ?: 'ASET'),
-            'laptop' => $laptop, 'tiers' => $tiers, 'tierDetail' => $detail,
+            'name' => $name,
+            'cats' => $catNames,
+            // judul tetap satu baris: nama kategori hanya di judul bila satu kategori; selebihnya tampil sebagai chip di header
+            'title' => 'DASHBOARD MONITORING ' . ($single ? mb_strtoupper(\Illuminate\Support\Str::limit($catNames[0], 34, '…')) : 'ASET'),
+            'laptop' => $laptop, 'tierDetail' => $detail,
             'total' => $active, 'used' => $used, 'spare' => $by(['available']), 'repair' => $by(['repair']), 'scrap' => $by(['disposed']),
             'util' => $active ? round($used / $active * 100) : 0,
             'value' => (float) $assets->whereNotIn('status', \App\Models\Asset::INACTIVE)->sum('purchase_price'),
@@ -127,10 +120,46 @@ class Reports extends Page
                 ['Dipakai', $by(['deployed', 'borrowed']), '#2f80ed'], ['Tersedia', $by(['available']), '#27ae60'],
                 ['Perbaikan', $by(['repair']), '#f2994a'], ['Hilang', $by(['lost']), '#9b51e0'], ['Scrap', $by(['disposed']), '#eb5757'],
             ],
-            'groupLabel' => count($catIds) === 1 ? 'Model' : 'Kategori',
-            'rows' => $rows, 'spareRows' => $spare,
+            'groupLabel' => $single ? 'Model' : 'Kategori',
+            'table' => $table,
             'date' => now()->translatedFormat('d F Y'),
         ];
+    }
+
+    /** Jumlah baris tabel rincian pada slide (tinggi baris tetap 30px). */
+    public const TABLE_ROWS = 13;
+
+    /**
+     * Rincian per kelompok untuk slide: baris ['label', 'sub' (baris model di bawah kategori), 'used', 'spare', 'repair', 'other', 'total'].
+     * Bila kelompok lebih dari TABLE_ROWS: (TABLE_ROWS - 1) terbesar + "Lainnya". Bila $subKey diberikan dan baris masih tersisa,
+     * tiap kelompok diberi model terbanyaknya (maks. 5) agar slide 2–3 kategori tetap informatif dan penuh.
+     */
+    public static function breakdown(\Illuminate\Support\Collection $assets, \Closure $key, string $unit, ?\Closure $subKey = null): array
+    {
+        $bucket = fn ($st) => match ($st) { 'deployed', 'borrowed' => 'used', 'available' => 'spare', 'repair' => 'repair', default => 'other' };
+        $count = function ($g) use ($bucket) {
+            $r = ['used' => 0, 'spare' => 0, 'repair' => 0, 'other' => 0];
+            foreach ($g as $a) $r[$bucket($a->status)]++;
+            return $r + ['total' => $g->count()];
+        };
+        $groups = $assets->groupBy($key)->sortByDesc(fn ($g) => $g->count());
+        $max = self::TABLE_ROWS;
+        if ($groups->count() > $max) {
+            $rest = $groups->slice($max - 1)->flatten(1);
+            $rows = $groups->take($max - 1)->map(fn ($g, $k) => ['label' => (string) $k, 'sub' => false] + $count($g))->values()->all();
+            $rows[] = ['label' => 'Lainnya (' . ($groups->count() - $max + 1) . ' ' . $unit . ')', 'sub' => false] + $count($rest);
+            return $rows;
+        }
+        $per = $subKey && $groups->isNotEmpty() ? min(5, intdiv($max - $groups->count(), $groups->count())) : 0;
+        $rows = [];
+        foreach ($groups as $k => $g) {
+            $rows[] = ['label' => (string) $k, 'sub' => false] + $count($g);
+            if ($per < 1) continue;
+            foreach ($g->groupBy($subKey)->sortByDesc(fn ($g) => $g->count())->take($per) as $m => $mg) {
+                $rows[] = ['label' => (string) $m, 'sub' => true] + $count($mg);
+            }
+        }
+        return $rows;
     }
 
     /** Plan laptop new hire dari Rencana Kedatangan: rencana yang masih berjalan + barang asetnya (laptop). */

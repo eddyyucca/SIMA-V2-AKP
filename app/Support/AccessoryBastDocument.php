@@ -241,6 +241,13 @@ class AccessoryBastDocument
 
     public static function pdf(AccessoryHandover $h)
     {
-        return Pdf::loadView('pdf.accessory-bast', ['d' => self::build($h)])->setPaper('a4');
+        return Pdf::loadView('pdf.accessory-bast', ['d' => self::build($h) + ['sigs' => self::signatures($h)]])->setPaper('a4');
+    }
+
+    /** Tanda tangan digital per kolom (Diserahkan, Diterima, Mengetahui) sebagai data URI, null = kosong (tanda tangan manual). */
+    public static function signatures(AccessoryHandover $h): array
+    {
+        $paths = $h->meta['signatures'] ?? [];
+        return array_map(fn ($k) => \App\Support\Signature::dataUri($paths[$k] ?? null), ['giver', 'receiver', 'known']);
     }
 }

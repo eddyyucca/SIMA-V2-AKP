@@ -87,12 +87,12 @@
     <aside id="sidebar" class="w-64 glass-card p-6 flex flex-col justify-between fixed lg:static inset-y-0 left-0 z-40 h-screen overflow-y-auto -translate-x-full lg:translate-x-0 transition-transform duration-300">
         <div>
             <!-- App Logo/Title -->
-            <div class="mb-8 flex items-start justify-between">
-                <div>
+            <div class="mb-8 flex items-start justify-between gap-2">
+                <div class="min-w-0">
                     <img src="{{ asset('images/logo-akp.png') }}" alt="AKP Logo" class="h-10 w-auto mb-2">
-                    <p class="text-sm text-white font-medium">PT Adhi Kartiko Pratama Tbk</p>
+                    <p class="text-[13px] leading-5 text-white font-semibold tracking-tight whitespace-nowrap">PT Adhi Kartiko Pratama Tbk</p>
                 </div>
-                <button type="button" onclick="closeSidebar()" title="Tutup Menu" class="md:hidden text-slate-400 hover:text-white text-2xl font-bold leading-none">
+                <button type="button" onclick="closeSidebar()" title="Tutup Menu" class="lg:hidden text-slate-400 hover:text-white text-2xl font-bold leading-none">
                     &times;
                 </button>
             </div>

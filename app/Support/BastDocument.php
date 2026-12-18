@@ -121,20 +121,32 @@ class BastDocument
         // (PO / harga) dan dokumen pemasangannya. Baris dibatasi agar BAST tetap satu halaman; sisanya dicatat sebagai "+N komponen lainnya".
         $asOf = $form ? null : $a->equipmentAsOf();
         $detail = $asset->installedComponentsDetailed($asOf);
-        $extras = [];
-        $overflow = $detail->count() > self::MAX_EQUIPMENT_ROWS;
-        $shown = $overflow ? self::MAX_EQUIPMENT_ROWS - 1 : $detail->count();          // bila meluap: satu baris dipakai untuk ringkasan "+N lainnya"
-        foreach ($detail->take($shown) as $r) {
+        // Accessories yang ditambahkan ke perangkat ini (aksi Tambah Accessories / stok keluar ke Perangkat) juga kelengkapan
+        $rows = collect($detail)->map(function ($r) {
             $c = $r['component'];
-            $extras[] = [
+            return [
                 'name' => self::equipmentName($c, (int) $r['qty']),
                 'po' => self::cut($r['po'] ?: '-', 22),
                 'cost' => $r['cost'] > 0 ? self::cut('Rp ' . number_format($r['cost'] * max(1, (int) $r['qty']), 0, ',', '.'), 18) : '-',
-                'status' => 'Terpasang' . ($r['installed_at'] ? ' ' . $r['installed_at']->format('d-m-Y') : ''),
+                'status' => 'Komponen',                                     // jenis kelengkapan; tanggal pasang ada di riwayat aset
                 'ref' => $r['doc']?->bast_number,
             ];
-        }
-        if ($overflow) $extras[] = ['name' => '+ ' . ($detail->count() - $shown) . ' komponen lainnya (lihat halaman aset)', 'po' => '-', 'cost' => '-', 'status' => '', 'ref' => null];
+        })->merge($asset->attachedAccessories($asOf)->map(function ($r) {
+            $acc = $r['accessory'];
+            $receipt = $acc->latestReceipt();
+            $cost = (float) ($receipt?->unit_price ?? $acc->unit_price ?? 0);
+            return [
+                'name' => self::cut($acc->name . ($r['qty'] > 1 ? ' × ' . $r['qty'] : ''), 38),
+                'po' => self::cut($receipt?->reference_no ?: '-', 22),
+                'cost' => $cost > 0 ? self::cut('Rp ' . number_format($cost * $r['qty'], 0, ',', '.'), 18) : '-',
+                'status' => 'Accessories',
+                'ref' => null,
+            ];
+        }))->values();
+        $overflow = $rows->count() > self::MAX_EQUIPMENT_ROWS;
+        $shown = $overflow ? self::MAX_EQUIPMENT_ROWS - 1 : $rows->count();          // bila meluap: satu baris dipakai untuk ringkasan "+N lainnya"
+        $extras = $rows->take($shown)->all();
+        if ($overflow) $extras[] = ['name' => '+ ' . ($rows->count() - $shown) . ' kelengkapan lainnya (lihat halaman aset)', 'po' => '-', 'cost' => '-', 'status' => '', 'ref' => null];
         $refs = $detail->pluck('doc.bast_number')->filter()->unique()->values();
         $extrasNote = collect([
             (! $form && $a->equipment_updated_at) ? 'Kelengkapan diperbarui per ' . $a->equipment_updated_at->format('d-m-Y') . '.' : null,

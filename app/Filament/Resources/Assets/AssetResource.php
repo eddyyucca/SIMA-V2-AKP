@@ -96,6 +96,12 @@ class AssetResource extends Resource
             });
     }
 
+    /** Status bisa dikoreksi langsung di form edit bila status sekarang termasuk status manual (bukan Scrap / Dikembalikan). */
+    public static function statusEditable(string $operation, ?Asset $record): bool
+    {
+        return $operation === 'edit' && $record && in_array($record->status, \App\Services\AssetService::MANUAL_STATUSES, true);
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -139,8 +145,22 @@ class AssetResource extends Resource
                 Select::make('condition')->label('Kondisi')->options(Asset::CONDITIONS)->default('good')->required(),
                 Select::make('ownership')->label('Kepemilikan')->options(Asset::OWNERSHIP)->default('owned')->required()->live()->visible(fn (string $operation) => $operation === 'edit')
                     ->helperText('Pilih "Sewa (Rental)" untuk aset IT yang disewa dari vendor.'),
-                Select::make('status')->label('Status')->options(Asset::STATUSES)->default('available')->disabled()->dehydrated(fn (string $operation) => $operation === 'create')
-                    ->helperText('Status berubah otomatis lewat serah terima, perbaikan, dan scrap.'),
+                // Status: otomatis lewat serah terima / perbaikan / scrap; pada edit bisa dikoreksi langsung (alasan wajib, tercatat di log).
+                Select::make('status')->label('Status')->default('available')->live()
+                    ->options(fn (string $operation, ?Asset $record) => static::statusEditable($operation, $record)
+                        ? collect(\App\Services\AssetService::MANUAL_STATUSES)->mapWithKeys(fn ($s) => [$s => Asset::STATUSES[$s]])->all()
+                        : Asset::STATUSES)
+                    ->disabled(fn (string $operation, ?Asset $record) => ! static::statusEditable($operation, $record))
+                    ->dehydrated(fn (string $operation, ?Asset $record) => $operation === 'create' || static::statusEditable($operation, $record))
+                    ->helperText(fn (string $operation, ?Asset $record) => match (true) {
+                        $operation !== 'edit' => 'Berubah otomatis lewat serah terima, perbaikan, dan scrap.',
+                        ! static::statusEditable($operation, $record) => 'Aset ' . mb_strtolower(Asset::STATUSES[$record?->status] ?? '') . ' tidak bisa diubah dari sini.',
+                        default => 'Dipakai / Dipinjam butuh pemegang (Checkout), Tersedia butuh aset sudah di-Checkin. Scrap lewat Ajukan Scrap.',
+                    }),
+                Textarea::make('status_reason')->label('Alasan perubahan status')->rows(2)->maxLength(500)->required()
+                    ->placeholder('mis. salah status saat input, hasil stock opname')
+                    ->helperText('Tercatat di log aktivitas aset.')
+                    ->visible(fn (Get $get, string $operation, ?Asset $record) => $operation === 'edit' && $record && filled($get('status')) && $get('status') !== $record->status),
                 Textarea::make('specs')->columnSpanFull()
                     ->label(fn (Get $get) => Asset::isComputerCategory($get('category_id')) ? 'Catatan spesifikasi tambahan' : 'Spesifikasi')
                     ->helperText(fn (Get $get) => Asset::isComputerCategory($get('category_id')) ? 'Catatan bebas. Riwayat pasang/lepas komponen juga tercatat di sini otomatis.' : null),

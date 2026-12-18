@@ -47,8 +47,10 @@ class ViewAsset extends ViewRecord
                 ->required($employeeOptional ? fn (Get $get) => blank($get('employee_id')) : false)),
             Textarea::make('notes')->label('Catatan'),
             $withEmployee ? Toggle::make('borrowed')->label('Peminjaman sementara (status Dipinjam)')->visible(fn (Get $get) => ! $employeeOptional || filled($get('employee_id'))) : null,
-            $signatures ? SignaturePad::make('signature_receiver')->label("Tanda tangan {$label}") : null,
-            $signatures ? SignaturePad::make('signature_it')->label('Tanda tangan Staff IT') : null,
+            $signatures ? SignaturePad::row([
+                SignaturePad::make('signature_it')->label('Tanda tangan Staff IT'),
+                SignaturePad::make('signature_receiver')->label("Tanda tangan {$label}"),
+            ]) : null,
         ]));
     }
 
@@ -68,6 +70,22 @@ class ViewAsset extends ViewRecord
             return;
         }
         \Filament\Notifications\Notification::make()->success()->title($title . ' — ' . $h->bast_number)->body('Cetak bukti pemasangan, tanda tangani, lalu unggah scan-nya.')
+            ->actions([Action::make('print')->label('Cetak Bukti')->url(route('accessory-bast.view', $h), shouldOpenInNewTab: true)->button()])->send();
+        $this->record->refresh();
+    }
+
+    /** Tambah / lepas accessories kelengkapan; sukses -> nomor dokumen + tombol cetak, gagal -> alasan dan aksi dibatalkan. */
+    private function accessoryRun(Action $action, callable $fn, string $title): void
+    {
+        try {
+            $h = $fn();
+        } catch (\InvalidArgumentException $e) {
+            \Filament\Notifications\Notification::make()->title('Gagal memproses accessories')->body($e->getMessage())->danger()->send();
+            $action->halt();
+            return;
+        }
+        \Filament\Notifications\Notification::make()->success()->title($title . ' — ' . $h->bast_number)
+            ->body($this->record->employee_id ? 'Kelengkapan pada BAST pemegang sudah diperbarui.' : 'Kelengkapan akan tercantum pada BAST saat aset diserahkan.')
             ->actions([Action::make('print')->label('Cetak Bukti')->url(route('accessory-bast.view', $h), shouldOpenInNewTab: true)->button()])->send();
         $this->record->refresh();
     }
@@ -259,6 +277,43 @@ class ViewAsset extends ViewRecord
                             'old_id' => $data['component_id'], 'old_qty' => $data['qty'], 'old_condition' => $data['condition'] ?? 'good', 'old_note' => $data['note'] ?? null, 'reason' => $data['reason'],
                         ], 'Komponen dilepas');
                         $this->record->refresh();
+                    }),
+                Action::make('add_accessories')->label('Tambah Accessories')->icon(Heroicon::OutlinedPuzzlePiece)
+                    ->visible(fn () => ! in_array($this->record->status, [...Asset::INACTIVE, 'lost'], true))
+                    ->modalHeading('Tambah accessories ke aset')
+                    ->modalDescription('Accessories (mis. charger, tas, mouse) dicatat sebagai kelengkapan aset ini: stok berkurang, dokumen bukti dibuat, dan kelengkapan pada BAST pemegang ikut diperbarui.')
+                    ->schema([
+                        \Filament\Forms\Components\Repeater::make('lines')->label('Accessories')->required()->minItems(1)->defaultItems(1)
+                            ->addAction(fn (\Filament\Actions\Action $action) => $action->label('Tambah Barang')->icon(\Filament\Support\Icons\Heroicon::OutlinedPlus)->button()->color('primary')->size('sm'))->reorderable(false)->columns(4)
+                            ->schema([
+                                Select::make('accessory_id')->label('Barang')->required()->searchable()->native(false)->columnSpan(3)
+                                    ->distinct()->disableOptionsWhenSelectedInSiblingRepeaterItems()
+                                    ->options(fn () => \App\Models\Accessory::orderBy('name')->get()
+                                        ->mapWithKeys(fn ($i) => [$i->id => trim($i->name . ($i->brand_model ? ' · ' . $i->brand_model : '')) . ' (stok ' . $i->qty_available . ')'])->all()),
+                                TextInput::make('qty')->label('Jumlah')->numeric()->integer()->minValue(1)->maxValue(1000000)->default(1)->required(),
+                            ]),
+                        Textarea::make('notes')->label('Catatan (opsional)')->rows(2),
+                    ])
+                    ->action(function (array $data, Action $action) {
+                        $this->accessoryRun($action, fn () => app(\App\Services\AccessoryHandoverService::class)->checkout(
+                            $this->record->employee, collect($data['lines'] ?? [])->map(fn ($l) => ['item' => 'accessory:' . $l['accessory_id'], 'qty' => $l['qty']])->all(),
+                            null, $data['notes'] ?? null, ['type' => 'asset', 'asset_id' => $this->record->id]), 'Accessories ditambahkan sebagai kelengkapan');
+                    }),
+                Action::make('remove_accessories')->label('Lepas Accessories')->icon(Heroicon::OutlinedMinusCircle)
+                    ->visible(fn () => $this->record->attachedAccessories()->isNotEmpty())
+                    ->modalHeading('Lepas accessories dari aset')
+                    ->modalDescription('Accessories kembali ke stok IT dan hilang dari kelengkapan BAST pemegang.')
+                    ->schema([
+                        Select::make('accessory_id')->label('Accessories')->required()->native(false)
+                            ->options(fn () => $this->record->attachedAccessories()->mapWithKeys(fn ($r) => [$r['accessory']->id => $r['accessory']->name . ' (terpasang ' . $r['qty'] . ')'])->all()),
+                        TextInput::make('qty')->label('Jumlah')->numeric()->integer()->minValue(1)->maxValue(1000000)->default(1)->required(),
+                        Select::make('condition')->label('Kondisi saat kembali')->options(Asset::CONDITIONS)->default('good')->required()->native(false),
+                        Textarea::make('notes')->label('Catatan (opsional)')->rows(2),
+                    ])
+                    ->action(function (array $data, Action $action) {
+                        $this->accessoryRun($action, fn () => app(\App\Services\AccessoryHandoverService::class)->receiveBack(
+                            $this->record->employee, [['item' => 'accessory:' . $data['accessory_id'], 'qty' => $data['qty'], 'condition' => $data['condition']]],
+                            $data['notes'] ?? null, ['type' => 'asset', 'asset_id' => $this->record->id]), 'Accessories dilepas dan kembali ke stok');
                     }),
                 Action::make('damage')->label('Catat Kerusakan')->icon(Heroicon::OutlinedExclamationTriangle)->color('warning')
                     ->schema([Textarea::make('issue')->label('Kerusakan')->required()])

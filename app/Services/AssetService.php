@@ -240,6 +240,54 @@ class AssetService
         });
     }
 
+    /** Status yang boleh dipilih langsung di form edit aset. Scrap lewat pengajuan Scrap, dikembalikan ke vendor lewat aksinya sendiri. */
+    public const MANUAL_STATUSES = ['available', 'deployed', 'borrowed', 'repair', 'lost'];
+
+    /**
+     * Ubah status aset secara manual (koreksi salah status / kasus khusus) dengan alasan yang tercatat di log aktivitas.
+     * Aturan menjaga data tetap konsisten: Dipakai / Dipinjam butuh pemegang, Tersedia tidak boleh masih ada pemegang,
+     * Dalam Perbaikan membuat tiket perbaikan, keluar dari Perbaikan menutup tiket yang masih terbuka.
+     */
+    public function changeStatus(Asset $asset, string $status, string $reason): Asset
+    {
+        $reason = trim($reason);
+        if (! in_array($status, self::MANUAL_STATUSES, true)) {
+            throw new InvalidArgumentException('Status ' . (Asset::STATUSES[$status] ?? $status) . ' tidak bisa dipilih manual. Scrap lewat Ajukan Scrap, aset sewa lewat Kembalikan ke Vendor.');
+        }
+        if ($reason === '') throw new InvalidArgumentException('Alasan perubahan status wajib diisi.');
+
+        return DB::transaction(function () use ($asset, $status, $reason) {
+            $a = Asset::query()->lockForUpdate()->findOrFail($asset->id);
+            $old = $a->status;
+            if ($old === $status) throw new InvalidArgumentException('Status aset sudah ' . Asset::STATUSES[$status] . '.');
+            if (in_array($status, ['deployed', 'borrowed'], true) && ! $a->employee_id) {
+                throw new InvalidArgumentException('Aset belum punya pemegang. Gunakan Checkout agar penerima dan BAST tercatat.');
+            }
+            if ($status === 'available' && $a->employee_id) {
+                throw new InvalidArgumentException('Aset masih dipegang ' . ($a->employee?->name ?? 'karyawan') . '. Gunakan Checkin agar pengembalian tercatat di riwayat.');
+            }
+
+            if ($status === 'repair') {
+                $this->reportDamage($a, $a->employee, 'Status diubah manual: ' . $reason);
+            } else {
+                if ($old === 'repair') {
+                    Repair::where('asset_id', $a->id)->where('status', '!=', 'done')
+                        ->update(['status' => 'done', 'finished_at' => now(), 'action' => 'Ditutup lewat perubahan status: ' . $reason]);
+                    $a->status_before_repair = null;
+                }
+                // keluar dari Scrap / Dikembalikan: penyusutan berjalan lagi (keluar dari Hilang ditangani model)
+                if (in_array($old, Asset::INACTIVE, true)) $a->retired_at = null;
+                $a->status = $status;
+                $a->save();
+            }
+
+            activity()->performedOn($a)->causedBy(auth()->user())
+                ->withProperties(['old' => ['status' => $old], 'attributes' => ['status' => $status], 'reason' => $reason])
+                ->log('Status diubah manual: ' . (Asset::STATUSES[$old] ?? $old) . ' → ' . Asset::STATUSES[$status] . ' (' . $reason . ')');
+            return $a->fresh();
+        });
+    }
+
     public function finishRepair(Repair $repair, array $d): Repair
     {
         return DB::transaction(function () use ($repair, $d) {
@@ -285,12 +333,7 @@ class AssetService
 
     private function saveSignature(?string $dataUrl, string $who): ?string
     {
-        if (! $dataUrl || ! str_starts_with($dataUrl, 'data:image/png;base64,')) return null;
-        $bin = base64_decode(substr($dataUrl, strlen('data:image/png;base64,')), true);
-        if ($bin === false || strlen($bin) > 5 * 1024 * 1024) return null;
-        $path = 'signatures/' . now()->format('Ym') . '/' . $who . '-' . bin2hex(random_bytes(8)) . '.png';
-        Storage::disk('local')->put($path, $bin);
-        return $path;
+        return \App\Support\Signature::store($dataUrl, $who);
     }
 
     /** Arsipkan PDF BAST bertanda tangan (hasil scan). Setiap unggahan disimpan permanen; tidak ada yang ditimpa atau dihapus. */
@@ -342,7 +385,9 @@ class AssetService
     /** Daftar kelengkapan (id:jumlah) pada waktu tertentu, untuk membandingkan isi BAST dengan keadaan sekarang. */
     public function equipmentKey(Asset $asset, ?\Illuminate\Support\Carbon $asOf = null): string
     {
-        return $asset->installedComponents($asOf)->map(fn ($r) => $r['component']->id . ':' . (int) $r['qty'])->sort()->implode(',');
+        return $asset->installedComponents($asOf)->map(fn ($r) => $r['component']->id . ':' . (int) $r['qty'])
+            ->merge($asset->attachedAccessories($asOf)->map(fn ($r) => 'a' . $r['accessory']->id . ':' . $r['qty']))
+            ->sort()->implode(',');
     }
 
     /** True bila kelengkapan pada BAST pemegang berbeda dari komponen yang terpasang sekarang. */
@@ -374,8 +419,7 @@ class AssetService
     {
         if (! $a->hasDocument()) throw new \InvalidArgumentException('Pengembalian tidak memakai dokumen BAST.');
         $a->loadMissing(['asset.category', 'from.department', 'to.department', 'location', 'creator']);
-        $sig = fn ($p) => $p && Storage::disk('local')->exists($p)
-            ? 'data:image/png;base64,' . base64_encode(Storage::disk('local')->get($p)) : null;
+        $sig = fn ($p) => \App\Support\Signature::dataUri($p);      // dipotong pas ke coretan agar besar di kolom tanda tangan
         $pdf = Pdf::loadView('pdf.bast', [
             'a' => $a, 'sigReceiver' => $sig($a->signature_receiver_path), 'sigIt' => $sig($a->signature_it_path),
         ])->setPaper('a4');

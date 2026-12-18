@@ -90,7 +90,7 @@ class AccessoryHandoverResource extends Resource
                 ->visible(fn (Get $get) => $get('type') !== 'return')
                 ->options(fn (Get $get) => static::requestOptions($get('employee_id') ? (int) $get('employee_id') : null))
                 ->helperText('Hanya request ITR yang sudah disetujui. Penerima harus sama dengan karyawan yang mengajukan.'),
-            Repeater::make('lines')->label('Barang')->minItems(1)->defaultItems(1)->addActionLabel('Tambah barang')->columnSpanFull()->columns(3)->schema([
+            Repeater::make('lines')->label('Barang')->minItems(1)->defaultItems(1)->addAction(fn (\Filament\Actions\Action $action) => $action->label('Tambah Barang')->icon(\Filament\Support\Icons\Heroicon::OutlinedPlus)->button()->color('primary')->size('sm'))->columnSpanFull()->columns(3)->schema([
                 Select::make('item')->label('Barang')->required()->searchable()->native(false)
                     ->options(function (Get $get) {
                         if ($get('../../type') === 'return') {
@@ -112,6 +112,7 @@ class AccessoryHandoverResource extends Resource
                     ->visible(fn (Get $get) => $get('../../type') === 'return'),
             ]),
             Textarea::make('notes')->label('Catatan (opsional)')->rows(2)->columnSpanFull(),
+            \App\Filament\Forms\SignaturePad::handover(fn (Get $get) => $get('type') === 'return'),
         ])->columns(2);
     }
 
@@ -130,12 +131,12 @@ class AccessoryHandoverResource extends Resource
                 TextColumn::make('request.ticket_number')->label('Request')->state(fn (AccessoryHandover $r) => $r->request?->ticket_number)->placeholder('-'),
                 TextColumn::make('handed_at')->label('Tanggal')->dateTime('d/m/Y H:i')->sortable(),
                 TextColumn::make('creator.name')->label('Dibuat oleh')->toggleable(),
-                TextColumn::make('files_count')->label('TTD')->badge()->formatStateUsing(fn ($state) => $state > 0 ? 'Sudah diunggah' : 'Belum')->color(fn ($state) => $state > 0 ? 'success' : 'warning'),
+                TextColumn::make('files_count')->label('TTD')->badge()->formatStateUsing(fn ($state) => $state > 0 ? 'Sudah TTD' : 'Belum TTD')->color(fn ($state) => $state > 0 ? 'success' : 'warning'),
             ])->defaultSort('handed_at', 'desc')
             ->filters([
                 SelectFilter::make('type')->label('Jenis')->options(AccessoryHandover::TYPES),
                 SelectFilter::make('target_type')->label('Tujuan')->options(AccessoryHandover::TARGETS),
-                SelectFilter::make('signed')->label('Scan TTD')->options(['yes' => 'Sudah diunggah', 'no' => 'Belum'])
+                SelectFilter::make('signed')->label('Dokumen TTD')->options(['yes' => 'Sudah TTD', 'no' => 'Belum TTD'])
                     ->query(fn ($query, array $data) => match ($data['value'] ?? null) { 'yes' => $query->has('files'), 'no' => $query->doesntHave('files'), default => $query }),
             ])
             ->recordActions([

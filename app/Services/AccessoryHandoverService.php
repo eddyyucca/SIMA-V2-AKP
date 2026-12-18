@@ -65,7 +65,9 @@ class AccessoryHandoverService
                 break;
         }
         $request = $requestId ? $this->linkableRequest($requestId, $type === 'employee' ? $employee : null) : null;
-        return $this->create('checkout', $employee, $lines, $request, $notes, $dest, ! empty($target['from_plan']));
+        $h = $this->create('checkout', $employee, $lines, $request, $notes, $dest, ! empty($target['from_plan']), $target['signatures'] ?? []);
+        $this->refreshAssetEquipment($h, $lines);
+        return $h;
     }
 
     /**
@@ -120,7 +122,21 @@ class AccessoryHandoverService
                 throw new InvalidArgumentException("{$who} hanya memegang {$has} unit {$name}.");
             }
         }
-        return $this->create('return', $employee, $lines, null, $notes, $dest);
+        $h = $this->create('return', $employee, $lines, null, $notes, $dest, false, $target['signatures'] ?? []);
+        $this->refreshAssetEquipment($h, $lines);
+        return $h;
+    }
+
+    /** Accessories ke / dari perangkat = kelengkapan aset: BAST pemegang aset diperbarui (di luar transaksi; gagal membuat PDF tidak membatalkan serah terima). */
+    private function refreshAssetEquipment(AccessoryHandover $h, array $lines): void
+    {
+        if ($h->target_type !== 'asset' || ! $h->asset_id || ! collect($lines)->contains(fn ($l) => $l['kind'] === 'accessory')) return;
+        try {
+            $asset = Asset::find($h->asset_id);
+            if ($asset && app(AssetService::class)->equipmentOutdated($asset)) app(AssetService::class)->refreshEquipment($asset);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**
@@ -275,14 +291,60 @@ class AccessoryHandoverService
         return $req;
     }
 
-    private function create(string $type, ?Employee $employee, array $lines, ?ITRequest $request, ?string $notes, array $dest, bool $fromPlan = false): AccessoryHandover
+    /** @param array{giver?:string,receiver?:string,known?:string} $signatures data URL PNG dari SignaturePad (Diserahkan / Diterima / Mengetahui) */
+    private function create(string $type, ?Employee $employee, array $lines, ?ITRequest $request, ?string $notes, array $dest, bool $fromPlan = false, array $signatures = []): AccessoryHandover
     {
         $dest += ['target_type' => 'employee', 'employee_id' => null, 'pic_id' => null, 'department_id' => null, 'location_id' => null, 'asset_id' => null];
-        return DB::transaction(function () use ($type, $employee, $lines, $request, $notes, $dest, $fromPlan) {
+        // tanda tangan disimpan dulu (file), path-nya dicatat di meta.signatures; yang kosong dilewati (boleh tanda tangan manual di kertas)
+        $sig = array_filter(array_map(fn ($k) => \App\Support\Signature::store($signatures[$k] ?? null, 'acc-' . $k), ['giver' => 'giver', 'receiver' => 'receiver', 'known' => 'known']));
+        try {
+            $h = $this->createInTransaction($type, $lines, $request, $notes, $dest, $fromPlan, $sig);
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete(array_values($sig));          // dokumen batal: file tanda tangannya jangan tertinggal
+            throw $e;
+        }
+        $this->archiveDigitallySigned($h);
+        return $h;
+    }
+
+    /** Pihak yang wajib tanda tangan agar dokumen dianggap lengkap: Diserahkan, Diterima, dan Mengetahui (bila namanya diisi di Pengaturan BAST). */
+    public static function requiredSigners(): array
+    {
+        return array_merge(['giver', 'receiver'], trim((string) \App\Support\BastDocument::setting('bast_acc_known')) !== '' ? ['known'] : []);
+    }
+
+    public function isFullySigned(AccessoryHandover $h): bool
+    {
+        $have = array_keys(array_filter($h->meta['signatures'] ?? []));
+        return ! array_diff(self::requiredSigners(), $have);
+    }
+
+    /**
+     * Semua pihak sudah tanda tangan di layar -> PDF bertanda tangan langsung diarsipkan sebagai dokumen TTD
+     * (sama seperti hasil unggah scan), jadi tidak perlu cetak & unggah. Belum lengkap -> alur biasa (cetak, TTD, unggah).
+     * Gagal membuat PDF tidak membatalkan stok keluar: dokumen tetap bisa dicetak & diunggah manual.
+     */
+    public function archiveDigitallySigned(AccessoryHandover $h): ?AccessoryHandoverFile
+    {
+        if (! $this->isFullySigned($h) || $h->files()->exists()) return null;
+        try {
+            $path = 'accessory-bast-signed/' . now()->format('Ym') . '/' . str_replace('/', '-', $h->bast_number) . '-ttd-digital-' . bin2hex(random_bytes(4)) . '.pdf';
+            Storage::disk('local')->put($path, \App\Support\AccessoryBastDocument::pdf($h)->output());
+            return $this->attachSigned($h, $path, $h->downloadName(), 'Ditandatangani digital di aplikasi');
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
+    }
+
+    private function createInTransaction(string $type, array $lines, ?ITRequest $request, ?string $notes, array $dest, bool $fromPlan, array $sig): AccessoryHandover
+    {
+        return DB::transaction(function () use ($type, $lines, $request, $notes, $dest, $fromPlan, $sig) {
             $number = $this->nextNumber($type, AccessoryHandover::kindOf(array_column($lines, 'kind')));
             $h = AccessoryHandover::create([
                 'bast_number' => $number, 'type' => $type, 'request_id' => $request?->id, ...$dest,
                 'handed_at' => now(), 'notes' => filled($notes) ? mb_substr(trim($notes), 0, 1000) : null, 'created_by' => auth()->id(),
+                'meta' => $sig ? ['signatures' => $sig] : null,
             ]);
             foreach ($lines as $l) {
                 $class = AccessoryHandoverItem::KINDS[$l['kind']];

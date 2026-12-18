@@ -468,7 +468,7 @@
                                     <input type="text" name="items[0][name]" placeholder="Nama Device / Perangkat" required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500">
                                     <input type="number" name="items[0][qty]" min="1" value="1" required placeholder="Qty" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500">
                                     <input type="text" name="items[0][spesifikasi]" placeholder="Spesifikasi" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500">
-                                    <textarea name="items[0][keterangan]" placeholder="Keterangan" rows="2" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500 resize-y"></textarea>
+                                    <textarea name="items[0][keterangan]" placeholder="Keterangan" rows="1" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500 resize-y"></textarea>
                                     <button type="button" onclick="removeItrItem(this)" class="hidden text-rose-400 hover:text-rose-300 text-sm font-bold px-2 py-3 pt-3">✕</button>
                                 </div>
                             </div>
@@ -485,11 +485,12 @@
                             </div>
                             <input type="file" id="itrFotoInput" name="attachment" class="hidden" onchange="document.getElementById('itrFotoFileName').textContent = this.files[0] ? this.files[0].name : 'Belum ada file dipilih';">
                         </div>
-                        <p class="text-[11px] text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg> File PDF akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</p>
-
-                        <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-800">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-4 border-t border-slate-800">
+                            <p class="flex-1 min-w-0 flex items-start gap-1.5 text-[11px] leading-4 text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg><span>File PDF akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</span></p>
+                            <div class="flex items-center justify-end gap-3 shrink-0">
                             <button type="button" onclick="closeModalForm()" class="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white">Batal</button>
                             <button type="submit" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg">Submit ITR</button>
+                            </div>
                         </div>
                     </form>
 
@@ -535,7 +536,7 @@
                                     <input type="text" name="items[0][name]" placeholder="Contoh : Laptop Asus Tuf Gaming F16" required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500">
                                     <input type="text" name="items[0][spesifikasi]" placeholder="Spesifikasi" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500">
                                     <input type="text" name="items[0][serial_number]" placeholder="Serial Number" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500">
-                                    <textarea name="items[0][keterangan]" placeholder="Keterangan" rows="2" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500 resize-y"></textarea>
+                                    <textarea name="items[0][keterangan]" placeholder="Keterangan" rows="1" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500 resize-y"></textarea>
                                     <button type="button" onclick="removeBakItem(this)" class="hidden text-rose-400 hover:text-rose-300 text-sm font-bold px-2 py-3 pt-3">✕</button>
                                 </div>
                             </div>
@@ -553,11 +554,12 @@
                             <input type="file" id="bakFotoInput" name="attachment" class="hidden" onchange="document.getElementById('bakFotoFileName').textContent = this.files[0] ? this.files[0].name : 'Belum ada file dipilih'; document.getElementById('bakFotoError').classList.add('hidden');">
                             <p id="bakFotoError" class="hidden text-xs text-rose-400 mt-1">Foto barang rusak/hilang wajib diupload sebelum submit.</p>
                         </div>
-                        <p class="text-[11px] text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg> File PDF akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</p>
-
-                        <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-800">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-4 border-t border-slate-800">
+                            <p class="flex-1 min-w-0 flex items-start gap-1.5 text-[11px] leading-4 text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg><span>File PDF akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</span></p>
+                            <div class="flex items-center justify-end gap-3 shrink-0">
                             <button type="button" onclick="closeModalForm()" class="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white">Batal</button>
                             <button type="submit" class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg">Submit BAK</button>
+                            </div>
                         </div>
                     </form>
 
@@ -628,11 +630,12 @@
                             <input type="file" id="sjFotoInput" name="attachment" class="hidden" onchange="document.getElementById('sjFotoFileName').textContent = this.files[0] ? this.files[0].name : 'Belum ada file dipilih'; document.getElementById('sjFotoError').classList.add('hidden');">
                             <p id="sjFotoError" class="hidden text-xs text-rose-400 mt-1">Foto wajib diupload sebelum submit.</p>
                         </div>
-                        <p class="text-[11px] text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg> File PDF akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</p>
-
-                        <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-800">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-4 border-t border-slate-800">
+                            <p class="flex-1 min-w-0 flex items-start gap-1.5 text-[11px] leading-4 text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg><span>File PDF akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</span></p>
+                            <div class="flex items-center justify-end gap-3 shrink-0">
                             <button type="button" onclick="closeModalForm()" class="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white">Batal</button>
                             <button type="submit" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg">Submit Surat Jalan</button>
+                            </div>
                         </div>
                     </form>
 
@@ -674,7 +677,7 @@
                                     <input type="text" name="items[0][name]" placeholder="Nama Pekerjaan" required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500">
                                     <input type="text" name="items[0][lokasi]" placeholder="Lokasi" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500">
                                     <input type="number" name="items[0][qty]" min="1" value="1" placeholder="Qty" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500">
-                                    <textarea name="items[0][keterangan]" placeholder="Keterangan" rows="2" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500 resize-y"></textarea>
+                                    <textarea name="items[0][keterangan]" placeholder="Keterangan" rows="1" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500 resize-y"></textarea>
                                     <button type="button" onclick="removeWoItem(this)" class="hidden text-rose-400 hover:text-rose-300 text-sm font-bold px-2 py-3 pt-3">✕</button>
                                 </div>
                             </div>
@@ -691,11 +694,12 @@
                             </div>
                             <input type="file" id="woFotoInput" name="attachment" class="hidden" onchange="document.getElementById('woFotoFileName').textContent = this.files[0] ? this.files[0].name : 'Belum ada file dipilih';">
                         </div>
-                        <p class="text-[11px] text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg> File PDF akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</p>
-
-                        <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-800">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-4 border-t border-slate-800">
+                            <p class="flex-1 min-w-0 flex items-start gap-1.5 text-[11px] leading-4 text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg><span>File PDF akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</span></p>
+                            <div class="flex items-center justify-end gap-3 shrink-0">
                             <button type="button" onclick="closeModalForm()" class="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white">Batal</button>
                             <button type="submit" class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg">Submit Work Order</button>
+                            </div>
                         </div>
                     </form>
 
@@ -770,11 +774,12 @@
                             <label class="block text-xs font-bold text-slate-300 uppercase mb-2">Catatan Tambahan</label>
                             <textarea name="description" rows="3" placeholder="Catatan tambahan terkait peminjaman..." required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-rose-500"></textarea>
                         </div>
-                        <p class="text-[11px] text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg> File PDF (untuk peminjaman 7 hari atau lebih) akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</p>
-
-                        <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-800">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-4 border-t border-slate-800">
+                            <p class="flex-1 min-w-0 flex items-start gap-1.5 text-[11px] leading-4 text-slate-500"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg><span>File PDF (untuk peminjaman 7 hari atau lebih) akan otomatis diterbitkan setelah permintaan disetujui oleh Tim IT.</span></p>
+                            <div class="flex items-center justify-end gap-3 shrink-0">
                             <button type="button" onclick="closeModalForm()" class="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white">Batal</button>
                             <button type="submit" class="bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg">Submit Peminjaman Aset</button>
+                            </div>
                         </div>
                     </form>
 
@@ -868,7 +873,7 @@
                 <input type="text" name="items[${idx}][name]" placeholder="Nama Device / Perangkat" required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500">
                 <input type="number" name="items[${idx}][qty]" min="1" value="1" required placeholder="Qty" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500">
                 <input type="text" name="items[${idx}][spesifikasi]" placeholder="Spesifikasi" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500">
-                <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="2" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500 resize-y"></textarea>
+                <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="1" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-purple-500 resize-y"></textarea>
                 <button type="button" onclick="removeItrItem(this)" class="text-rose-400 hover:text-rose-300 text-sm font-bold px-2 py-3 pt-3">✕</button>
             `;
             container.appendChild(row);
@@ -916,7 +921,7 @@
                 <input type="text" name="items[${idx}][name]" placeholder="Contoh : Laptop Asus Tuf Gaming F16" required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500">
                 <input type="text" name="items[${idx}][spesifikasi]" placeholder="Spesifikasi" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500">
                 <input type="text" name="items[${idx}][serial_number]" placeholder="Serial Number" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500">
-                <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="2" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500 resize-y"></textarea>
+                <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="1" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-cyan-500 resize-y"></textarea>
                 <button type="button" onclick="removeBakItem(this)" class="text-rose-400 hover:text-rose-300 text-sm font-bold px-2 py-3 pt-3">✕</button>
             `;
             container.appendChild(row);
@@ -1012,7 +1017,7 @@
                 <input type="text" name="items[${idx}][name]" placeholder="Nama Pekerjaan" required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500">
                 <input type="text" name="items[${idx}][lokasi]" placeholder="Lokasi" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500">
                 <input type="number" name="items[${idx}][qty]" min="1" value="1" placeholder="Qty" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500">
-                <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="2" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500 resize-y"></textarea>
+                <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="1" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500 resize-y"></textarea>
                 <button type="button" onclick="removeWoItem(this)" class="text-rose-400 hover:text-rose-300 text-sm font-bold px-2 py-3 pt-3">✕</button>
             `;
             container.appendChild(row);
@@ -1349,7 +1354,7 @@
                         <input type="text" name="items[${idx}][name]" value="${escapeEditAttr(it.name)}" placeholder="Nama Device / Perangkat" required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500">
                         <input type="number" name="items[${idx}][qty]" min="1" value="${it.qty || 1}" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500">
                         <input type="text" name="items[${idx}][spesifikasi]" value="${escapeEditAttr(it.spesifikasi)}" placeholder="Spesifikasi" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500">
-                        <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="2" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500 resize-y">${escapeEditAttr(it.keterangan)}</textarea>
+                        <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="1" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-4 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500 resize-y">${escapeEditAttr(it.keterangan)}</textarea>
                         <button type="button" onclick="removeEditItem(this)" class="text-rose-400 hover:text-rose-300 text-sm font-bold px-2 py-3 pt-3">✕</button>
                     </div>`;
             }
@@ -1360,7 +1365,7 @@
                         <input type="text" name="items[${idx}][name]" value="${escapeEditAttr(it.name)}" placeholder="Nama Asset" required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500">
                         <input type="text" name="items[${idx}][spesifikasi]" value="${escapeEditAttr(it.spesifikasi)}" placeholder="Spesifikasi" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500">
                         <input type="text" name="items[${idx}][serial_number]" value="${escapeEditAttr(it.serial_number)}" placeholder="Serial Number" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500">
-                        <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="2" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500 resize-y">${escapeEditAttr(it.keterangan)}</textarea>
+                        <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="1" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500 resize-y">${escapeEditAttr(it.keterangan)}</textarea>
                         <button type="button" onclick="removeEditItem(this)" class="text-rose-400 hover:text-rose-300 text-sm font-bold px-2 py-3 pt-3">✕</button>
                     </div>`;
             }
@@ -1391,7 +1396,7 @@
                     <input type="text" name="items[${idx}][name]" value="${escapeEditAttr(it.name)}" placeholder="Nama Pekerjaan" required class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500">
                     <input type="text" name="items[${idx}][lokasi]" value="${escapeEditAttr(it.lokasi)}" placeholder="Lokasi" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500">
                     <input type="number" name="items[${idx}][qty]" min="1" value="${it.qty || 1}" placeholder="Qty" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500">
-                    <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="2" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500 resize-y">${escapeEditAttr(it.keterangan)}</textarea>
+                    <textarea name="items[${idx}][keterangan]" placeholder="Keterangan" rows="1" class="w-full bg-[#1f2937] border border-slate-700 rounded-lg px-3 py-3 text-sm text-white focus:ring-2 focus:ring-amber-500 resize-y">${escapeEditAttr(it.keterangan)}</textarea>
                     <button type="button" onclick="removeEditItem(this)" class="text-rose-400 hover:text-rose-300 text-sm font-bold px-2 py-3 pt-3">✕</button>
                 </div>`;
         }

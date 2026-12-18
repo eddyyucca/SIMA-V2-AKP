@@ -58,13 +58,13 @@ class ComponentResource extends Resource
             TextInput::make('serial_number')->label('Serial number (opsional)')->maxLength(255)
                 ->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => new \App\Rules\UniqueSerialNumber($record))
                 ->helperText('Tidak boleh sama dengan aset atau komponen lain.'),
-            TextInput::make('qty_total')->label('Stok awal')->numeric()->integer()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)->disabledOn('edit')
-                ->helperText('Stok diubah lewat aksi Stok Masuk / Pasang.'),
+            \App\Filament\Support\StockEditAction::stockField(Component::class),
+            \App\Filament\Support\StockEditAction::reasonField(Component::class),
             TextInput::make('min_qty')->label('Stok minimum')->numeric()->integer()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0),
             \App\Filament\Support\QuickAdd::location(Select::make('location_id')->label('Lokasi')->options(fn () => Location::pluck('name', 'id'))),
-            TextInput::make('price')->label('Harga (pembelian awal)')->numeric()->prefix('Rp')->default(0)->minValue(0)->maxValue(100000000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)->disabledOn('edit')
-                ->helperText('Setelah dibuat, harga & vendor terakhir diperbarui otomatis dari tiap pembelian (aksi Stok Masuk).'),
-            \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label('Vendor (pembelian awal)')->options(fn () => Vendor::pluck('name', 'id'))->disabledOn('edit')),
+            TextInput::make('price')->label(fn (string $operation) => $operation === 'edit' ? 'Harga terakhir' : 'Harga (pembelian awal)')->numeric()->prefix('Rp')->default(0)->minValue(0)->maxValue(100000000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)
+                ->helperText('Diperbarui otomatis dari tiap pembelian (Stok Masuk); ubah di sini hanya untuk koreksi.'),
+            \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label(fn (string $operation) => $operation === 'edit' ? 'Vendor terakhir' : 'Vendor (pembelian awal)')->options(fn () => Vendor::pluck('name', 'id'))),
             DatePicker::make('warranty_until')->label('Garansi sampai'),
         ]);
     }
@@ -101,7 +101,7 @@ class ComponentResource extends Resource
             \App\Filament\Support\StockInAction::history(),
             \App\Filament\Support\StockHeaderActions::rowStockOut(\App\Models\Component::class),
             \App\Filament\Support\ComponentInstallAction::row(),
-            EditAction::make(), DeleteAction::make(), RestoreAction::make(),
+            \App\Filament\Support\StockEditAction::make(), DeleteAction::make(), RestoreAction::make(),
         ]);
     }
 

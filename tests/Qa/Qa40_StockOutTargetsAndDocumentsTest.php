@@ -52,15 +52,15 @@ class Qa40_StockOutTargetsAndDocumentsTest extends QaTestCase
         $code = ['consumable' => 'BPB', 'accessory' => 'BSA', 'component' => 'BSK'][$kind];
 
         // karyawan
-        Livewire::test($page)->callAction('stock_out_header', ['item_id' => $item->id, 'qty' => 2, 'target' => 'employee', 'employee_id' => $emp->id, 'notes' => 'ke karyawan'])->assertHasNoActionErrors()->assertNotified();
+        Livewire::test($page)->callAction('stock_out_header', ['lines' => [['item_id' => $item->id, 'qty' => 2]], 'target' => 'employee', 'employee_id' => $emp->id, 'notes' => 'ke karyawan'])->assertHasNoActionErrors()->assertNotified();
         $h1 = AccessoryHandover::latest('id')->first();
         $this->assertSame(['employee', $emp->id, $code], [$h1->target_type, $h1->employee_id, explode('/', $h1->bast_number)[2]]);
         // department (tanpa PIC)
-        Livewire::test($page)->callAction('stock_out_header', ['item_id' => $item->id, 'qty' => 3, 'target' => 'department', 'department_id' => $dept->id])->assertHasNoActionErrors();
+        Livewire::test($page)->callAction('stock_out_header', ['lines' => [['item_id' => $item->id, 'qty' => 3]], 'target' => 'department', 'department_id' => $dept->id])->assertHasNoActionErrors();
         $h2 = AccessoryHandover::latest('id')->first();
         $this->assertSame(['department', null, $dept->id, null], [$h2->target_type, $h2->employee_id, $h2->department_id, $h2->pic_id]);
         // lokasi (dengan PIC)
-        Livewire::test($page)->callAction('stock_out_header', ['item_id' => $item->id, 'qty' => 1, 'target' => 'location', 'location_id' => $loc->id, 'employee_id' => $pic->id])->assertHasNoActionErrors();
+        Livewire::test($page)->callAction('stock_out_header', ['lines' => [['item_id' => $item->id, 'qty' => 1]], 'target' => 'location', 'location_id' => $loc->id, 'employee_id' => $pic->id])->assertHasNoActionErrors();
         $h3 = AccessoryHandover::latest('id')->first();
         $this->assertSame(['location', null, $loc->id, $pic->id], [$h3->target_type, $h3->employee_id, $h3->location_id, $h3->pic_id]);
         $this->assertEquals(14, $this->left($item, $kind));                                          // 20 - 2 - 3 - 1
@@ -141,7 +141,7 @@ class Qa40_StockOutTargetsAndDocumentsTest extends QaTestCase
         $this->as($this->staff());
         $c = $this->make('consumable', 10);
         $asset = Asset::firstOrFail();
-        Livewire::test(ManageConsumables::class)->callAction('stock_out_header', ['item_id' => $c->id, 'qty' => 1.5, 'target' => 'asset', 'asset_id' => $asset->id])->assertHasNoActionErrors();
+        Livewire::test(ManageConsumables::class)->callAction('stock_out_header', ['lines' => [['item_id' => $c->id, 'qty' => 1.5]], 'target' => 'asset', 'asset_id' => $asset->id])->assertHasNoActionErrors();
         $h = AccessoryHandover::latest('id')->first();
         $this->assertEquals(8.5, $c->fresh()->qty);
         $this->assertSame(['asset', $asset->id], [$h->target_type, $h->asset_id]);

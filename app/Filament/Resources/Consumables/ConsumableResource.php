@@ -52,13 +52,13 @@ class ConsumableResource extends Resource
                 ->createOptionForm([TextInput::make('name')->label('Nama satuan')->required()->maxLength(30)->placeholder('mis. lembar, botol, set')])
                 ->createOptionUsing(fn (array $data) => Consumable::addUnit($data['name'])),
             TextInput::make('compatible_with')->label('Kompatibel untuk')->helperText('Contoh: HP LaserJet P1102, M1132'),
-            TextInput::make('qty')->label('Stok awal')->numeric()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)->disabledOn('edit')
-                ->helperText('Stok diubah lewat aksi Stok Masuk / Keluarkan.'),
+            \App\Filament\Support\StockEditAction::stockField(Consumable::class),
+            \App\Filament\Support\StockEditAction::reasonField(Consumable::class),
             TextInput::make('min_qty')->label('Stok minimum')->numeric()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0),
             \App\Filament\Support\QuickAdd::location(Select::make('location_id')->label('Lokasi')->options(fn () => Location::pluck('name', 'id'))),
-            TextInput::make('unit_price')->label('Harga satuan (pembelian awal)')->numeric()->prefix('Rp')->default(0)->minValue(0)->maxValue(100000000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)->disabledOn('edit')
-                ->helperText('Setelah dibuat, harga & vendor terakhir diperbarui otomatis dari tiap pembelian (aksi Stok Masuk).'),
-            \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label('Vendor (pembelian awal)')->options(fn () => Vendor::pluck('name', 'id'))->disabledOn('edit')),
+            TextInput::make('unit_price')->label(fn (string $operation) => $operation === 'edit' ? 'Harga terakhir' : 'Harga satuan (pembelian awal)')->numeric()->prefix('Rp')->default(0)->minValue(0)->maxValue(100000000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)
+                ->helperText('Diperbarui otomatis dari tiap pembelian (Stok Masuk); ubah di sini hanya untuk koreksi.'),
+            \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label(fn (string $operation) => $operation === 'edit' ? 'Vendor terakhir' : 'Vendor (pembelian awal)')->options(fn () => Vendor::pluck('name', 'id'))),
         ]);
     }
 
@@ -85,7 +85,7 @@ class ConsumableResource extends Resource
             \App\Filament\Support\StockInAction::make(false),
             \App\Filament\Support\StockInAction::history(),
             \App\Filament\Support\StockHeaderActions::rowStockOut(\App\Models\Consumable::class),
-            EditAction::make(), DeleteAction::make(), RestoreAction::make(),
+            \App\Filament\Support\StockEditAction::make(), DeleteAction::make(), RestoreAction::make(),
         ]);
     }
 

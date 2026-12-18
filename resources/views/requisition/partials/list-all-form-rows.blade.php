@@ -68,33 +68,27 @@
             @endif
         </td>
         <td data-label="Aksi" class="py-3 px-4 text-center md:sticky md:right-0 md:bg-[#111827] md:shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.6)]">
-            <div class="grid grid-cols-3 auto-rows-[32px] gap-1.5 w-[330px] mx-auto">
+            <div class="flex flex-wrap items-center gap-1.5 w-[232px] mx-auto">
+                @if ($canManage)
+                    <a href="{{ \App\Filament\Pages\ProcessRequest::urlFor($item) }}" title="Cocokkan dengan data IT Asset, sesuaikan data, dan proses{{ $item->type === 'ITR' ? ' serah terima (BAST)' : '' }}" class="w-[116px] flex-none h-8 inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 rounded-lg bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white border border-teal-500/30 text-[11px] font-bold transition"><svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.69a4.5 4.5 0 0 1 1.24 7.24l-4.5 4.5a4.5 4.5 0 0 1-6.36-6.36l1.76-1.76m13.35-.62 1.76-1.76a4.5 4.5 0 0 0-6.36-6.36l-4.5 4.5a4.5 4.5 0 0 0 1.24 7.24"/></svg> Proses IT</a>
+                @endif
                 @if ($item->type !== 'TICKET_SISTEM')
-                    <button type="button" onclick="openPdfModal('{{ route('requests.pdf', $item->id) }}')" title="Lihat PDF" class="inline-flex items-center justify-center w-full whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-fuchsia-600 text-slate-300 hover:text-white text-[11px] font-bold transition">
-                        <svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg> PDF
+                    <button type="button" onclick="openPdfModal('{{ route('requests.pdf', $item->id) }}')" title="Lihat PDF" aria-label="PDF" class="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg bg-slate-800 border border-slate-700/70 text-slate-300 hover:text-white transition hover:bg-fuchsia-600">
+                        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 0 0-3.38-3.37h-1.5A1.13 1.13 0 0 1 13.5 7.13v-1.5a3.38 3.38 0 0 0-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 0 0-9-9Z"/></svg>
                     </button>
-                @else
-                    <span></span>
                 @endif
                 @if ($canManage && $item->type !== 'TICKET_SISTEM')
-                    <button type="button" onclick='openDocumentModal({{ json_encode(route('requests.document.upload', $item->id)) }}, {{ json_encode($item->document_name) }}, {{ json_encode($item->document_path ? route('requests.document.view', $item->id) : null) }})' title="Upload Dokumen" class="inline-flex items-center justify-center w-full whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-300 hover:text-white text-[11px] font-bold transition">
-                        <svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m18.38 11.69-7.8 7.8a4.5 4.5 0 0 1-6.36-6.36l9.2-9.2a3 3 0 0 1 4.24 4.24l-9.2 9.2a1.5 1.5 0 0 1-2.12-2.12l7.8-7.8"/></svg> {{ $item->document_path ? 'Dokumen' : 'Upload' }}
+                    <button type="button" onclick='openDocumentModal({{ json_encode(route('requests.document.upload', $item->id)) }}, {{ json_encode($item->document_name) }}, {{ json_encode($item->document_path ? route('requests.document.view', $item->id) : null) }})' title="{{ $item->document_path ? 'Lihat / ganti dokumen' : 'Upload dokumen' }}" aria-label="Dokumen" class="relative inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg bg-slate-800 border border-slate-700/70 text-slate-300 hover:text-white transition hover:bg-emerald-600">
+                        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m18.38 11.69-7.8 7.8a4.5 4.5 0 0 1-6.36-6.36l9.2-9.2a3 3 0 0 1 4.24 4.24l-9.2 9.2a1.5 1.5 0 0 1-2.12-2.12l7.8-7.8"/></svg>@if ($item->document_path)<span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400"></span>@endif
                     </button>
-                @else
-                    <span></span>
                 @endif
                 @if ($canManage && $item->type === 'BAK')
-                    <button type="button" onclick='openEditModal(@json($item))' title="Edit Form Request & Analisa" class="inline-flex items-center justify-center w-full whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-fuchsia-600 text-slate-300 hover:text-white text-[11px] font-bold transition">
-                        <svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.86 4.49 1.69-1.69a1.87 1.87 0 1 1 2.65 2.65L6.83 19.82a4.5 4.5 0 0 1-1.9 1.13L2.25 21.75l.8-2.69a4.5 4.5 0 0 1 1.13-1.9L16.86 4.49Zm0 0 2.65 2.65"/></svg> Edit
+                    <button type="button" onclick='openEditModal(@json($item))' title="Edit Form Request & Analisa" aria-label="Edit" class="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg bg-slate-800 border border-slate-700/70 text-slate-300 hover:text-white transition hover:bg-fuchsia-600">
+                        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.86 4.49 1.69-1.69a1.87 1.87 0 1 1 2.65 2.65L6.83 19.82a4.5 4.5 0 0 1-1.9 1.13L2.25 21.75l.8-2.69a4.5 4.5 0 0 1 1.13-1.9L16.86 4.49Zm0 0 2.65 2.65"/></svg>
                     </button>
-                @else
-                    <span></span>
-                @endif
-                @if ($canManage)
-                    <a href="{{ \App\Filament\Pages\ProcessRequest::urlFor($item) }}" title="Cocokkan dengan data IT Asset, sesuaikan data, dan proses{{ $item->type === 'ITR' ? ' serah terima (BAST)' : '' }}" class="col-span-3 inline-flex items-center justify-center w-full whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white border border-teal-500/30 text-[11px] font-bold transition"><svg class="ic" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.69a4.5 4.5 0 0 1 1.24 7.24l-4.5 4.5a4.5 4.5 0 0 1-6.36-6.36l1.76-1.76m13.35-.62 1.76-1.76a4.5 4.5 0 0 0-6.36-6.36l-4.5 4.5a4.5 4.5 0 0 0 1.24 7.24"/></svg> Proses IT</a>
                 @endif
                 @if ($item->type === 'ITR' && $item->accessoryHandovers->isNotEmpty())
-                    <div class="col-span-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[10px] leading-4 text-slate-400">
+                    <div class="basis-full flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[10px] leading-4 text-slate-400">
                         <span>BAST:</span>
                         @foreach ($item->accessoryHandovers as $ah)
                             <a href="{{ route('accessory-bast.view', $ah) }}" target="_blank" rel="noopener" class="font-bold text-fuchsia-400 hover:text-fuchsia-300 underline underline-offset-2">{{ $ah->bast_number }}</a>

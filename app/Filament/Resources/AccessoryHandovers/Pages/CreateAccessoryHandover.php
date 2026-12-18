@@ -69,11 +69,13 @@ class CreateAccessoryHandover extends CreateRecord
                 return $svc->receiveBack($employee, $data['lines'], $data['notes'] ?? null, [
                     'type' => $data['target_type'] ?? 'employee', 'department_id' => $data['department_id'] ?? null,
                     'location_id' => $data['location_id'] ?? null, 'asset_id' => $data['asset_id'] ?? null,
+                    'signatures' => \App\Filament\Forms\SignaturePad::handoverData($data),
                 ]);
             }
             return $svc->checkout($employee, $data['lines'], ! empty($data['request_id']) ? (int) $data['request_id'] : null, $data['notes'] ?? null, [
                 'type' => $data['target_type'] ?? 'employee', 'department_id' => $data['department_id'] ?? null,
                 'location_id' => $data['location_id'] ?? null, 'asset_id' => $data['asset_id'] ?? null,
+                'signatures' => \App\Filament\Forms\SignaturePad::handoverData($data),
             ]);
         } catch (\InvalidArgumentException $e) {
             Notification::make()->title('Gagal membuat serah terima')->body($e->getMessage())->danger()->send();
@@ -83,9 +85,7 @@ class CreateAccessoryHandover extends CreateRecord
 
     protected function getCreatedNotification(): ?Notification
     {
-        return Notification::make()->success()->title('BAST ' . $this->record->bast_number . ' dibuat')
-            ->body('Cetak, tanda tangani kedua pihak, lalu unggah scan-nya.')
-            ->actions([Action::make('print')->label('Cetak BAST')->url(route('accessory-bast.view', $this->record), shouldOpenInNewTab: true)->button()]);
+        return \App\Filament\Support\StockHeaderActions::handoverNotification($this->record, 'BAST ' . $this->record->bast_number . ' dibuat');
     }
 
     protected function getRedirectUrl(): string

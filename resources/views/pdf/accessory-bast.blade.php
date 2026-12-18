@@ -17,7 +17,8 @@
  .noborder, .noborder td { border: 0; padding: 0; }
  .sig th { background: #ececec; text-align: center; font-weight: bold; padding: 5px 3px; font-size: 8pt; }
  .sig td { text-align: center; }
- .sig td.space { height: 24mm; }
+ .sig td.space { height: 24mm; vertical-align: bottom; padding: 2px; }
+ .sig td.space img { max-height: 22mm; max-width: 95%; }
  .sig td.nm { font-weight: bold; font-size: 7.6pt; padding: 5px 3px; height: 8mm; }
  @if(! empty($d['compact']))
  body { font-size: 7.6pt; }
@@ -27,6 +28,7 @@
  .grid td { padding: 2.5px 4px; font-size: 7.3pt; }
  .grid th { padding: 2.5px 4px; }
  .sig td.space { height: 16mm; }
+ .sig td.space img { max-height: 14mm; }
  .sig td.nm { height: 6mm; padding: 3px; }
  .sig th { padding: 3px; }
  .foot { margin-top: 10px !important; }
@@ -109,7 +111,7 @@
 <table class="sec sig">
  <tr><th colspan="3" style="background:#d9d9d9;text-align:left;font-size:8.4pt;padding:4px 7px;border-bottom:1.6px solid #000">TANDA TANGAN</th></tr>
  <tr><th style="width:33.3%">{{ $d['sign'][0] }}</th><th style="width:33.3%">{{ $d['sign'][1] }}</th><th style="width:33.4%">{{ $d['sign'][2] }}</th></tr>
- <tr><td class="space"></td><td class="space"></td><td class="space"></td></tr>
+ <tr>@foreach([0, 1, 2] as $i)<td class="space">@if(! empty($d['sigs'][$i]))<img src="{{ $d['sigs'][$i] }}" alt="Tanda tangan">@endif</td>@endforeach</tr>
  <tr><td class="nm {{ $d['giver']['upName'] ? 'up' : '' }}">{{ $d['giver']['name'] }}</td><td class="nm {{ $d['receiver']['upName'] ? 'up' : '' }}">{{ $d['receiver']['name'] }}</td><td class="nm up">{{ $d['known'] }}</td></tr>
 </table>
 

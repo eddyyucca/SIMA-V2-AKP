@@ -60,7 +60,8 @@ class DisposalResource extends Resource
                 ->description(fn ($record) => $record->asset?->category?->name)
                 ->searchable(query: fn ($query, string $search) => $query->whereHas('asset', fn ($q) => $q->where(fn ($w) => $w->where('brand', 'like', "%{$search}%")->orWhere('model', 'like', "%{$search}%")
                     ->orWhereHas('category', fn ($c) => $c->where('name', 'like', "%{$search}%"))))),
-            TextColumn::make('reason')->label('Alasan')->limit(40)->tooltip(fn ($record) => mb_strlen((string) $record->reason) > 40 ? $record->reason : null)->wrap()->extraCellAttributes(['style' => 'min-width:10rem;max-width:16rem']),
+            TextColumn::make('reason')->label('Alasan')->lineClamp(2)->wrap()->tooltip(fn ($record) => mb_strlen((string) $record->reason) > 60 ? $record->reason : null)
+                ->searchable()->extraCellAttributes(['style' => 'min-width:11rem;max-width:18rem']),
             IconColumn::make('has_file')->label('File')->state(fn ($record) => $record->ba_pdf_path ? 'yes' : null)
                 ->icon(fn ($state) => $state ? Heroicon::OutlinedPaperClip : null)->color('primary')->tooltip(fn ($record) => $record->ba_pdf_path ? $record->documentDownloadName() : null)
                 ->placeholder('-')->alignCenter(),
@@ -74,29 +75,18 @@ class DisposalResource extends Resource
                 ->color(fn ($state) => ['pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger'][$state] ?? 'gray'),
             TextColumn::make('requester.name')->label('Pengaju')->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('approver.name')->label('Diproses oleh')->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('created_at')->label('Diajukan')->date('d/m/Y')->sortable()->extraCellAttributes(['style' => 'white-space:nowrap']),
+            TextColumn::make('created_at')->label('Diajukan')->date('d/m/Y')->sortable()->extraCellAttributes(['style' => 'white-space:nowrap'])
+                ->description(fn ($record) => $record->requester?->name ? 'oleh ' . $record->requester->name : null),
         ])->defaultSort('created_at', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(self::STATUS),
                 SelectFilter::make('category')->label('Kategori')->options(fn () => \App\Models\Category::where('type', 'asset')->orderBy('name')->pluck('name', 'id'))
                     ->query(fn ($query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('asset', fn ($q) => $q->where('category_id', $data['value'])) : $query),
             ])
             ->recordAction('detail')->recordUrl(null)   // klik baris: buka detail pengajuan
             ->recordActions([
                 self::detailAction(),
-                Action::make('approve')->label('Setujui')->icon(Heroicon::OutlinedCheck)->color('success')
-                    ->visible(fn ($record) => $record->status === 'pending' && auth()->user()->can('approve disposal'))
-                    ->schema([
-                        Select::make('method')->label('Metode scrap')->options(Disposal::METHODS)->required()->live(),
-                        \Filament\Forms\Components\TextInput::make('sale_price')->label('Harga jual / hasil lelang')->numeric()->maxValue(100000000000)->prefix('Rp')->minValue(0)
-                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => in_array($get('method'), ['sell', 'auction'], true))
-                            ->required(fn (\Filament\Schemas\Components\Utilities\Get $get) => in_array($get('method'), ['sell', 'auction'], true))
-                            ->helperText('Dipakai untuk menghitung laba/rugi pelepasan terhadap nilai buku.'),
-                    ])
-                    ->action(fn (array $data, Disposal $record, Action $action) => Ui::run(fn () => app(DisposalService::class)->approve($record, $data['method'], isset($data['sale_price']) && $data['sale_price'] !== '' ? (float) $data['sale_price'] : null), 'Pengajuan scrap disetujui, status aset menjadi Scrap', $action)),
-                Action::make('reject')->label('Tolak')->icon(Heroicon::OutlinedXMark)->color('danger')->requiresConfirmation()
-                    ->visible(fn ($record) => $record->status === 'pending' && auth()->user()->can('approve disposal'))
-                    ->action(fn (Disposal $record, Action $action) => Ui::run(fn () => app(DisposalService::class)->reject($record), 'Pengajuan scrap ditolak', $action)),
+                self::approveAction(),
+                self::rejectAction(),
                 ActionGroup::make([
                     Action::make('ba_view')->label('Lihat file')->icon(Heroicon::OutlinedEye)
                         ->visible(fn ($record) => (bool) $record->ba_pdf_path)
@@ -111,6 +101,30 @@ class DisposalResource extends Resource
 
     public const STATUS = ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'];
 
+    /** Setujui pengajuan scrap (tabel dan footer detail). */
+    public static function approveAction(string $name = 'approve'): Action
+    {
+        return Action::make($name)->label('Setujui')->icon(Heroicon::OutlinedCheck)->color('success')
+            ->visible(fn ($record) => $record->status === 'pending' && auth()->user()->can('approve disposal'))
+            ->schema([
+                Select::make('method')->label('Metode scrap')->options(Disposal::METHODS)->required()->live(),
+                \Filament\Forms\Components\TextInput::make('sale_price')->label('Harga jual / hasil lelang')->numeric()->maxValue(100000000000)->prefix('Rp')->minValue(0)
+                    ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => in_array($get('method'), ['sell', 'auction'], true))
+                    ->required(fn (\Filament\Schemas\Components\Utilities\Get $get) => in_array($get('method'), ['sell', 'auction'], true))
+                    ->helperText('Dipakai untuk menghitung laba/rugi pelepasan terhadap nilai buku.'),
+            ])
+            ->action(fn (array $data, Disposal $record, Action $action) => Ui::run(fn () => app(DisposalService::class)->approve($record, $data['method'], isset($data['sale_price']) && $data['sale_price'] !== '' ? (float) $data['sale_price'] : null), 'Pengajuan scrap disetujui, status aset menjadi Scrap', $action));
+    }
+
+    /** Tolak pengajuan scrap (tabel dan footer detail). */
+    public static function rejectAction(string $name = 'reject'): Action
+    {
+        return Action::make($name)->label('Tolak')->icon(Heroicon::OutlinedXMark)->color('danger')->requiresConfirmation()
+            ->visible(fn ($record) => $record->status === 'pending' && auth()->user()->can('approve disposal'))
+            ->action(fn (Disposal $record, Action $action) => Ui::run(fn () => app(DisposalService::class)->reject($record), 'Pengajuan scrap ditolak', $action));
+    }
+
+
     /** Laba (+) / rugi (−) pelepasan; hanya untuk pengajuan yang sudah disetujui. */
     public static function gainLoss(Disposal $record): ?float
     {
@@ -124,7 +138,13 @@ class DisposalResource extends Resource
         return Action::make('detail')->label('Detail')->icon(Heroicon::OutlinedInformationCircle)->color('gray')
             ->modalHeading(fn ($record) => 'Detail Scrap — ' . ($record->asset?->asset_tag ?? '#' . $record->id))
             ->modalContent(fn ($record) => view('filament.disposal-detail', ['d' => $record->load(['asset.category', 'asset.location', 'requester', 'approver'])]))
-            ->modalWidth('3xl')->modalSubmitAction(false)->modalCancelActionLabel('Tutup');
+            ->modalWidth('3xl')->modalSubmitAction(false)->modalCancelActionLabel('Tutup')
+            ->modalFooterActionsAlignment(\Filament\Support\Enums\Alignment::End)
+            // pengajuan yang menunggu bisa langsung diputuskan dari detail
+            ->extraModalFooterActions([
+                self::rejectAction('detail_reject')->cancelParentActions(),
+                self::approveAction('detail_approve')->cancelParentActions(),
+            ]);
     }
 
     /** Hapus pengajuan yang salah input. Yang sudah disetujui juga memulihkan aset; hanya yang berhak menyetujui. */

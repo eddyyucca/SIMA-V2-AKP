@@ -364,11 +364,29 @@ class Asset extends Model
             ->where('stockable_type', Component::class)
             ->whereIn('type', ['install', 'uninstall'])
             ->when($asOf, fn ($q) => $q->where('moved_at', '<=', $asOf))        // keadaan pada tanggal tertentu (mis. saat BAST dibuat)
-            ->get()->groupBy('stockable_id')
+            ->get()->toBase()->groupBy('stockable_id')
             ->map(fn ($rows, $id) => [
                 'component' => Component::withTrashed()->find($id),
                 'qty' => (float) $rows->sum(fn ($r) => $r->type === 'install' ? $r->qty : -$r->qty),
             ])->filter(fn ($r) => $r['qty'] > 0 && $r['component'] !== null)->values();   // komponen yang datanya sudah dihapus permanen dilewati (tidak membuat halaman error)
+    }
+
+    /**
+     * Accessories yang menjadi kelengkapan perangkat ini (stok keluar ke tujuan Perangkat dikurangi pengembalian), pada $asOf bila diberikan.
+     * @return \Illuminate\Support\Collection<int,array{accessory:Accessory,qty:int,added_at:?\Illuminate\Support\Carbon}>
+     */
+    public function attachedAccessories(?\Illuminate\Support\Carbon $asOf = null)
+    {
+        return StockMovement::where('asset_id', $this->id)
+            ->where('stockable_type', Accessory::class)
+            ->whereIn('type', ['out', 'return'])
+            ->when($asOf, fn ($q) => $q->where('moved_at', '<=', $asOf))
+            ->orderBy('moved_at')->get()->toBase()->groupBy('stockable_id')
+            ->map(fn ($rows, $id) => [
+                'accessory' => Accessory::withTrashed()->find($id),
+                'qty' => (int) $rows->sum(fn ($r) => $r->type === 'out' ? $r->qty : -$r->qty),
+                'added_at' => $rows->where('type', 'out')->last()?->moved_at,
+            ])->filter(fn ($r) => $r['qty'] > 0 && $r['accessory'] !== null)->values();
     }
 
     /**

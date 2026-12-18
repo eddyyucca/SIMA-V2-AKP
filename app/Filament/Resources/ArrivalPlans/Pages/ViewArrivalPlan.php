@@ -71,8 +71,10 @@ class ViewArrivalPlan extends ViewRecord
                     Select::make('condition')->label('Kondisi barang saat diserahkan')->options(Asset::CONDITIONS)->default('good')->required(),
                     Toggle::make('partial')->label('Serahkan yang sudah siap saja; barang lain dilepas dari rencana')
                         ->visible(fn () => $this->record->progress()['ready'] < $this->record->progress()['total']),
-                    SignaturePad::make('signature_receiver')->label('Tanda tangan penerima'),
-                    SignaturePad::make('signature_it')->label('Tanda tangan Staff IT'),
+                    SignaturePad::row([
+                        SignaturePad::make('signature_it')->label('Tanda tangan Staff IT'),
+                        SignaturePad::make('signature_receiver')->label('Tanda tangan penerima'),
+                    ]),
                 ])
                 ->action(function (array $data, Action $action) {
                     Ui::run(fn () => app(ArrivalPlanService::class)->handover($this->record, $data), 'Serah terima selesai: karyawan dibuat, BAST terbit, stok diperbarui', $action);

@@ -48,13 +48,13 @@ class AccessoryResource extends Resource
             TextInput::make('name')->label('Nama')->required(),
             \App\Filament\Support\QuickAdd::category(Select::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'accessory')->pluck('name', 'id')), 'accessory'),
             TextInput::make('brand_model')->label('Merek / Model'),
-            TextInput::make('qty_total')->label('Total')->numeric()->integer()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)
-                ->helperText('Stok sebaiknya diubah lewat aksi Stok Masuk. Isi hanya untuk stok awal.')->disabledOn('edit')->live(),
+            \App\Filament\Support\StockEditAction::stockField(Accessory::class),
+            \App\Filament\Support\StockEditAction::reasonField(Accessory::class),
             TextInput::make('min_qty')->label('Stok minimum')->numeric()->integer()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0),
             \App\Filament\Support\QuickAdd::location(Select::make('location_id')->label('Lokasi')->options(fn () => Location::pluck('name', 'id'))),
-            TextInput::make('unit_price')->label('Harga satuan (pembelian awal)')->numeric()->prefix('Rp')->default(0)->minValue(0)->maxValue(100000000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)->disabledOn('edit')
-                ->helperText('Setelah dibuat, harga & vendor terakhir diperbarui otomatis dari tiap pembelian (aksi Stok Masuk).'),
-            \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label('Vendor (pembelian awal)')->options(fn () => Vendor::pluck('name', 'id'))->disabledOn('edit')),
+            TextInput::make('unit_price')->label(fn (string $operation) => $operation === 'edit' ? 'Harga terakhir' : 'Harga satuan (pembelian awal)')->numeric()->prefix('Rp')->default(0)->minValue(0)->maxValue(100000000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)
+                ->helperText('Diperbarui otomatis dari tiap pembelian (Stok Masuk); ubah di sini hanya untuk koreksi.'),
+            \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label(fn (string $operation) => $operation === 'edit' ? 'Vendor terakhir' : 'Vendor (pembelian awal)')->options(fn () => Vendor::pluck('name', 'id'))),
             FileUpload::make('photo_path')->label('Foto')->image()->maxSize(5120)->disk('public')->imageResizeMode('contain')->imageResizeTargetWidth('1600')->imageResizeTargetHeight('1600')->imageResizeUpscale(false)->visibility('public')->directory('accessories'),
         ]);
     }
@@ -101,7 +101,7 @@ class AccessoryResource extends Resource
                     ->groupBy('employee_id')->map(fn ($g) => ['name' => $g->first()->employee?->name, 'detail' => $g->sum(fn ($m) => $m->type === 'out' ? $m->qty : -$m->qty) . ' unit'])
                     ->filter(fn ($r) => (int) $r['detail'] > 0)->values()]))
                 ->modalSubmitAction(false)->modalCancelActionLabel('Tutup'),
-            EditAction::make(), DeleteAction::make(), RestoreAction::make(),
+            \App\Filament\Support\StockEditAction::make(), DeleteAction::make(), RestoreAction::make(),
         ]);
     }
 

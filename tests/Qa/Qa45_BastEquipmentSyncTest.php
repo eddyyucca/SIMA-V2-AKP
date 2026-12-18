@@ -64,11 +64,11 @@ class Qa45_BastEquipmentSyncTest extends QaTestCase
         $this->assertSame('RAM DDR4 16GB QA45 × 2 · SN RM-9988', $x['name']);
         $this->assertSame('PO-QA45-777', $x['po']);                                           // terhubung ke pembelian
         $this->assertSame('Rp 1.300.000', $x['cost']);                                        // harga satuan × jumlah
-        $this->assertSame('Terpasang ' . now()->format('d-m-Y'), $x['status']);
+        $this->assertSame('Komponen', $x['status']);
         $this->assertSame($h->bast_number, $x['ref']);                                        // terhubung ke dokumen pemasangan
         $this->assertStringContainsString('Kelengkapan diperbarui per ' . now()->format('d-m-Y'), (string) $d['extrasNote']);
         $html = view('pdf.bast', ['a' => $as->fresh(['asset.category', 'from.department', 'to.department', 'location', 'creator']), 'sigReceiver' => null, 'sigIt' => null])->render();
-        foreach (['RAM DDR4 16GB QA45', 'PO-QA45-777', 'Rp 1.300.000', 'Terpasang', $h->bast_number, 'Kelengkapan diperbarui'] as $n) $this->assertStringContainsString($n, $html, $n);
+        foreach (['RAM DDR4 16GB QA45', 'PO-QA45-777', 'Rp 1.300.000', 'Komponen', $h->bast_number, 'Kelengkapan diperbarui'] as $n) $this->assertStringContainsString($n, $html, $n);
         $this->assertStringNotContainsString('Tidak Ada Kelengkapan Asset', $html);
 
         // dilepas -> berkurang lagi
@@ -135,7 +135,7 @@ class Qa45_BastEquipmentSyncTest extends QaTestCase
             $this->assertSame(1, $pages(), "BAST harus tetap satu halaman dengan $i komponen");
         }
         $d = $this->doc($as);
-        $this->assertStringContainsString('+ 5 komponen lainnya', end($d['extras'])['name']);                 // 8 komponen: 3 tampil + ringkasan 5
+        $this->assertStringContainsString('+ 5 kelengkapan lainnya', end($d['extras'])['name']);                 // 8 komponen: 3 tampil + ringkasan 5
         $this->assertTrue($d['compact']);
         // jumlah dokumen pemasangan yang dirujuk diringkas di keterangan
         $this->assertStringContainsString('Dokumen pemasangan:', (string) $d['extrasNote']);
@@ -176,7 +176,7 @@ class Qa45_BastEquipmentSyncTest extends QaTestCase
 
         // halaman aset menandai BAST yang tertinggal dan menampilkan data terhubung
         $page = $this->get(AssetResource::getUrl('view', ['record' => $a]))->assertOk()->getContent();
-        foreach (['RAM Lama QA45c', 'PO PO-QA45-C', 'Rp 500.000', $as->bast_number, 'belum memuat komponen terbaru'] as $n) $this->assertStringContainsString($n, $page, $n);
+        foreach (['RAM Lama QA45c', 'PO PO-QA45-C', 'Rp 500.000', $as->bast_number, 'belum memuat kelengkapan terbaru'] as $n) $this->assertStringContainsString($n, $page, $n);
 
         $this->assertContains($as->id, collect(range(1, 1))->map(fn () => $svc->currentHolderBast($a->fresh())->id)->all());
         $this->artisan('bast:refresh-equipment --dry-run')->expectsOutputToContain($as->bast_number)->expectsOutputToContain('perlu diperbarui')->assertSuccessful();
@@ -186,7 +186,7 @@ class Qa45_BastEquipmentSyncTest extends QaTestCase
         $this->assertFalse($svc->equipmentOutdated($a->fresh()));
         $this->assertCount(1, $this->doc($as)['extras']);
         $this->artisan('bast:refresh-equipment')->expectsOutputToContain('0 BAST diperbarui')->assertSuccessful();   // diulang: tidak ada lagi
-        $this->assertStringNotContainsString('belum memuat komponen terbaru', $this->get(AssetResource::getUrl('view', ['record' => $a]))->getContent());
+        $this->assertStringNotContainsString('belum memuat kelengkapan terbaru', $this->get(AssetResource::getUrl('view', ['record' => $a]))->getContent());
     }
 
     public function test_old_bast_still_shows_the_equipment_of_its_own_date(): void

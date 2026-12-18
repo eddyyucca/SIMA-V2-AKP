@@ -137,11 +137,11 @@ class Qa46_PerKindStockHistoryTest extends QaTestCase
         $this->assertSame($n + 1, $before(AccessoryStockHistory::class));
         $this->assertSame(13, $a->fresh()->qty_available);
         $n = $before(AccessoryStockHistory::class);
-        Livewire::test(AccessoryStockHistory::class)->callAction('stock_out_header', ['item_id' => $a->id, 'qty' => 1, 'target' => 'employee', 'employee_id' => $emp->id])->assertHasNoActionErrors()->assertNotified();
+        Livewire::test(AccessoryStockHistory::class)->callAction('stock_out_header', ['lines' => [['item_id' => $a->id, 'qty' => 1]], 'target' => 'employee', 'employee_id' => $emp->id])->assertHasNoActionErrors()->assertNotified();
         $this->assertSame($n + 1, $before(AccessoryStockHistory::class));
 
         // consumable & komponen sama; komponen punya tombol Pasang ke Aset
-        Livewire::test(ConsumableStockHistory::class)->callAction('stock_out_header', ['item_id' => $c->id, 'qty' => 2.5, 'target' => 'employee', 'employee_id' => $emp->id])->assertHasNoActionErrors();
+        Livewire::test(ConsumableStockHistory::class)->callAction('stock_out_header', ['lines' => [['item_id' => $c->id, 'qty' => 2.5]], 'target' => 'employee', 'employee_id' => $emp->id])->assertHasNoActionErrors();
         $this->assertEquals(7.5, $c->fresh()->qty);
         Livewire::test(ComponentStockHistory::class)->assertActionVisible('install_header');
         Livewire::test(AccessoryStockHistory::class)->assertActionDoesNotExist('install_header');

@@ -265,6 +265,16 @@ html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
 .fi-modal-window > .fi-modal-footer { position: sticky; bottom: -1rem; z-index: 6; background: #fff; border-top: 1px solid var(--akp-line, #e2e8f1); border-radius: 0 0 16px 16px; box-shadow: 0 -.6rem 0 #fff; }
 .fi-modal-window > .fi-modal-header { position: sticky; top: -1rem; z-index: 6; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 .6rem 0 #fff; }
 .dark .fi-modal-window > .fi-modal-footer, .dark .fi-modal-window > .fi-modal-header { background: #111827; border-color: rgba(255,255,255,.1); box-shadow: none; }
+/* Modal dengan header/footer menempel (semua aksi, lihat AppServiceProvider): jendela modal sendiri yang di-scroll, jadi tanpa offset -1rem.
+   Scrollbar selalu tampil (macOS menyembunyikannya), dan bayangan halus di atas tombol menandakan isi masih berlanjut. */
+.fi-modal-has-sticky-footer > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer { bottom: 0; padding-block: .85rem; box-shadow: 0 -10px 18px -14px rgba(15, 23, 42, .35); }
+.fi-modal-has-sticky-header > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-header { top: 0; padding-bottom: 1rem; box-shadow: none; }
+.fi-modal-has-sticky-footer > .fi-modal-window-ctn > .fi-modal-window, .fi-modal-has-sticky-header > .fi-modal-window-ctn > .fi-modal-window { scrollbar-width: thin; scrollbar-color: #b8c3d6 transparent; overscroll-behavior: contain; }
+.fi-modal-window::-webkit-scrollbar { width: 10px; }
+.fi-modal-window::-webkit-scrollbar-track { background: transparent; margin-block: 14px; }
+.fi-modal-window::-webkit-scrollbar-thumb { background: #c3ccdb; border-radius: 99px; border: 3px solid #fff; }
+.fi-modal-window::-webkit-scrollbar-thumb:hover { background: #9aa8bf; }
+.dark .fi-modal-window::-webkit-scrollbar-thumb { background: #475569; border-color: #111827; }
 /* satu baris: [ Tambah ] ................ [ Cari ] [ ⋮ ] — kolom cari di kanan, tepat di samping menu tabel */
 .fi-ta-header-ctn > .fi-ta-header, .fi-ta-header-ctn > .fi-ta-header > .fi-ta-actions { display: contents; }
 .fi-ta-header-ctn > .fi-ta-header .fi-ta-actions > * { order: 1; }
@@ -315,3 +325,6 @@ html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
         .sq-err{color:#dc2626;font-size:.78rem;margin-top:8px;line-height:1.5}
         .sq-ok{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(22,163,74,.85);color:#fff;font-weight:700;font-size:.9rem;gap:8px;animation:sq-fade .25s ease}
         @keyframes sq-fade{from{opacity:0}to{opacity:1}}
+/* Modal konfirmasi kecil (ber-ikon: Hapus, Setujui, dll.) tidak pernah perlu scroll: tanpa garis / bayangan header-footer */
+.fi-modal > .fi-modal-window-ctn > .fi-modal-window.fi-modal-window-has-icon > .fi-modal-header { border-bottom: 0; box-shadow: none; }
+.fi-modal > .fi-modal-window-ctn > .fi-modal-window.fi-modal-window-has-icon > .fi-modal-footer { border-top: 0; box-shadow: none; }
