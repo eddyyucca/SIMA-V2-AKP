@@ -6,12 +6,15 @@ use App\Filament\Forms\SignaturePad;
 use App\Filament\Resources\Assets\AssetResource;
 use App\Filament\Resources\Components\ComponentResource;
 use App\Filament\Support\Ui;
+use App\Models\AccessoryHandover;
 use App\Models\Asset;
 use App\Models\AssetAssignment;
+use App\Models\AssetBastFile;
 use App\Models\Component;
 use App\Models\Disposal;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Services\AccessoryHandoverService;
 use App\Services\AssetService;
 use App\Services\ComponentService;
 use App\Services\NotificationService;
@@ -32,6 +35,7 @@ class ViewAsset extends ViewRecord
 {
     protected static string $resource = AssetResource::class;
     protected string $view = 'filament.asset-detail';
+    private const DOC_PREFIX = 'h';
 
     private function can(): bool { return auth()->user()->can('manage inventory'); }
 
@@ -56,7 +60,50 @@ class ViewAsset extends ViewRecord
 
     private function hasBastDocs(): bool
     {
-        return $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->exists() || $this->record->bastFiles()->exists();
+        return $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->exists() || $this->record->bastFiles()->exists() || $this->record->handoverDocs()->exists();
+    }
+
+    /**
+     * Pilihan dokumen untuk unggahan TTD, digabung dari dua modul: BAST aset (kunci = id) dan dokumen komponen / barang pendukung (kunci = "h" + id).
+     * @return array<string, array<int|string, string>>
+     */
+    private function signableDocs(): array
+    {
+        $mark = fn (int $n) => $n > 0 ? ' · sudah TTD' : ' · belum TTD';
+        $docs = $this->record->handoverDocs()->withCount('files')->get();
+        $label = fn ($h) => [self::DOC_PREFIX . $h->id => $h->bast_number . ' — ' . AccessoryHandover::TYPES[$h->type] . ' ' . $h->handed_at->format('d/m/Y') . $mark($h->files_count)];
+        return array_filter([
+            'BAST aset (serah terima / mutasi)' => $this->documentAssignments()->withCount('bastFiles')->get()
+                ->mapWithKeys(fn ($x) => [$x->id => $x->bast_number . ' — ' . AssetAssignment::TYPES[$x->type] . ' ' . $x->assigned_at->format('d/m/Y') . $mark($x->bast_files_count)])->all(),
+            'Pemasangan komponen' => $docs->where('type', 'install')->mapWithKeys($label)->all(),
+            'Barang pendukung' => $docs->where('type', '!=', 'install')->mapWithKeys($label)->all(),
+        ]);
+    }
+
+    private function documentAssignments()
+    {
+        return $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->reorder()->orderByDesc('assigned_at')->orderByDesc('id');
+    }
+
+    /** Dokumen terbaru (BAST atau komponen) yang belum bertanda tangan; bila semua sudah, BAST terakhir. */
+    private function defaultSignableDoc(): int|string|null
+    {
+        $a = $this->documentAssignments()->doesntHave('bastFiles')->first();
+        $h = $this->record->handoverDocs()->doesntHave('files')->first();
+        if ($h && (! $a || $h->handed_at->gte($a->assigned_at))) return self::DOC_PREFIX . $h->id;
+        return $a?->id ?? $this->documentAssignments()->value('id');
+    }
+
+    /** File di arsip BAST aset ini dan aset yang satu dokumen dengannya (laptop <-> RAM / HDD / SSD). */
+    private function linkableFiles()
+    {
+        $ids = $this->record->handoverDocs()->with('items')->get()->flatMap(fn ($h) => $h->items->where('stockable_type', Asset::class)->pluck('stockable_id')->push($h->asset_id));
+        return AssetBastFile::query()->whereIn('asset_id', $ids->push($this->record->id)->filter()->unique()->values());
+    }
+
+    private function findHandover(string $key): AccessoryHandover
+    {
+        return $this->record->handoverDocs()->findOrFail((int) substr($key, strlen(self::DOC_PREFIX)));
     }
 
     /** Jalankan perubahan RAM / HDD / SSD; sukses -> nomor dokumen + tombol cetak, gagal -> alasan dan aksi dibatalkan. */
@@ -133,25 +180,51 @@ class ViewAsset extends ViewRecord
                     ->modalWidth('4xl')->modalSubmitAction(false)->modalCancelActionLabel('Tutup'),
                 Action::make('bast_upload')->label('Upload')->icon(Heroicon::OutlinedArrowUpOnSquare)
                     ->visible(fn () => $this->can())
-                    ->modalHeading('Upload PDF BAST bertanda tangan')
-                    ->modalDescription('Setiap unggahan disimpan permanen dan tidak menimpa file sebelumnya. Unggah BAST terbaru setiap ada mutasi.')
+                    ->modalHeading('Upload dokumen bertanda tangan')
+                    ->modalDescription('Setiap unggahan disimpan permanen dan tidak menimpa file sebelumnya. Pilih dokumen yang sesuai agar status TTD-nya ikut berubah.')
                     ->modalSubmitActionLabel('Simpan')
-                    ->fillForm(fn () => ['assignment_id' => $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->reorder()->orderByDesc('assigned_at')->orderByDesc('id')->value('id')])
+                    ->fillForm(fn (array $arguments) => ['assignment_id' => $arguments['doc'] ?? $this->defaultSignableDoc()])
                     ->schema([
-                        Select::make('assignment_id')->label('Untuk BAST (opsional)')->native(false)->placeholder('Tidak terkait BAST tertentu')
-                            ->options(fn () => $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->reorder()->orderByDesc('assigned_at')->orderByDesc('id')->get()
-                                ->mapWithKeys(fn ($x) => [$x->id => $x->bast_number . ' — ' . AssetAssignment::TYPES[$x->type] . ' ' . $x->assigned_at->format('d/m/Y')])->all()),
+                        Select::make('assignment_id')->label('Untuk dokumen')->native(false)->placeholder('Tidak terkait dokumen tertentu')
+                            ->options(fn () => $this->signableDocs())
+                            ->helperText('BAST serah terima / mutasi, pemasangan komponen (BPA / BLA), dan barang pendukung aset ini.'),
                         TextInput::make('note')->label('Keterangan (opsional)')->maxLength(250)->placeholder('mis. Mutasi dari Andi ke Budi'),
-                        FileUpload::make('files')->label('File PDF BAST')->required()->multiple()->maxFiles(10)->disk('local')->directory('bast-signed')->visibility('private')
+                        FileUpload::make('files')->label('File PDF bertanda tangan')->required()->multiple()->maxFiles(10)->disk('local')->directory('bast-signed')->visibility('private')
                             ->acceptedFileTypes(['application/pdf'])->maxSize(10240)->helperText('Format PDF, maksimal 10 MB per file, boleh beberapa file sekaligus.'),
                     ])
                     ->action(function (array $data, Action $action) {
                         Ui::run(function () use ($data) {
-                            $a = ! empty($data['assignment_id']) ? AssetAssignment::findOrFail($data['assignment_id']) : null;
+                            $key = (string) ($data['assignment_id'] ?? '');
+                            if (str_starts_with($key, self::DOC_PREFIX)) {
+                                $h = $this->findHandover($key);
+                                foreach ((array) $data['files'] as $path) {
+                                    app(AccessoryHandoverService::class)->attachSignedFromAsset($this->record, $h, (string) $path, null, $data['note'] ?? null);
+                                }
+                                return;
+                            }
+                            $a = $key !== '' ? AssetAssignment::findOrFail($key) : null;
                             foreach ((array) $data['files'] as $path) {
                                 app(AssetService::class)->attachSignedBast($this->record, $a, (string) $path, $data['note'] ?? null);
                             }
-                        }, 'PDF BAST diunggah dan diarsipkan', $action);
+                        }, 'Dokumen diunggah dan diarsipkan', $action);
+                        $this->record->refresh();
+                    }),
+                Action::make('bast_link')->label('Tautkan file')->icon(Heroicon::OutlinedLink)
+                    ->visible(fn () => $this->can() && $this->linkableFiles()->exists() && $this->record->handoverDocs()->exists())
+                    ->modalHeading('Tautkan file ke dokumen komponen / barang pendukung')
+                    ->modalDescription('Untuk scan yang sudah terlanjur diunggah sebagai BAST aset. File dipindahkan ke dokumen yang dipilih, tidak perlu unggah ulang.')
+                    ->modalSubmitActionLabel('Tautkan')
+                    ->schema([
+                        Select::make('file_id')->label('File yang sudah diunggah')->required()->native(false)
+                            ->options(fn () => $this->linkableFiles()->with(['asset', 'assignment'])->latest('id')->get()->mapWithKeys(fn ($f) => [$f->id => 'Diunggah ' . $f->created_at->format('d/m/Y H:i')
+                                . ' · ' . $f->asset?->asset_tag . ' · ' . ($f->assignment?->bast_number ?? 'tanpa dokumen') . ($f->note ? ' · ' . $f->note : '')])->all()),
+                        Select::make('doc')->label('Untuk dokumen')->required()->native(false)
+                            ->options(fn () => array_diff_key($this->signableDocs(), ['BAST aset (serah terima / mutasi)' => 1])),
+                    ])
+                    ->fillForm(fn () => ['doc' => ($h = $this->record->handoverDocs()->doesntHave('files')->first()) ? self::DOC_PREFIX . $h->id : null])
+                    ->action(function (array $data, Action $action) {
+                        Ui::run(fn () => app(AccessoryHandoverService::class)->adoptBastFile($this->linkableFiles()->findOrFail($data['file_id']), $this->findHandover((string) $data['doc'])),
+                            'File ditautkan, status TTD diperbarui', $action);
                         $this->record->refresh();
                     }),
                 Action::make('bast_print')->label('Cetak')->icon(Heroicon::OutlinedPrinter)

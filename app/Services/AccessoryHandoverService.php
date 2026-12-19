@@ -6,6 +6,7 @@ use App\Models\Accessory;
 use App\Models\AccessoryHandover;
 use App\Models\AccessoryHandoverFile;
 use App\Models\AccessoryHandoverItem;
+use App\Models\AssetBastFile;
 use App\Models\Component;
 use App\Models\Asset;
 use App\Models\Consumable;
@@ -377,6 +378,49 @@ class AccessoryHandoverService
             ->pluck('bast_number')->map(fn ($n) => (int) explode('/', $n)[0])->max();
         $roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][(int) $at->format('n') - 1];
         return str_pad((string) (($last ?? 0) + 1), 3, '0', STR_PAD_LEFT) . $suffix . $roman . '/' . $year;
+    }
+
+    /** Aset yang disebut pada dokumen: perangkat tujuan + aset RAM / HDD / SSD yang dipasang / dilepas. @return int[] */
+    public function assetIds(AccessoryHandover $h): array
+    {
+        return $h->items()->where('stockable_type', Asset::class)->pluck('stockable_id')->push($h->asset_id)->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    /** Scan yang diunggah dari halaman aset untuk dokumen komponen / barang pendukung: disimpan di arsip dokumennya, sehingga status TTD sama di semua modul. */
+    public function attachSignedFromAsset(Asset $asset, AccessoryHandover $h, string $path, ?string $originalName = null, ?string $note = null): AccessoryHandoverFile
+    {
+        if (! in_array((int) $asset->id, $this->assetIds($h), true)) throw new InvalidArgumentException('Dokumen ini bukan milik aset tersebut.');
+        return $this->attachSigned($h, $this->moveToArchive($path), $originalName, $note);
+    }
+
+    /** Pindahkan scan yang terlanjur masuk arsip BAST aset ke dokumen yang benar. Pengunggah, keterangan, dan tanggal unggah dipertahankan. */
+    public function adoptBastFile(AssetBastFile $file, AccessoryHandover $h): AccessoryHandoverFile
+    {
+        if (! in_array((int) $file->asset_id, $this->assetIds($h), true)) throw new InvalidArgumentException('File ini bukan milik aset pada dokumen ' . $h->bast_number . '.');
+        $old = $file->path;
+        $new = $this->moveToArchive($old);
+        try {
+            return DB::transaction(function () use ($file, $h, $new) {
+                $f = $h->files()->make(['path' => $new, 'note' => $file->note, 'uploaded_by' => $file->uploaded_by]);
+                $f->created_at = $file->created_at;
+                $f->save();
+                $file->delete();
+                return $f;
+            });
+        } catch (\Throwable $e) {
+            Storage::disk('local')->move($new, $old);      // database gagal: file dikembalikan ke tempat semula
+            throw $e;
+        }
+    }
+
+    private function moveToArchive(string $path): string
+    {
+        $disk = Storage::disk('local');
+        if (! str_starts_with($path, 'bast-signed/') || str_contains($path, '..') || ! $disk->exists($path)) throw new InvalidArgumentException('File tidak ditemukan, unggah ulang.');
+        $target = 'accessory-bast-signed/' . basename($path);
+        if ($disk->exists($target)) $target = 'accessory-bast-signed/' . bin2hex(random_bytes(4)) . '-' . basename($path);
+        if (! $disk->move($path, $target)) throw new InvalidArgumentException('File gagal dipindahkan ke arsip, coba lagi.');
+        return $target;
     }
 
     /** Arsipkan scan BAST bertanda tangan (PDF / JPG / PNG). Setiap unggahan disimpan permanen; tidak ada yang ditimpa. */

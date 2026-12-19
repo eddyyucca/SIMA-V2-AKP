@@ -79,7 +79,7 @@ class Reports extends Page
             ->when($catIds, fn ($q) => $q->whereIn('category_id', $catIds))
             ->when($this->location_id, fn ($q) => $q->where('location_id', $this->location_id))
             ->when($this->department_id, fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('department_id', $this->department_id)))
-            ->with('category:id,name')->get(['id', 'status', 'category_id', 'brand', 'model', 'purchase_price', 'spec_data']);
+            ->with('category:id,name')->get(['id', 'status', 'category_id', 'brand', 'model', 'spec_data']);
 
         $by = fn (array $st) => $assets->whereIn('status', $st)->count();
         $active = $assets->whereNotIn('status', \App\Models\Asset::INACTIVE)->count();
@@ -87,19 +87,13 @@ class Reports extends Page
 
         // rincian: satu kategori -> per model; beberapa kategori -> per kategori (+ model terbanyak tiap kategori bila masih muat).
         // Baris dibatasi TABLE_ROWS supaya slide 16:9 selalu presisi; sisanya diringkas jadi "Lainnya".
-        $bucket = fn ($st) => match ($st) { 'deployed', 'borrowed' => 'used', 'available' => 'spare', 'repair' => 'repair', default => 'other' };
         $live = $assets->whereNotIn('status', \App\Models\Asset::INACTIVE);
         $modelOf = fn ($a) => trim(($a->brand ?? '') . ' ' . ($a->model ?? '')) ?: '(Tanpa model)';
         $catOf = fn ($a) => $a->category?->name ?? '(Tanpa kategori)';
         $single = count($catIds) === 1;
         $table = static::breakdown($live, $single ? $modelOf : $catOf, $single ? 'model' : 'kategori', $single ? null : $modelOf);
-
-        $detail = [];
-        if ($laptop) {
-            foreach (self::LAPTOP_TIERS as $k => $label) $detail[$k] = ['label' => $label, 'used' => 0, 'spare' => 0, 'repair' => 0, 'other' => 0];
-            $detail['-'] = ['label' => 'Lainnya (spesifikasi belum diisi)', 'used' => 0, 'spare' => 0, 'repair' => 0, 'other' => 0];
-            foreach ($assets->whereNotIn('status', \App\Models\Asset::INACTIVE) as $a) $detail[static::laptopTier($a) ?? '-'][$bucket($a->status)]++;
-            $detail = collect($detail)->map(fn ($r) => $r + ['total' => $r['used'] + $r['spare'] + $r['repair'] + $r['other']])->filter(fn ($r, $k) => $k !== '-' || $r['total'] > 0)->values()->all();
+        if ($laptop) {      // kelas L1–L4 selalu tampil berurutan, dengan model terbanyak tiap kelas
+            $table = static::breakdown($live, fn ($a) => self::LAPTOP_TIERS[static::laptopTier($a) ?? '-'] ?? 'Lainnya (spesifikasi belum diisi)', 'kelas', $modelOf, array_values(self::LAPTOP_TIERS));
         }
         sort($catNames);
         $name = match (true) {
@@ -112,52 +106,71 @@ class Reports extends Page
             'cats' => $catNames,
             // judul tetap satu baris: nama kategori hanya di judul bila satu kategori; selebihnya tampil sebagai chip di header
             'title' => 'DASHBOARD MONITORING ' . ($single ? mb_strtoupper(\Illuminate\Support\Str::limit($catNames[0], 34, '…')) : 'ASET'),
-            'laptop' => $laptop, 'tierDetail' => $detail,
+            'laptop' => $laptop,
             'total' => $active, 'used' => $used, 'spare' => $by(['available']), 'repair' => $by(['repair']), 'scrap' => $by(['disposed']),
-            'util' => $active ? round($used / $active * 100) : 0,
-            'value' => (float) $assets->whereNotIn('status', \App\Models\Asset::INACTIVE)->sum('purchase_price'),
             'status' => [
                 ['Dipakai', $by(['deployed', 'borrowed']), '#2f80ed'], ['Tersedia', $by(['available']), '#27ae60'],
                 ['Perbaikan', $by(['repair']), '#f2994a'], ['Hilang', $by(['lost']), '#9b51e0'], ['Scrap', $by(['disposed']), '#eb5757'],
             ],
-            'groupLabel' => $single ? 'Model' : 'Kategori',
+            'groupLabel' => $laptop ? 'Kelas Laptop' : ($single ? 'Model' : 'Kategori'),
             'table' => $table,
             'date' => now()->translatedFormat('d F Y'),
         ];
     }
 
-    /** Jumlah baris tabel rincian pada slide (tinggi baris tetap 30px). */
+    /** Jumlah baris maksimum tabel rincian pada slide, dan ruang tingginya (px) yang dibagi rata untuk semua baris. */
     public const TABLE_ROWS = 13;
+    public const TABLE_HEIGHT = 384;
+
+    /** Tinggi baris: sedikit baris = lebih lega, banyak baris = lebih rapat; tabel selalu mengisi slide. */
+    public static function rowHeight(int $rows): int
+    {
+        return min(128, intdiv(self::TABLE_HEIGHT, max($rows, 1)));
+    }
 
     /**
-     * Rincian per kelompok untuk slide: baris ['label', 'sub' (baris model di bawah kategori), 'used', 'spare', 'repair', 'other', 'total'].
-     * Bila kelompok lebih dari TABLE_ROWS: (TABLE_ROWS - 1) terbesar + "Lainnya". Bila $subKey diberikan dan baris masih tersisa,
-     * tiap kelompok diberi model terbanyaknya (maks. 5) agar slide 2–3 kategori tetap informatif dan penuh.
+     * Rincian per kelompok untuk slide: baris ['label', 'sub' (baris model di bawah kelompok), 'used', 'spare', 'repair', 'other', 'total'].
+     * Bila kelompok lebih dari TABLE_ROWS: (TABLE_ROWS - 1) terbesar + "Lainnya". Bila $subKey diberikan, sisa baris dibagi bergiliran
+     * ke model terbanyak tiap kelompok; model yang tidak muat diringkas jadi "n model lainnya", jadi jumlah baris model selalu sama dengan kelompoknya.
+     * @param string[] $order kelompok yang selalu tampil, sesuai urutan ini
      */
-    public static function breakdown(\Illuminate\Support\Collection $assets, \Closure $key, string $unit, ?\Closure $subKey = null): array
+    public static function breakdown(\Illuminate\Support\Collection $assets, \Closure $key, string $unit, ?\Closure $subKey = null, array $order = []): array
     {
         $bucket = fn ($st) => match ($st) { 'deployed', 'borrowed' => 'used', 'available' => 'spare', 'repair' => 'repair', default => 'other' };
-        $count = function ($g) use ($bucket) {
-            $r = ['used' => 0, 'spare' => 0, 'repair' => 0, 'other' => 0];
+        $row = function (string $label, bool $sub, $g) use ($bucket) {
+            $r = ['label' => $label, 'sub' => $sub, 'used' => 0, 'spare' => 0, 'repair' => 0, 'other' => 0];
             foreach ($g as $a) $r[$bucket($a->status)]++;
             return $r + ['total' => $g->count()];
         };
         $groups = $assets->groupBy($key)->sortByDesc(fn ($g) => $g->count());
+        if ($order) $groups = collect($order)->mapWithKeys(fn ($k) => [$k => $groups->get($k, collect())])->union($groups);
         $max = self::TABLE_ROWS;
         if ($groups->count() > $max) {
             $rest = $groups->slice($max - 1)->flatten(1);
-            $rows = $groups->take($max - 1)->map(fn ($g, $k) => ['label' => (string) $k, 'sub' => false] + $count($g))->values()->all();
-            $rows[] = ['label' => 'Lainnya (' . ($groups->count() - $max + 1) . ' ' . $unit . ')', 'sub' => false] + $count($rest);
+            $rows = $groups->take($max - 1)->map(fn ($g, $k) => $row((string) $k, false, $g))->values()->all();
+            $rows[] = $row('Lainnya (' . ($groups->count() - $max + 1) . ' ' . $unit . ')', false, $rest);
             return $rows;
         }
-        $per = $subKey && $groups->isNotEmpty() ? min(5, intdiv($max - $groups->count(), $groups->count())) : 0;
+
+        // jatah baris model: minimal 2 (terbanyak + sisanya) untuk setiap kelompok, atau tidak sama sekali supaya semua kelompok seragam
+        $models = $subKey ? $groups->map(fn ($g) => $g->groupBy($subKey)->sortByDesc(fn ($m) => $m->count())) : collect();
+        $quota = $models->map(fn ($m) => min(2, $m->count()))->all();
+        $left = $max - $groups->count() - array_sum($quota);
+        if ($left < 0) $quota = [];
+        while ($quota && $left > 0) {
+            $before = $left;
+            foreach ($models as $k => $m) if ($left > 0 && $quota[$k] < $m->count()) { $quota[$k]++; $left--; }
+            if ($left === $before) break;
+        }
+
         $rows = [];
         foreach ($groups as $k => $g) {
-            $rows[] = ['label' => (string) $k, 'sub' => false] + $count($g);
-            if ($per < 1) continue;
-            foreach ($g->groupBy($subKey)->sortByDesc(fn ($g) => $g->count())->take($per) as $m => $mg) {
-                $rows[] = ['label' => (string) $m, 'sub' => true] + $count($mg);
-            }
+            $rows[] = $row((string) $k, false, $g);
+            if (! $n = $quota[$k] ?? 0) continue;
+            $m = $models[$k];
+            $show = $m->count() > $n ? $n - 1 : $n;
+            foreach ($m->take($show) as $name => $mg) $rows[] = $row((string) $name, true, $mg);
+            if ($m->count() > $show) $rows[] = $row(($m->count() - $show) . ' model lainnya', true, $m->slice($show)->flatten(1));
         }
         return $rows;
     }

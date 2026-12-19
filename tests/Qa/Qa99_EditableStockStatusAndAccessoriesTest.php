@@ -188,7 +188,7 @@ class Qa99_EditableStockStatusAndAccessoriesTest extends QaTestCase
         $this->get(\App\Filament\Pages\Dashboard::getUrl())->assertOk()
             ->assertSee('Semua bulan')->assertSee('Pos belanja')->assertDontSee('Stok ≤ minimum');
         $this->get(Reports::getUrl())->assertOk()
-            ->assertDontSee('SPARE STATUS')->assertSee('Komposisi Status')->assertSee('Nilai perolehan aktif');
+            ->assertDontSee('SPARE STATUS')->assertSee('Komposisi Status')->assertDontSee('Nilai perolehan aktif');
     }
 
     public function test_edit_form_rejects_status_change_that_breaks_holder_rules(): void

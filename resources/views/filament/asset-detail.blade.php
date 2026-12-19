@@ -249,7 +249,8 @@
     </div>
 
     @php
-        $installs = $a->installHandovers()->with(['items.stockable', 'employee', 'pic', 'creator'])->withCount('files')->get();
+        $installs = $a->handoverDocs()->where('type', 'install')->with(['items.stockable', 'employee', 'pic', 'creator', 'asset', 'files'])->get();
+        $canUpload = auth()->user()->can('manage inventory');
         $moves = $a->assignments()->with(['from', 'to', 'location', 'bastFiles', 'creator'])->get();
         $repairs = $a->repairs;
         $seats = \App\Models\LicenseSeat::with('license')->where('asset_id', $a->id)->whereNull('revoked_at')->get();
@@ -298,10 +299,10 @@
                     <td class="nw">{{ $ih->handed_at->format('d/m/Y') }}</td>
                     <td class="nw"><a href="{{ route('accessory-bast.view', $ih) }}" target="_blank" rel="noopener">{{ $ih->bast_number }}</a></td>
                     <td>{{ $ih->reason ?: '-' }}</td>
-                    <td>{{ $ih->itemsSummary() }}@foreach(($ih->meta['spec_changes'] ?? []) as $sc)<span class="sub">{{ $sc['label'] }}: {{ $sc['from'] ?: '-' }} → {{ $sc['to'] }}</span>@endforeach</td>
+                    <td>{{ $ih->itemsSummary() }}@if($ih->asset && $ih->asset_id !== $a->id)<span class="sub">Perangkat: {{ $ih->asset->asset_tag }}</span>@endif @foreach(($ih->meta['spec_changes'] ?? []) as $sc)<span class="sub">{{ $sc['label'] }}: {{ $sc['from'] ?: '-' }} → {{ $sc['to'] }}</span>@endforeach</td>
                     <td>{{ $ih->employee?->name ?? 'Belum ada pemegang' }}@if($ih->pic)<span class="sub">Peminta: {{ $ih->pic->name }}</span>@endif</td>
                     <td>{{ $ih->creator?->name ?? '-' }}</td>
-                    <td class="nw">{!! $ih->files_count > 0 ? '<span style="color:#059669;font-weight:600">TTD ✓</span>' : '<span style="color:#d97706;font-weight:600">Belum TTD</span>' !!}</td>
+                    <td class="nw">@if($ih->files->isNotEmpty())<span style="color:#059669;font-weight:600">TTD ✓</span><span class="sub">@foreach($ih->files as $hf)@if(! $loop->first) · @endif<a href="{{ route('accessory-bast.file', $hf) }}" target="_blank" rel="noopener">Lihat{{ $ih->files->count() > 1 ? ' ' . $loop->iteration : '' }}</a>@endforeach</span>@else<span style="color:#d97706;font-weight:600">Belum TTD</span>@if($canUpload)<span class="sub"><a href="#" wire:click.prevent="mountAction('bast_upload', { doc: 'h{{ $ih->id }}' })">Upload</a></span>@endif @endif</td>
                 </tr>
             @empty<tr><td colspan="7" class="empty">Belum ada pemasangan komponen</td></tr>@endforelse
             </tbody>

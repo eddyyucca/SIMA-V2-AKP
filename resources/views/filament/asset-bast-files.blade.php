@@ -2,6 +2,8 @@
     // serah terima & mutasi saja: pengembalian hanya dicatat di riwayat, tanpa dokumen. PDF dibuat saat dibuka bila belum ada (data impor SIMA)
     $generated = $asset->assignments()->whereIn('type', \App\Models\AssetAssignment::DOCUMENT_TYPES)->get();
     $files = $asset->bastFiles()->with(['assignment', 'uploader'])->latest('id')->get();
+    // dokumen komponen / barang pendukung aset ini: arsipnya di modul Serah Terima, ditampilkan juga di sini
+    $docs = $asset->handoverDocs()->with('files.uploader')->get();
 @endphp
 <style>
     .bf-h { font-weight: 700; margin: 0 0 8px; }
@@ -42,7 +44,24 @@
                 <td>{{ $f->note ?: '-' }}</td>
                 <td><a href="{{ route('bast.file', $f) }}" target="_blank" rel="noopener">Lihat</a> · <a href="{{ route('bast.file.download', $f) }}">Unduh</a></td>
             </tr>
-        @empty<tr><td colspan="4" class="empty">Belum ada unggahan. Gunakan tombol Upload BAST.</td></tr>@endforelse
+        @empty<tr><td colspan="4" class="empty">Belum ada unggahan. Gunakan tombol Upload.</td></tr>@endforelse
         </tbody>
     </table>
+
+    @if($docs->isNotEmpty())
+    <h4 class="bf-h">Dokumen komponen &amp; barang pendukung ({{ $docs->count() }})</h4>
+    <table class="bf-table">
+        <thead><tr><th>No. dokumen</th><th>Jenis</th><th>Tanggal</th><th>File bertanda tangan</th></tr></thead>
+        <tbody>
+        @foreach($docs as $d)
+            <tr>
+                <td style="white-space:nowrap"><a href="{{ route('accessory-bast.view', $d) }}" target="_blank" rel="noopener">{{ $d->bast_number }}</a></td>
+                <td>{{ \App\Models\AccessoryHandover::TYPES[$d->type] ?? $d->type }}</td>
+                <td style="white-space:nowrap">{{ $d->handed_at->format('d/m/Y') }}</td>
+                <td>@forelse($d->files as $f)<div><a href="{{ route('accessory-bast.file', $f) }}" target="_blank" rel="noopener">Lihat</a> · <a href="{{ route('accessory-bast.file.download', $f) }}">Unduh</a><span class="sub">{{ $f->created_at->format('d/m/Y H:i') }}{{ $f->uploader ? ' · ' . $f->uploader->name : '' }}</span></div>@empty<span style="color:#d97706;font-weight:600">Belum TTD</span>@endforelse</td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+    @endif
 </div>

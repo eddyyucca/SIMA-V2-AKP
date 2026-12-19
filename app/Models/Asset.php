@@ -306,6 +306,13 @@ class Asset extends Model
     }
 
     /** Dokumen pemasangan / pelepasan komponen pada aset ini (terbaru dulu). */
+    /** Semua dokumen barang pendukung / komponen yang menyangkut aset ini: sebagai perangkat tujuan, atau sebagai komponen (RAM / HDD / SSD) di dalamnya. */
+    public function handoverDocs()
+    {
+        return AccessoryHandover::query()->where(fn ($q) => $q->where('asset_id', $this->id)
+            ->orWhereHas('items', fn ($i) => $i->where('stockable_type', self::class)->where('stockable_id', $this->id)))
+            ->latest('handed_at')->latest('id');
+    }
     public function installHandovers() { return $this->hasMany(AccessoryHandover::class, 'asset_id')->where('type', 'install')->latest('handed_at')->latest('id'); }
 
     // ── RAM / HDD / SSD sebagai aset (induk-anak) ───────────────────────────────────────────────────────────────────────────
