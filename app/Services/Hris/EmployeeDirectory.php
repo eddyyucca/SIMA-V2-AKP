@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\Log;
  */
 class EmployeeDirectory
 {
-    private const KEY = 'asset.hris.employees';
-    private const STALE = 'asset.hris.employees.stale';
+    // "v2": isi cache berupa array murni. Entri lama berisi objek Collection, yang di cache produksi (cache.serializable_classes = false)
+    // terbaca sebagai __PHP_Incomplete_Class, jadi kunci lama tidak pernah dibaca lagi.
+    private const KEY = 'asset.hris.employees.v2';
+    private const STALE = 'asset.hris.employees.v2.stale';
 
     public static ?string $lastError = null;
 
@@ -47,18 +49,27 @@ class EmployeeDirectory
             self::$lastError = 'HRIS_API_URL / HRIS_API_TOKEN belum diisi.';
             return null;
         }
-        if (($hit = Cache::get(self::KEY)) !== null) return $hit;
+        if (($hit = $this->cached(self::KEY)) !== null) return $hit;
 
         try {
             $employees = $this->fetch();
-            Cache::put(self::KEY, $employees, (int) config('services.hris.cache_ttl', 300));
-            Cache::put(self::STALE, $employees, 86400);
+            $rows = $employees->map(fn (object $e) => (array) $e)->values()->all();
+            Cache::put(self::KEY, $rows, (int) config('services.hris.cache_ttl', 300));
+            Cache::put(self::STALE, $rows, 86400);
             return $employees;
         } catch (\Throwable $e) {
             self::$lastError = $e->getMessage();
             Log::warning('API HRIS tidak bisa dibaca: ' . $e->getMessage());
-            return Cache::get(self::STALE);
+            return $this->cached(self::STALE);
         }
+    }
+
+    /** @return Collection<string, object>|null salinan cache, dibungkus kembali seperti hasil fetch(); null bila tidak ada */
+    private function cached(string $key): ?Collection
+    {
+        $rows = Cache::get($key);
+
+        return is_array($rows) ? collect($rows)->mapWithKeys(fn (array $e) => [$e['employee_no'] => (object) $e]) : null;
     }
 
     /** @return Collection<string, object> */

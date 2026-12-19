@@ -255,4 +255,24 @@ class AgentHelperApiTest extends AgentTestCase
         $this->assertSame('closed', $res->json('chat.session.status'));
         $this->assertSame('idle', $res->json('chat.session.close_reason'));
     }
+
+    public function test_chat_shows_the_name_of_the_it_staff(): void
+    {
+        $it = User::where('email', 'staff@inventaris.test')->firstOrFail();
+        $s = $this->openChat();
+        $s->update(['started_by' => $it->id]);
+        AgentChatMessage::create(['chat_session_id' => $s->id, 'sender' => 'it', 'user_id' => $it->id, 'body' => 'Halo', 'created_at' => now()]);
+
+        $res = $this->poll()->assertOk();
+
+        $this->assertSame($it->name, $res->json('chat.session.started_by'));
+        $this->assertSame($it->name, $res->json('chat.messages.0.name'));
+    }
+
+    public function test_agent_of_a_deleted_asset_is_refused(): void
+    {
+        $this->asset->delete();
+
+        $this->withToken($this->agentToken)->postJson('/api/agent/v1/heartbeat', ['hostname' => 'X'])->assertUnauthorized();
+    }
 }

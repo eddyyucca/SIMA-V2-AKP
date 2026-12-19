@@ -252,7 +252,7 @@ class WeeklyReportService
         foreach ($days as $day) {
             $label = $day->locale('id')->translatedFormat('d M');
             $created[$label] = $combined->filter(fn ($r) => $r->created_at->isSameDay($day))->count();
-            $solved[$label] = $combined->filter(fn ($r) => $r->status === 'Completed' && $r->updated_at->isSameDay($day))->count();
+            $solved[$label] = $combined->filter(fn ($r) => $r->status === 'Completed' && ($r->completed_at ?? $r->updated_at)->isSameDay($day))->count();
         }
 
         if (array_sum($created) === 0 && array_sum($solved) === 0) {
@@ -337,7 +337,7 @@ class WeeklyReportService
                 $bg = $rowIndex % 2 === 0 ? self::CARD_BG : self::BG;
 
                 $values = [
-                    (string) ($rowIndex + 1 + $pageIndex * 9),
+                    (string) ($rowIndex + 1),   // chunk() mempertahankan indeks asli, jadi sudah berlanjut antar slide
                     (string) $item->title,
                     (string) ($item->department ?: '-'),
                     (string) $item->status,

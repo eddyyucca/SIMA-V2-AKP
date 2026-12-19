@@ -22,7 +22,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::table('asset_assignments')->whereNull('bast_number')->orderBy('id')->each(function ($r) {
+        DB::table('asset_assignments')->whereNull('bast_number')->eachById(function ($r) {
             DB::table('asset_assignments')->where('id', $r->id)->update(['bast_number' => 'BAST/CHECKIN-' . $r->id]);
         });
         Schema::table('asset_assignments', function (Blueprint $t) {

@@ -400,10 +400,12 @@ class ViewAsset extends ViewRecord
                 Action::make('found')->label('Tandai Ditemukan')->icon(Heroicon::OutlinedCheckCircle)->color('success')->requiresConfirmation()
                     ->modalDescription(fn () => $this->record->employee_id
                         ? 'Aset kembali berstatus Dipakai oleh ' . $this->record->employee?->name . ', dan penyusutan berjalan lagi.'
-                        : 'Aset kembali berstatus Tersedia, dan penyusutan berjalan lagi.')
+                        : ($this->record->hasOpenPlacement()
+                            ? 'Aset kembali berstatus Dipakai di lokasi semula, dan penyusutan berjalan lagi.'
+                            : 'Aset kembali berstatus Tersedia, dan penyusutan berjalan lagi.'))
                     ->visible(fn () => $this->record->status === 'lost')
                     ->action(function () {
-                        $this->record->update(['status' => $this->record->employee_id ? 'deployed' : 'available']);
+                        $this->record->update(['status' => $this->record->employee_id || $this->record->hasOpenPlacement() ? 'deployed' : 'available']);
                         $this->record->refresh();
                         \Filament\Notifications\Notification::make()->title('Aset ditandai ditemukan')->success()->send();
                     }),

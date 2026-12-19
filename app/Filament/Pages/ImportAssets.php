@@ -6,10 +6,13 @@ use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Location;
 use App\Models\Vendor;
+use App\Support\FriendlyErrors;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Livewire\WithFileUploads;
 use Maatwebsite\Excel\Facades\Excel;
@@ -44,7 +47,7 @@ class ImportAssets extends Page
         return $out;
     }
 
-    /** Nilai spesifikasi dari satu baris impor. Pada kolom berjenis Pilihan, nilai baru ikut masuk ke daftar pilihan. */
+    /** Nilai spesifikasi dari satu baris impor. */
     public static function specFromRow(array $row): ?array
     {
         $data = [];
@@ -52,9 +55,50 @@ class ImportAssets extends Page
             $v = trim((string) ($row[$col] ?? ''));
             if ($v !== '' && ! isset($data[$key])) $data[$key] = $v;
         }
-        $data = Asset::cleanSpecData($data);
-        foreach ($data ?? [] as $key => $v) Asset::addSpecOption($key, $v);
-        return $data;
+        return Asset::cleanSpecData($data);
+    }
+
+    /** Simpan satu baris impor. Isian yang tidak bisa dibaca dilaporkan sebagai InvalidArgumentException dan barisnya tidak tersimpan. */
+    private function importRow(array $r, Category $cat, ?string $sn): void
+    {
+        $date = function (string $col) use ($r): ?Carbon {
+            $v = trim((string) ($r[$col] ?? ''));
+            if ($v === '') return null;
+            try {
+                return is_numeric($v) ? Carbon::instance(\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($v)) : Carbon::parse($v);
+            } catch (\Throwable) {
+                throw new \InvalidArgumentException("tanggal '{$v}' pada kolom {$col} tidak dikenali (contoh: 2026-01-31).");
+            }
+        };
+        $amount = function (string $col) use ($r): float {
+            $v = trim((string) ($r[$col] ?? ''));
+            if ($v !== '' && ! is_numeric($v)) throw new \InvalidArgumentException("kolom {$col} harus angka tanpa Rp atau pemisah ribuan (contoh: 8500000), bukan '{$v}'.");
+            return (float) $v;
+        };
+
+        $rental = in_array(strtolower(trim((string) ($r['kepemilikan'] ?? ''))), ['sewa', 'rental'], true);
+        $start = $rental ? $date('sewa_mulai') : null;
+        $end = $rental ? $date('sewa_berakhir') : null;
+        if ($rental && (! $start || ! $end)) throw new \InvalidArgumentException('aset sewa wajib mengisi sewa_mulai dan sewa_berakhir.');
+
+        $spec = static::specFromRow($r);
+        Asset::create([
+            'asset_tag' => Asset::generateTag($cat), 'category_id' => $cat->id,
+            'brand' => $r['merek'] ?? null, 'model' => $r['model'] ?? null, 'serial_number' => $sn,
+            'purchase_date' => $date('tanggal_beli'), 'purchase_price' => $amount('harga'),
+            'warranty_until' => $date('garansi_sampai'),
+            'location_id' => Location::whereCi('name', trim((string) ($r['lokasi'] ?? '')))->value('id'),
+            'vendor_id' => Vendor::whereCi('name', trim((string) ($r['vendor'] ?? '')))->value('id'),
+            'status' => 'available', 'condition' => 'good',
+            'ownership' => $rental ? 'rental' : 'owned',
+            'rental_contract_no' => $rental ? ($r['no_kontrak'] ?? null) : null,
+            'rental_start' => $start,
+            'rental_end' => $end,
+            'rental_monthly_cost' => $rental ? $amount('biaya_sewa_bulanan') : 0,
+            'spec_data' => $spec,
+        ]);
+        // aset sudah tersimpan: pada kolom berjenis Pilihan, nilai baru ikut masuk ke daftar pilihan (baris yang ditolak tidak mengubah pengaturan)
+        foreach ($spec ?? [] as $key => $v) Asset::addSpecOption($key, $v);
     }
 
     public function import(): void
@@ -84,31 +128,17 @@ class ImportAssets extends Page
                     $errors[] = "Baris {$n}: serial number '{$sn}' duplikat (sudah dipakai oleh {$h})."; continue;
                 }
                 if ($sn) $seen[mb_strtolower($sn)] = $n;
-                $parse = fn ($v) => $v ? (is_numeric($v) ? \Carbon\Carbon::instance(\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($v)) : \Carbon\Carbon::parse($v)) : null;
-                $own = in_array(strtolower(trim((string) ($r['kepemilikan'] ?? ''))), ['sewa', 'rental'], true) ? 'rental' : 'owned';
-                if ($own === 'rental' && (! $parse($r['sewa_mulai'] ?? null) || ! $parse($r['sewa_berakhir'] ?? null))) {
-                    $errors[] = "Baris {$n}: aset sewa wajib mengisi sewa_mulai dan sewa_berakhir.";
-                    continue;
-                }
-                $spec = static::specFromRow($r);
                 try {
-                    Asset::create([
-                        'spec_data' => $spec,
-                        'asset_tag' => Asset::generateTag($cat), 'category_id' => $cat->id,
-                        'brand' => $r['merek'] ?? null, 'model' => $r['model'] ?? null, 'serial_number' => $sn,
-                        'purchase_date' => $parse($r['tanggal_beli'] ?? null), 'purchase_price' => (float) ($r['harga'] ?? 0),
-                        'warranty_until' => $parse($r['garansi_sampai'] ?? null),
-                        'location_id' => Location::whereCi('name', trim((string) ($r['lokasi'] ?? '')))->value('id'),
-                        'vendor_id' => Vendor::whereCi('name', trim((string) ($r['vendor'] ?? '')))->value('id'),
-                        'status' => 'available', 'condition' => 'good',
-                        'ownership' => $own,
-                        'rental_contract_no' => $own === 'rental' ? ($r['no_kontrak'] ?? null) : null,
-                        'rental_start' => $own === 'rental' ? $parse($r['sewa_mulai'] ?? null) : null,
-                        'rental_end' => $own === 'rental' ? $parse($r['sewa_berakhir'] ?? null) : null,
-                        'rental_monthly_cost' => $own === 'rental' ? (float) ($r['biaya_sewa_bulanan'] ?? 0) : 0,
-                    ]);
+                    // transaksi per baris (savepoint): di PostgreSQL satu galat membatalkan seluruh transaksi, sehingga baris baik ikut hilang
+                    DB::transaction(fn () => $this->importRow($r, $cat, $sn));
                     $ok++;
+                } catch (\InvalidArgumentException $e) {
+                    $errors[] = "Baris {$n}: " . $e->getMessage();
+                } catch (QueryException $e) {
+                    report($e);
+                    $errors[] = "Baris {$n}: " . implode('. ', FriendlyErrors::fromQuery($e));
                 } catch (\Throwable $e) {
+                    report($e);
                     $errors[] = "Baris {$n}: " . $e->getMessage();
                 }
             }

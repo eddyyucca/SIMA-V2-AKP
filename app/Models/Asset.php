@@ -204,8 +204,11 @@ class Asset extends Model
     public function scopeActive($q) { return $q->whereNotIn('status', self::INACTIVE); }
     public function isRental(): bool { return $this->ownership === 'rental'; }
 
-    /** SQL "dipakai di lokasi": serah terima terakhir aset ini adalah checkout tanpa penerima (ditempatkan di lokasi). */
-    public const PLACED_SQL = "exists (select 1 from asset_assignments aa where aa.asset_id = assets.id and aa.type = 'checkout' and aa.to_employee_id is null and aa.id = (select max(x.id) from asset_assignments x where x.asset_id = assets.id))";
+    /**
+     * SQL "dipakai di lokasi": serah terima terakhir aset ini adalah checkout tanpa penerima (ditempatkan di lokasi).
+     * Aset berstatus Tersedia berarti sudah kembali ke stok, jadi tidak dianggap ditempatkan walau riwayatnya belum di-Checkin (data lama).
+     */
+    public const PLACED_SQL = "(assets.status <> 'available' and exists (select 1 from asset_assignments aa where aa.asset_id = assets.id and aa.type = 'checkout' and aa.to_employee_id is null and aa.id = (select max(x.id) from asset_assignments x where x.asset_id = assets.id)))";
 
     /** Dipakai di lokasi tanpa penerima (status tetap Dipakai, pemegang kosong, lokasi = tujuan). */
     public function scopePlacedAtLocation($q) { return $q->where('assets.status', 'deployed')->whereNull('assets.employee_id')->whereRaw(self::PLACED_SQL); }
@@ -214,6 +217,9 @@ class Asset extends Model
     public function scopeUnheld($q) { return $q->whereNull('assets.parent_asset_id')->whereNull('assets.employee_id')->whereRaw('not ' . self::PLACED_SQL); }
 
     public function isPlacedAtLocation(): bool { return static::placedAtLocation()->whereKey($this->id)->exists(); }
+
+    /** Masih tercatat ditempatkan di lokasi (belum di-Checkin), apa pun statusnya sekarang (Dipakai, Dalam Perbaikan, Hilang). */
+    public function hasOpenPlacement(): bool { return static::whereKey($this->id)->whereNull('employee_id')->whereRaw(self::PLACED_SQL)->exists(); }
 
     /** Tahun aset (tahun beli; aset sewa = tahun mulai sewa), untuk teks label. */
     public function labelYear(): ?string { return $this->purchase_date?->format('Y'); }

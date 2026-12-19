@@ -17,7 +17,8 @@ class AssetAgentToken
     {
         $token = AssetAgentTokenModel::findActiveMatching((string) $request->bearerToken());
 
-        if (! $token) {
+        // aset yang sudah dihapus: tokennya tidak berlaku lagi (relasi asset kosong)
+        if (! $token?->asset) {
             return response()->json(['message' => 'Unauthorized'], 401);
         }
 
