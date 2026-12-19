@@ -93,7 +93,7 @@ class Reports extends Page
         $single = count($catIds) === 1;
         $table = static::breakdown($live, $single ? $modelOf : $catOf, $single ? 'model' : 'kategori', $single ? null : $modelOf);
         if ($laptop) {      // kelas L1–L4 selalu tampil berurutan, dengan model terbanyak tiap kelas
-            $table = static::breakdown($live, fn ($a) => self::LAPTOP_TIERS[static::laptopTier($a) ?? '-'] ?? 'Lainnya (spesifikasi belum diisi)', 'kelas', $modelOf, array_values(self::LAPTOP_TIERS));
+            $table = static::breakdown($live, fn ($a) => self::LAPTOP_TIERS[static::laptopTier($a) ?? '-'] ?? 'Tanpa Kelas', 'kelas', $modelOf, array_values(self::LAPTOP_TIERS));
         }
         sort($catNames);
         $name = match (true) {
