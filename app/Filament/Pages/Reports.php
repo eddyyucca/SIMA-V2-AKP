@@ -92,8 +92,11 @@ class Reports extends Page
         $catOf = fn ($a) => $a->category?->name ?? '(Tanpa kategori)';
         $single = count($catIds) === 1;
         $table = static::breakdown($live, $single ? $modelOf : $catOf, $single ? 'model' : 'kategori', $single ? null : $modelOf);
-        if ($laptop) {      // kelas L1–L4 selalu tampil berurutan; hanya baris kelas, tanpa rincian model
-            $table = static::breakdown($live, fn ($a) => self::LAPTOP_TIERS[static::laptopTier($a) ?? '-'] ?? 'Tanpa Kelas', 'kelas', null, array_values(self::LAPTOP_TIERS));
+        $untiered = 0;
+        if ($laptop) {      // hanya kelas L1–L4, selalu berurutan; yang kelasnya belum bisa ditentukan dihitung terpisah sebagai keterangan
+            $tiered = $live->filter(fn ($a) => static::laptopTier($a) !== null);
+            $untiered = $live->count() - $tiered->count();
+            $table = static::breakdown($tiered, fn ($a) => self::LAPTOP_TIERS[static::laptopTier($a)], 'kelas', null, array_values(self::LAPTOP_TIERS));
         }
         sort($catNames);
         $name = match (true) {
@@ -107,6 +110,8 @@ class Reports extends Page
             // judul tetap satu baris: nama kategori hanya di judul bila satu kategori; selebihnya tampil sebagai chip di header
             'title' => 'DASHBOARD MONITORING ' . ($single ? mb_strtoupper(\Illuminate\Support\Str::limit($catNames[0], 34, '…')) : 'ASET'),
             'laptop' => $laptop,
+            // jumlah laptop aktif yang kelasnya belum bisa ditentukan: tidak masuk tabel, ditulis sebagai keterangan di bawahnya
+            'untiered' => $untiered,
             'total' => $active, 'used' => $used, 'spare' => $by(['available']), 'repair' => $by(['repair']), 'scrap' => $by(['disposed']),
             'status' => [
                 ['Dipakai', $by(['deployed', 'borrowed']), '#2f80ed'], ['Tersedia', $by(['available']), '#27ae60'],
