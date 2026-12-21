@@ -114,7 +114,7 @@ class Reports extends Page
             'laptop' => $laptop,
             // jumlah laptop aktif yang kelasnya belum bisa ditentukan: tidak masuk tabel, ditulis sebagai keterangan di bawahnya
             'untiered' => $untiered,
-            'total' => $active, 'used' => $used, 'spare' => $by(['available']), 'repair' => $by(['repair']), 'scrap' => $by(['disposed']),
+            'total' => $active, 'used' => $used, 'spare' => $by(['available']), 'repair' => $by(['repair']), 'lost' => $by(['lost']), 'scrap' => $by(['disposed']),
             'status' => [
                 ['Dipakai', $by(['deployed', 'borrowed']), '#2f80ed'], ['Tersedia', $by(['available']), '#27ae60'],
                 ['Perbaikan', $by(['repair']), '#f2994a'], ['Hilang', $by(['lost']), '#9b51e0'], ['Scrap', $by(['disposed']), '#eb5757'],
