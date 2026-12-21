@@ -172,7 +172,7 @@ class EmployeeResource extends Resource
                 }),
             EditAction::make()->mutateRecordDataUsing(fn (array $data, Employee $record) => $data + static::accountFormData($record))
                 ->using(fn (Employee $record, array $data, $action) => static::saveWithAccount($record, $data, $action)),
-            DeleteAction::make(), RestoreAction::make(),
+            DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make(),
         ]);
     }
 

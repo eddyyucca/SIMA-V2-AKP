@@ -78,7 +78,7 @@ class IpAddressResource extends Resource
                     return view('filament.ip-credentials', ['record' => $record]);
                 })
                 ->modalSubmitAction(false)->modalCancelActionLabel('Tutup'),
-            EditAction::make(), DeleteAction::make(), RestoreAction::make(),
+            EditAction::make(), DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make(),
         ]);
     }
 

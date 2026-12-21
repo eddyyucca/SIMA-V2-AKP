@@ -1,6 +1,7 @@
 @php
-    // serah terima & mutasi saja: pengembalian hanya dicatat di riwayat, tanpa dokumen. PDF dibuat saat dibuka bila belum ada (data impor SIMA)
-    $generated = $asset->assignments()->whereIn('type', \App\Models\AssetAssignment::DOCUMENT_TYPES)->get();
+    // serah terima & mutasi yang ada penerimanya saja: pengembalian dan penempatan ke lokasi hanya dicatat di riwayat, tanpa dokumen.
+    // PDF dibuat saat dibuka bila belum ada (data impor SIMA)
+    $generated = $asset->assignments()->withDocument()->get();
     $files = $asset->bastFiles()->with(['assignment', 'uploader'])->latest('id')->get();
     // dokumen komponen / barang pendukung aset ini: arsipnya di modul Serah Terima, ditampilkan juga di sini
     $docs = $asset->handoverDocs()->with('files.uploader')->get();

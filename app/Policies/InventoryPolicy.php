@@ -38,6 +38,7 @@ class InventoryPolicy
 
     public function delete(User $u, Model $m): bool { return $u->can('delete data'); }
     public function restore(User $u, Model $m): bool { return $u->can('delete data'); }
-    public function forceDelete(User $u, Model $m): bool { return false; } // data tidak pernah dihapus permanen
+    /** Hapus permanen hanya untuk data yang sudah di tempat sampah, dan hanya oleh pemegang izin "delete data" (Admin). */
+    public function forceDelete(User $u, Model $m): bool { return $u->can('delete data'); }
     public function deleteAny(User $u): bool { return $u->can('delete data'); }
 }

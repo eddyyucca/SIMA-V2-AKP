@@ -51,16 +51,17 @@ class ViewAsset extends ViewRecord
                 ->required($employeeOptional ? fn (Get $get) => blank($get('employee_id')) : false)),
             Textarea::make('notes')->label('Catatan'),
             $withEmployee ? Toggle::make('borrowed')->label('Peminjaman sementara (status Dipinjam)')->visible(fn (Get $get) => ! $employeeOptional || filled($get('employee_id'))) : null,
+            // tanda tangan hanya relevan bila ada penerima: penempatan ke lokasi tidak memakai BAST
             $signatures ? SignaturePad::row([
                 SignaturePad::make('signature_it')->label('Tanda tangan Staff IT'),
                 SignaturePad::make('signature_receiver')->label("Tanda tangan {$label}"),
-            ]) : null,
+            ])->visible(fn (Get $get) => ! $employeeOptional || filled($get('employee_id'))) : null,
         ]));
     }
 
     private function hasBastDocs(): bool
     {
-        return $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->exists() || $this->record->bastFiles()->exists() || $this->record->handoverDocs()->exists();
+        return $this->record->assignments()->withDocument()->exists() || $this->record->bastFiles()->exists() || $this->record->handoverDocs()->exists();
     }
 
     /**
@@ -82,7 +83,7 @@ class ViewAsset extends ViewRecord
 
     private function documentAssignments()
     {
-        return $this->record->assignments()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->reorder()->orderByDesc('assigned_at')->orderByDesc('id');
+        return $this->record->assignments()->withDocument()->reorder()->orderByDesc('assigned_at')->orderByDesc('id');
     }
 
     /** Dokumen terbaru (BAST atau komponen) yang belum bertanda tangan; bila semua sudah, BAST terakhir. */
@@ -169,7 +170,7 @@ class ViewAsset extends ViewRecord
                         return;
                     }
                     $to = filled($data['employee_id'] ?? null) ? Employee::findOrFail($data['employee_id']) : null;
-                    Ui::run(fn () => app(AssetService::class)->checkout($this->record, $to, $data), $to ? 'Serah terima dicatat, BAST dibuat' : 'Aset ditempatkan di lokasi, BAST dibuat', $action);
+                    Ui::run(fn () => app(AssetService::class)->checkout($this->record, $to, $data), $to ? 'Serah terima dicatat, BAST dibuat' : 'Aset ditempatkan di lokasi', $action);
                     $this->record->refresh();
                 }),
             ActionGroup::make([

@@ -101,7 +101,7 @@ class AccessoryResource extends Resource
                     ->groupBy('employee_id')->map(fn ($g) => ['name' => $g->first()->employee?->name, 'detail' => $g->sum(fn ($m) => $m->type === 'out' ? $m->qty : -$m->qty) . ' unit'])
                     ->filter(fn ($r) => (int) $r['detail'] > 0)->values()]))
                 ->modalSubmitAction(false)->modalCancelActionLabel('Tutup'),
-            \App\Filament\Support\StockEditAction::make(), DeleteAction::make(), RestoreAction::make(),
+            \App\Filament\Support\StockEditAction::make(), DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make(),
         ]);
     }
 

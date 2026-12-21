@@ -85,7 +85,7 @@ class ConsumableResource extends Resource
             \App\Filament\Support\StockInAction::make(false),
             \App\Filament\Support\StockInAction::history(),
             \App\Filament\Support\StockHeaderActions::rowStockOut(\App\Models\Consumable::class),
-            \App\Filament\Support\StockEditAction::make(), DeleteAction::make(), RestoreAction::make(),
+            \App\Filament\Support\StockEditAction::make(), DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make(),
         ]);
     }
 

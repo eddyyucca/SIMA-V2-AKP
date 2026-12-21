@@ -53,7 +53,7 @@ class DepartmentResource extends Resource
                     ->tooltip('Department yang bukan dari HRIS adalah sisa input manual / SIMA: tersimpan demi riwayat, tidak muncul di pilihan formulir.'),
             ])
             ->filters([TrashedFilter::make()])
-            ->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make()]);
+            ->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make()]);
     }
 
     public static function getPages(): array

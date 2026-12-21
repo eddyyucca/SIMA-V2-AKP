@@ -86,7 +86,7 @@ class AssetModelResource extends Resource
                     $action->halt();
                 }
             }),
-            RestoreAction::make(),
+            RestoreAction::make(), \App\Filament\Support\PurgeAction::make(),
         ]);
     }
 

@@ -46,7 +46,7 @@ class LocationResource extends Resource
             TextColumn::make('name')->label('Nama')->searchable()->sortable(),
             TextColumn::make('branch')->label('Cabang')->searchable(),
         ])->filters([TrashedFilter::make()])
-            ->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make()]);
+            ->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make()]);
     }
 
     public static function getPages(): array

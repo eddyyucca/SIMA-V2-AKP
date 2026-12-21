@@ -102,7 +102,7 @@ class LicenseResource extends Resource
                 ->modalContent(fn ($record) => view('filament.holders', ['rows' => $record->activeSeats()->with(['employee', 'asset'])->get()
                     ->map(fn ($s) => ['name' => $s->employee?->name ?? $s->asset?->asset_tag ?? '-', 'detail' => 'sejak ' . $s->assigned_at->format('d/m/Y')])]))
                 ->modalSubmitAction(false)->modalCancelActionLabel('Tutup'),
-            EditAction::make(), DeleteAction::make(), RestoreAction::make(),
+            EditAction::make(), DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make(),
         ]);
     }
 

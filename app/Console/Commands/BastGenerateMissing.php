@@ -22,7 +22,7 @@ class BastGenerateMissing extends Command
         $limit = (int) $this->option('limit');
         [$made, $failed, $skipped] = [0, 0, 0];
 
-        foreach (AssetAssignment::query()->whereIn('type', AssetAssignment::DOCUMENT_TYPES)->lazyById(50) as $a) {   // pengembalian tanpa BAST
+        foreach (AssetAssignment::query()->withDocument()->lazyById(50) as $a) {   // pengembalian & penempatan ke lokasi: tanpa BAST
             if ($a->bast_pdf_path && $disk->exists($a->bast_pdf_path)) { $skipped++; continue; }
             if ($this->option('dry-run')) { $made++; continue; }
             try {

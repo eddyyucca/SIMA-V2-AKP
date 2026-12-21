@@ -87,7 +87,7 @@ class CategoryResource extends Resource
                     default => $query,
                 }),
             TrashedFilter::make(),
-        ])->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make()]);
+        ])->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make()]);
     }
 
     /** SQL jumlah barang (aset, accessories, consumable, komponen yang belum dihapus) pada kategori. */

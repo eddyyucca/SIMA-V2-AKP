@@ -67,7 +67,8 @@ class AssetService
         $assignment = DB::transaction(function () use ($asset, $type, $d, $plan) {
             $a = Asset::query()->lockForUpdate()->findOrFail($asset->id);
             $p = $plan($a);
-            $doc = AssetAssignment::typeHasDocument($type);   // pengembalian: tanpa nomor, PDF, dan tanda tangan
+            // pengembalian tidak berdokumen; begitu juga penempatan ke lokasi (checkout tanpa karyawan penerima)
+            $doc = AssetAssignment::typeHasDocument($type) && $p['to'] !== null;
 
             $reservation = $doc ? \App\Models\BastNumberReservation::where('asset_id', $a->id)->where('type', $type)->whereNull('used_at')->lockForUpdate()->orderBy('id')->first() : null;
             $row = AssetAssignment::create([

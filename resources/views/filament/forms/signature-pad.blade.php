@@ -28,6 +28,8 @@
             },
             pen() { const x = this.ctx; x.setTransform(this.ratio, 0, 0, this.ratio, 0, 0); x.lineWidth = 2.4; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#111'; },
             size() {
+                // kanvas bisa dilepas lebih dulu (modal ditutup, penerima dikosongkan) sementara ResizeObserver masih memanggil
+                if (! this.$refs.c || ! this.$refs.wrap) { return; }
                 const c = this.$refs.c, w = Math.floor(this.$refs.wrap.clientWidth), r = Math.max(1, window.devicePixelRatio || 1);
                 if (w <= 0 || (w === this.w && r === this.ratio)) return;
                 const keep = this.dirty ? c.toDataURL('image/png') : null, oldW = this.w;

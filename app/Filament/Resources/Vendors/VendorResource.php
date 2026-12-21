@@ -48,7 +48,7 @@ class VendorResource extends Resource
             TextColumn::make('phone')->label('Telepon'),
             TextColumn::make('email'),
         ])->filters([TrashedFilter::make()])
-            ->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make()]);
+            ->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make()]);
     }
 
     public static function getPages(): array

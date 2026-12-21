@@ -162,7 +162,7 @@ class InventoryAudit extends Command
         $this->check(\Illuminate\Support\Facades\DB::table('asset_tag_aliases as al')->join('assets as a', 'a.asset_tag', '=', 'al.tag')->whereColumn('a.id', '!=', 'al.asset_id')->count() === 0,
             'Ada kode aset yang sama dengan kode lama (riwayat) aset lain');
         $this->check(AssetAssignment::whereNotNull('bast_number')->count() === AssetAssignment::distinct('bast_number')->count('bast_number'), 'Nomor BAST tidak unik');
-        $this->check(AssetAssignment::whereIn('type', AssetAssignment::DOCUMENT_TYPES)->whereNull('bast_number')->doesntExist(), 'Ada serah terima / mutasi tanpa nomor BAST');
+        $this->check(AssetAssignment::withDocument()->whereNull('bast_number')->doesntExist(), 'Ada serah terima / mutasi tanpa nomor BAST');
         $this->check(\App\Models\Brand::withTrashed()->count() === \App\Models\Brand::withTrashed()->get()->map(fn ($b) => mb_strtolower($b->name))->unique()->count(), 'Nama merek duplikat pada master');
         foreach (Asset::withTrashed()->with(['brandRef', 'modelRef'])->get() as $a) {
             if (filled($a->brand)) {
@@ -259,7 +259,7 @@ class InventoryAudit extends Command
         foreach (\App\Models\AssetBastFile::with('asset')->get() as $f) {
             $this->check($local->exists($f->path), "Arsip BAST #{$f->id} ({$f->asset?->asset_tag}): file PDF unggahan hilang");
         }
-        foreach (AssetAssignment::whereIn('type', AssetAssignment::DOCUMENT_TYPES)->get() as $r) {   // pengembalian tidak punya PDF BAST
+        foreach (AssetAssignment::withDocument()->get() as $r) {   // pengembalian & penempatan ke lokasi tidak punya PDF BAST
             $this->check($r->bast_pdf_path && $local->exists($r->bast_pdf_path), "BAST {$r->bast_number}: file PDF tidak ada");
             foreach (['signature_receiver_path', 'signature_it_path'] as $k) {
                 if ($r->$k) $this->check($local->exists($r->$k), "BAST {$r->bast_number}: file tanda tangan {$k} hilang");

@@ -101,7 +101,7 @@ class ComponentResource extends Resource
             \App\Filament\Support\StockInAction::history(),
             \App\Filament\Support\StockHeaderActions::rowStockOut(\App\Models\Component::class),
             \App\Filament\Support\ComponentInstallAction::row(),
-            \App\Filament\Support\StockEditAction::make(), DeleteAction::make(), RestoreAction::make(),
+            \App\Filament\Support\StockEditAction::make(), DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make(),
         ]);
     }
 

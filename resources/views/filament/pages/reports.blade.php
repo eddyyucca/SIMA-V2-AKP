@@ -145,7 +145,7 @@
                     </div>
                     <div style="flex:none">
                         @foreach($snap['status'] as [$lbl,$n,$col])
-                            <div style="display:flex;align-items:center;height:50px;box-sizing:border-box;font-size:14px;{{ $loop->first ? '' : 'border-top:1px solid #f0f3f8' }};{{ $n > 0 ? '' : 'color:#a3adc2' }}"><span style="width:10px;height:10px;border-radius:5px;background:{{ $n > 0 ? $col : '#d5dbe7' }};flex:none;margin-right:8px"></span><span style="flex:1;line-height:16px">{{ $lbl }}</span><b style="line-height:16px;min-width:34px;text-align:right;font-size:15px">{{ $n }}</b></div>
+                            <div style="display:flex;align-items:center;height:50px;box-sizing:border-box;font-size:14px;{{ $loop->first ? '' : 'border-top:1px solid #f0f3f8' }}"><span style="width:10px;height:10px;border-radius:5px;background:{{ $col }};flex:none;margin-right:8px"></span><span style="flex:1;line-height:16px">{{ $lbl }}</span><b style="line-height:16px;min-width:34px;text-align:right;font-size:15px">{{ $n }}</b></div>
                         @endforeach
                     </div>
                 </div>

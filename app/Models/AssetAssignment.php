@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class AssetAssignment extends Model
@@ -20,7 +21,17 @@ class AssetAssignment extends Model
 
     public static function typeHasDocument(string $type): bool { return in_array($type, self::DOCUMENT_TYPES, true); }
 
-    public function hasDocument(): bool { return self::typeHasDocument((string) $this->type); }
+    /**
+     * BAST hanya ada bila serah terima / mutasi punya karyawan penerima. Penempatan aset ke sebuah lokasi
+     * (checkout tanpa penerima) cukup dicatat di riwayat: tanpa nomor, tanda tangan, PDF, dan email.
+     */
+    public function hasDocument(): bool { return self::typeHasDocument((string) $this->type) && $this->to_employee_id !== null; }
+
+    /** Baris yang berdokumen BAST, sebagai query. Pasangan dari hasDocument(). */
+    public function scopeWithDocument(Builder $q): Builder
+    {
+        return $q->whereIn('type', self::DOCUMENT_TYPES)->whereNotNull('to_employee_id');
+    }
 
     /** Waktu acuan kelengkapan pada dokumen BAST ini: terakhir diperbarui, atau tanggal BAST. */
     public function equipmentAsOf(): \Illuminate\Support\Carbon

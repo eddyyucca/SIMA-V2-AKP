@@ -18,7 +18,7 @@ class EditAsset extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [DeleteAction::make(), RestoreAction::make()];
+        return [DeleteAction::make(), RestoreAction::make(), \App\Filament\Support\PurgeAction::make()];
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
