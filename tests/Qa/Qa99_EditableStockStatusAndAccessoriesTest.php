@@ -172,6 +172,21 @@ class Qa99_EditableStockStatusAndAccessoriesTest extends QaTestCase
         $this->assertSame($many->count(), array_sum(array_column($rows, 'total')));
     }
 
+    public function test_report_breakdown_counts_scrap_in_its_own_column(): void
+    {
+        $mk = fn (string $cat, string $st) => (object) ['status' => $st, 'cat' => $cat];
+        $rows = Reports::breakdown(
+            collect([$mk('Printer', 'deployed'), $mk('Printer', 'disposed'), $mk('Printer', 'lost'), $mk('Printer', 'repair'), $mk('Printer', 'available')]),
+            fn ($a) => $a->cat, 'kategori'
+        );
+
+        // scrap punya kolom sendiri: tidak lagi menumpang di "Lainnya", dan tidak hilang dari total
+        $this->assertSame(1, $rows[0]['scrap']);
+        $this->assertSame(1, $rows[0]['other'], 'hanya hilang yang masuk Lainnya');
+        $this->assertSame(5, $rows[0]['total']);
+        $this->assertSame($rows[0]['total'], $rows[0]['used'] + $rows[0]['spare'] + $rows[0]['repair'] + $rows[0]['other'] + $rows[0]['scrap']);
+    }
+
     public function test_scrap_has_status_tabs_and_detail_can_approve(): void
     {
         $this->as($this->admin());

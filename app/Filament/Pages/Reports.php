@@ -87,7 +87,9 @@ class Reports extends Page
 
         // rincian: satu kategori -> per model; beberapa kategori -> per kategori (+ model terbanyak tiap kategori bila masih muat).
         // Baris dibatasi TABLE_ROWS supaya slide 16:9 selalu presisi; sisanya diringkas jadi "Lainnya".
-        $live = $assets->whereNotIn('status', \App\Models\Asset::INACTIVE);
+        // tabel rincian ikut menghitung scrap supaya jumlahnya cocok dengan donat "termasuk scrap";
+        // sewa yang sudah dikembalikan tetap di luar karena asetnya bukan milik sendiri lagi
+        $live = $assets->where('status', '!=', 'returned');
         $modelOf = fn ($a) => trim(($a->brand ?? '') . ' ' . ($a->model ?? '')) ?: '(Tanpa model)';
         $catOf = fn ($a) => $a->category?->name ?? '(Tanpa kategori)';
         $single = count($catIds) === 1;
@@ -134,16 +136,16 @@ class Reports extends Page
     }
 
     /**
-     * Rincian per kelompok untuk slide: baris ['label', 'sub' (baris model di bawah kelompok), 'used', 'spare', 'repair', 'other', 'total'].
+     * Rincian per kelompok untuk slide: baris ['label', 'sub' (baris model di bawah kelompok), 'used', 'spare', 'repair', 'other', 'scrap', 'total'].
      * Bila kelompok lebih dari TABLE_ROWS: (TABLE_ROWS - 1) terbesar + "Lainnya". Bila $subKey diberikan, sisa baris dibagi bergiliran
      * ke model terbanyak tiap kelompok; model yang tidak muat diringkas jadi "n model lainnya", jadi jumlah baris model selalu sama dengan kelompoknya.
      * @param string[] $order kelompok yang selalu tampil, sesuai urutan ini
      */
     public static function breakdown(\Illuminate\Support\Collection $assets, \Closure $key, string $unit, ?\Closure $subKey = null, array $order = []): array
     {
-        $bucket = fn ($st) => match ($st) { 'deployed', 'borrowed' => 'used', 'available' => 'spare', 'repair' => 'repair', default => 'other' };
+        $bucket = fn ($st) => match ($st) { 'deployed', 'borrowed' => 'used', 'available' => 'spare', 'repair' => 'repair', 'disposed' => 'scrap', default => 'other' };
         $row = function (string $label, bool $sub, $g) use ($bucket) {
-            $r = ['label' => $label, 'sub' => $sub, 'used' => 0, 'spare' => 0, 'repair' => 0, 'other' => 0];
+            $r = ['label' => $label, 'sub' => $sub, 'used' => 0, 'spare' => 0, 'repair' => 0, 'other' => 0, 'scrap' => 0];
             foreach ($g as $a) $r[$bucket($a->status)]++;
             return $r + ['total' => $g->count()];
         };

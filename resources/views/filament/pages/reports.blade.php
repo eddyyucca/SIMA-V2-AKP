@@ -151,8 +151,8 @@
                 </div>
                 <div style="flex:1;min-width:0;display:flex;flex-direction:column;{{ $cardCss }};overflow:hidden">
                     <div style="flex:none;height:30px;background:#243556;color:#fff;padding:0 20px;font-size:13px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center;justify-content:space-between"><span>{{ $tblTitle }}</span><span style="font-size:11px;font-weight:700;letter-spacing:.04em;color:#b9c6e0">{{ $tbl->where('sub', false)->count() }} {{ strtoupper($tblHead) }}</span></div>
-                    @php $dg = 'display:grid;grid-template-columns:minmax(0,1fr) 50px 60px 54px 72px 60px 180px;column-gap:12px;align-items:center;padding:0 20px'; @endphp
-                    <div style="flex:none;{{ $dg }};height:24px;background:#dbe1f1;font-size:11px;font-weight:800;color:#33415c"><span>{{ $tblHead }}</span><span style="text-align:right">Total</span><span style="text-align:right">Dipakai</span><span style="text-align:right">Spare</span><span style="text-align:right">Perbaikan</span><span style="text-align:right">Lainnya</span><span>Komposisi</span></div>
+                    @php $dg = 'display:grid;grid-template-columns:minmax(0,1fr) 50px 60px 54px 72px 60px 56px 160px;column-gap:12px;align-items:center;padding:0 20px'; @endphp
+                    <div style="flex:none;{{ $dg }};height:24px;background:#dbe1f1;font-size:11px;font-weight:800;color:#33415c"><span>{{ $tblHead }}</span><span style="text-align:right">Total</span><span style="text-align:right">Dipakai</span><span style="text-align:right">Spare</span><span style="text-align:right">Perbaikan</span><span style="text-align:right">Lainnya</span><span style="text-align:right">Scrap</span><span>Komposisi</span></div>
                     <div style="flex:1;min-height:0;display:flex;flex-direction:column">
                     @forelse($tbl as $r)
                         @php $isSub = ! empty($r['sub']); $f = $isSub ? min($fs, 13) : $fs; $num = "text-align:right;font-size:{$f}px;line-height:" . ($f + 4) . 'px'; @endphp
@@ -163,8 +163,9 @@
                             <span style="{{ $num }};color:#1f8a4c;font-weight:700">{{ $r['spare'] }}</span>
                             <span style="{{ $num }}">{{ $r['repair'] }}</span>
                             <span style="{{ $num }}">{{ $r['other'] }}</span>
+                            <span style="{{ $num }};color:#c0392b;font-weight:700">{{ $r['scrap'] }}</span>
                             <div style="height:{{ $isSub ? 8 : $barH }}px;border-radius:{{ $isSub ? 4 : $barH / 2 }}px;background:#eef2f9;overflow:hidden;display:flex">
-                                @foreach([['used','#2f80ed'],['spare','#27ae60'],['repair','#f2994a'],['other','#b6c0d4']] as [$k,$c])@if($r[$k] > 0)<div style="height:100%;width:{{ $r[$k] / $r['total'] * 100 }}%;background:{{ $c }}"></div>@endif @endforeach
+                                @foreach([['used','#2f80ed'],['spare','#27ae60'],['repair','#f2994a'],['other','#b6c0d4'],['scrap','#eb5757']] as [$k,$c])@if($r[$k] > 0)<div style="height:100%;width:{{ $r[$k] / $r['total'] * 100 }}%;background:{{ $c }}"></div>@endif @endforeach
                             </div>
                         </div>
                     @empty
@@ -173,11 +174,11 @@
                     </div>
                     @if($tbl->isNotEmpty())
                     <div style="{{ $dg }};flex:none;height:29px;box-sizing:border-box;border-top:1px solid #c9d3e6;background:#f3f6fb;font-size:12px;line-height:16px;font-weight:800">
-                        <span>Total</span>@foreach(['total','used','spare','repair','other'] as $k)<span style="text-align:right{{ $k === 'spare' ? ';color:#1f8a4c' : '' }}">{{ $sum($k) }}</span>@endforeach<span></span>
+                        <span>Total</span>@foreach(['total','used','spare','repair','other','scrap'] as $k)<span style="text-align:right{{ $k === 'spare' ? ';color:#1f8a4c' : ($k === 'scrap' ? ';color:#c0392b' : '') }}">{{ $sum($k) }}</span>@endforeach<span></span>
                     </div>
                     @endif
                     <div style="flex:none;height:26px;border-top:1px solid #e6eaf2;display:flex;align-items:center;gap:16px;padding:0 20px;font-size:11px;color:#6b7893;font-weight:700">
-                        @foreach([['Dipakai','#2f80ed'],['Spare','#27ae60'],['Perbaikan','#f2994a'],['Lainnya (hilang)','#b6c0d4']] as [$l,$c])<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:2px;background:{{ $c }};display:inline-block"></i><span>{{ $l }}</span></span>@endforeach
+                        @foreach([['Dipakai','#2f80ed'],['Spare','#27ae60'],['Perbaikan','#f2994a'],['Lainnya (hilang)','#b6c0d4'],['Scrap','#eb5757']] as [$l,$c])<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:2px;background:{{ $c }};display:inline-block"></i><span>{{ $l }}</span></span>@endforeach
                         {{-- laptop yang kelasnya belum bisa ditentukan tidak masuk tabel: ditulis di sini supaya jumlahnya tetap terhitung --}}
                         @if(! empty($snap['untiered']))<span style="margin-left:auto;color:#8a93a8">+{{ $snap['untiered'] }} laptop tanpa kelas (spesifikasi belum diisi)</span>@endif
                     </div>
