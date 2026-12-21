@@ -38,4 +38,9 @@ class Qa78_PublicUrlTest extends TestCase
         $compose = file_get_contents(base_path('deploy/portainer/docker-compose.git.yml'));
         $this->assertStringContainsString('PUBLIC_URL: ${PUBLIC_URL:-https://asset.lameruru.web.id}', $compose);
     }
+
+    public function test_main_domain_is_the_code_default_so_qr_does_not_depend_on_server_env(): void
+    {
+        $this->assertStringContainsString("'public_url' => env('PUBLIC_URL', 'https://asset.lameruru.web.id')", file_get_contents(config_path('app.php')));
+    }
 }
