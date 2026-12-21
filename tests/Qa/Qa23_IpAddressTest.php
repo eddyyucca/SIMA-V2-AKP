@@ -114,7 +114,8 @@ class Qa23_IpAddressTest extends QaTestCase
         $this->assertTrue($this->staff()->can('update', $r));
         $this->assertFalse($this->staff()->can('delete', $r), 'hapus hanya Admin');
         $this->assertTrue($this->admin()->can('delete', $r));
-        $this->assertFalse($this->admin()->can('forceDelete', $r));
+        $this->assertFalse($this->staff()->can('forceDelete', $r), 'hapus permanen hanya Admin');
+        $this->assertTrue($this->admin()->can('forceDelete', $r));
         auth()->logout();
         $this->get('/admin/ip-address')->assertRedirect();
     }

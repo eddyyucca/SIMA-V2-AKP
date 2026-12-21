@@ -24,13 +24,20 @@ class AssetAssignment extends Model
     /**
      * BAST hanya ada bila serah terima / mutasi punya karyawan penerima. Penempatan aset ke sebuah lokasi
      * (checkout tanpa penerima) cukup dicatat di riwayat: tanpa nomor, tanda tangan, PDF, dan email.
+     * Baris lama yang sudah terlanjur bernomor atau ber-PDF (mis. hasil impor SIMA, penerimanya tidak tertaut)
+     * tetap dihitung berdokumen supaya dokumennya tidak hilang dari daftar dan tetap bisa dibuka.
      */
-    public function hasDocument(): bool { return self::typeHasDocument((string) $this->type) && $this->to_employee_id !== null; }
+    public function hasDocument(): bool
+    {
+        return self::typeHasDocument((string) $this->type)
+            && ($this->to_employee_id !== null || filled($this->bast_number) || filled($this->bast_pdf_path));
+    }
 
     /** Baris yang berdokumen BAST, sebagai query. Pasangan dari hasDocument(). */
     public function scopeWithDocument(Builder $q): Builder
     {
-        return $q->whereIn('type', self::DOCUMENT_TYPES)->whereNotNull('to_employee_id');
+        return $q->whereIn('type', self::DOCUMENT_TYPES)
+            ->where(fn (Builder $q) => $q->whereNotNull('to_employee_id')->orWhereNotNull('bast_number')->orWhereNotNull('bast_pdf_path'));
     }
 
     /** Waktu acuan kelengkapan pada dokumen BAST ini: terakhir diperbarui, atau tanggal BAST. */

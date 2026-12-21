@@ -146,7 +146,7 @@ class Qa04_LifecycleAndReportsTest extends QaTestCase
         $this->assertNotSame('disposed', $pending->asset->fresh()->status);
     }
 
-    public function test_asset_can_be_soft_deleted_only_by_admin_and_never_force_deleted(): void
+    public function test_asset_can_be_soft_deleted_by_admin_and_only_admin_may_purge_it(): void
     {
         $a = Asset::where('status', 'available')->firstOrFail();
         $this->as($this->staff());
@@ -154,7 +154,9 @@ class Qa04_LifecycleAndReportsTest extends QaTestCase
         $this->as($this->admin());
         Livewire::test(EditAsset::class, ['record' => $a->getKey()])->callAction('delete')->assertHasNoActionErrors();
         $this->assertSoftDeleted($a);
-        $this->assertFalse($this->admin()->can('forceDelete', $a));
+        // hapus permanen: hanya pemegang izin "delete data", dan hanya untuk data yang sudah di tempat sampah
+        $this->assertFalse($this->staff()->can('forceDelete', $a));
+        $this->assertTrue($this->admin()->can('forceDelete', $a));
     }
 
     // ------------------------------------------------------------ stock opname
