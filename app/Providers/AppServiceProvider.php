@@ -66,7 +66,9 @@ class AppServiceProvider extends ServiceProvider
             $stopPropagation();
         });
         $base = \App\Support\AppUrl::base();
-        if (str_starts_with($base, 'https://') || str_starts_with((string) config('app.url'), 'https://')) {
+        // Skema dipaksa dari alamat instance ini (APP_URL), bukan dari alamat publik untuk QR:
+        // instance yang dilayani lewat http (lokal, uji) akan kehilangan seluruh aset bila dipaksa https.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
         // Antrean & penjadwal tidak punya permintaan web: tautan di notifikasi/dokumen yang dibuat di sana memakai alamat utama, bukan APP_URL mentah.
