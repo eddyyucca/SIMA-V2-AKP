@@ -65,8 +65,13 @@ class AppServiceProvider extends ServiceProvider
             \Filament\Notifications\Notification::make()->title($title)->body($body)->danger()->persistent()->send();
             $stopPropagation();
         });
-        if (str_starts_with(config('app.url'), 'https://')) {
+        $base = \App\Support\AppUrl::base();
+        if (str_starts_with($base, 'https://') || str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
+        }
+        // Antrean & penjadwal tidak punya permintaan web: tautan di notifikasi/dokumen yang dibuat di sana memakai alamat utama, bukan APP_URL mentah.
+        if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+            URL::forceRootUrl($base);
         }
     }
 }

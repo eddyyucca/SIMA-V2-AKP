@@ -48,14 +48,14 @@ class LabelService
     }
 
     /**
-     * Isi QR pada label: tautan {APP_URL}/s/{kode}. Kamera HP langsung membuka kartu scan (nama pemegang, serial number, nomor aset);
+     * Isi QR pada label: tautan {PUBLIC_URL atau APP_URL}/s/{kode}. Kamera HP langsung membuka kartu scan (nama pemegang, serial number, nomor aset);
      * pemindai barcode/QR (keyboard wedge) dan kamera di halaman Scan QR tetap terbaca karena kodenya diambil dari tautan.
      * LABEL_QR_MODE=code mengembalikan isi QR ke kode saja.
      */
     public static function qrPayload(string $code): string
     {
         if (config('labels.qr_mode', 'url') === 'code') return $code;
-        return rtrim((string) config('app.url'), '/') . '/s/' . rawurlencode($code);
+        return \App\Support\AppUrl::base() . '/s/' . rawurlencode($code);
     }
 
     /** Cari barang dari hasil scan: kode aset (termasuk kode lama), serial number, kode ACC-/CSM-/CMP-, atau alamat dari QR. */

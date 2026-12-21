@@ -160,7 +160,7 @@ class Qa50_ScanHolderCardAndTagsTest extends QaTestCase
 
     public function test_qr_payload_is_a_scan_link_that_still_resolves_to_the_code(): void
     {
-        config(['labels.qr_mode' => 'url', 'app.url' => 'http://192.168.233.128:8080/']);
+        config(['labels.qr_mode' => 'url', 'app.url' => 'http://192.168.233.128:8080/', 'app.public_url' => null]);
         $this->assertSame('http://192.168.233.128:8080/s/AKP-IT-NB-0001', LabelService::qrPayload('AKP-IT-NB-0001'));
         $this->assertSame('AKP-IT-NB-0001', \App\Models\Asset::extractCode(LabelService::qrPayload('AKP-IT-NB-0001')));   // pemindai tetap mendapat kodenya
         config(['labels.qr_mode' => 'code']);
