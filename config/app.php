@@ -55,6 +55,13 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | Alamat utama aplikasi untuk tautan yang keluar dari server: isi QR/barcode pada label & BAST, serta tautan di notifikasi
+    | yang dibuat antrean/penjadwal (tanpa permintaan web, jadi tidak tahu domain yang dibuka pengguna).
+    | Bawaan: alamat utama produksi, tidak bergantung pada APP_URL server (yang bisa masih domain uji). PUBLIC_URL= (kosong) = pakai APP_URL.
+    */
+    'public_url' => env('PUBLIC_URL', 'https://asset.lameruru.web.id'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

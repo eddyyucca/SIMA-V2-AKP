@@ -7,6 +7,8 @@ x-asset-env: &asset-env
   APP_DEBUG: "false"
   APP_KEY: ${APP_KEY}
   APP_URL: ${ASSET_URL:-https://asset.lameruru.web.id}
+  # alamat utama untuk QR/barcode & tautan notifikasi; tidak ikut ASSET_URL supaya domain uji tidak masuk ke label yang dicetak
+  PUBLIC_URL: ${PUBLIC_URL:-https://asset.lameruru.web.id}
   APP_TIMEZONE: Asia/Makassar
   APP_LOCALE: id
   LOG_CHANNEL: stderr
