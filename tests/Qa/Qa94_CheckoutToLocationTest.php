@@ -7,6 +7,7 @@ use App\Filament\Pages\ScanPage;
 use App\Filament\Resources\Assets\Pages\ListAssets;
 use App\Filament\Resources\Assets\Pages\ViewAsset;
 use App\Models\Asset;
+use App\Models\AssetAssignment;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Services\AssetService;
@@ -14,7 +15,7 @@ use App\Support\BastDocument;
 use Livewire\Livewire;
 use Tests\QaTestCase;
 
-/** Checkout ke lokasi: penerima opsional, status tetap Dipakai, lokasi tujuan wajib bila tanpa penerima. */
+/** Checkout ke lokasi: penerima opsional, status tetap Dipakai, lokasi tujuan wajib bila tanpa penerima, dan tanpa penerima tidak ada BAST. */
 class Qa94_CheckoutToLocationTest extends QaTestCase
 {
     private function place(?Asset $asset = null): array
@@ -42,11 +43,34 @@ class Qa94_CheckoutToLocationTest extends QaTestCase
         $this->assertNull($a->employee_id);
         $this->assertSame($loc->id, $a->location_id);
         $this->assertNull($row->to_employee_id);
-        $this->assertNotEmpty($row->bast_number);
         $this->assertTrue($a->isPlacedAtLocation());
+    }
 
-        // BAST: tujuan ditulis sebagai lokasi
-        $this->assertStringStartsWith('LOKASI: ' . mb_strtoupper(mb_substr($loc->name, 0, 3)), mb_strtoupper(BastDocument::build($row->fresh('location'))['taker']['name']));
+    public function test_placement_without_a_recipient_has_no_bast_but_is_still_recorded(): void
+    {
+        [$a, , $row] = $this->place();
+
+        // penempatan ke lokasi bukan serah terima: tanpa nomor, tanda tangan, dan PDF
+        $this->assertNull($row->bast_number);
+        $this->assertNull($row->bast_pdf_path);
+        $this->assertNull($row->signature_receiver_path);
+        $this->assertFalse($row->hasDocument());
+        $this->assertFalse(AssetAssignment::query()->withDocument()->whereKey($row->id)->exists());
+
+        // riwayatnya tetap tercatat pada asetnya
+        $this->assertTrue($a->assignments()->whereKey($row->id)->exists());
+    }
+
+    public function test_handover_with_a_recipient_still_gets_a_bast(): void
+    {
+        $this->as($this->staff());
+        $emp = Employee::where('status', 'active')->firstOrFail();
+        $row = app(AssetService::class)->checkout($this->freeAsset(), $emp, ['condition' => 'good']);
+
+        $this->assertNotEmpty($row->bast_number);
+        $this->assertTrue($row->hasDocument());
+        $this->assertTrue(AssetAssignment::query()->withDocument()->whereKey($row->id)->exists());
+        $this->assertSame($emp->name, BastDocument::build($row->fresh('to'))['taker']['name']);
     }
 
     public function test_checkout_with_recipient_still_works_and_resigned_is_still_refused(): void
