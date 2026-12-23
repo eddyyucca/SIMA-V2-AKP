@@ -46,8 +46,6 @@
         </div>
         @php
             $pct = $nh['need'] > 0 ? (int) round($nh['ready'] / $nh['need'] * 100) : null;
-            $circ = 2 * M_PI * 70;
-            $off = 0;
             // badan slide 494px: judul tabel 32 + baris kepala 26 + baris data + keterangan warna 28
             $nR = $nh['rows']->count();
             $rowArea = 494 - 58 - 28 - ($nh['more'] > 0 ? 20 : 0);
@@ -79,35 +77,10 @@
                     </div>
                 @endforeach
             </div>
-            <div style="flex:1;min-height:0;display:flex;gap:12px;padding:12px 24px 0">
-                <div style="width:300px;flex:none;box-sizing:border-box;{{ $cardCss }};padding:16px 20px;display:flex;flex-direction:column">
-                    <div style="flex:none;height:18px;font-size:14px;line-height:18px;font-weight:800">Kesiapan Unit Laptop</div>
-                    {{-- isi dipusatkan tegak supaya sisa ruang terbagi rata, bukan menumpuk di bawah --}}
-                    <div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center">
-                    <div style="flex:none;display:flex;justify-content:center;margin-bottom:10px">
-                        <svg width="190" height="190" viewBox="0 0 190 190">
-                            <circle cx="95" cy="95" r="70" fill="none" stroke="#e6ebf5" stroke-width="22"/>
-                            @foreach([[$nh['ready'], '#27ae60'], [$nh['pending'], '#f2994a']] as [$n,$c])
-                                @if($n > 0)
-                                    @php $len = $n / max($nh['need'], 1) * $circ; @endphp
-                                    <circle cx="95" cy="95" r="70" fill="none" stroke="{{ $c }}" stroke-width="22" stroke-dasharray="{{ max($len - 2, 0.5) }} {{ $circ }}" stroke-dashoffset="{{ -$off }}" transform="rotate(-90 95 95)"/>
-                                    @php $off += $len; @endphp
-                                @endif
-                            @endforeach
-                            <text x="95" y="102" text-anchor="middle" font-size="40" font-weight="800" fill="#0f1d3a" font-family="Arial">{{ $pct === null ? '—' : $pct . '%' }}</text>
-                            <text x="95" y="124" text-anchor="middle" font-size="11" fill="#6b7893" font-family="Arial">{{ $nh['ready'] }} dari {{ $nh['need'] }} unit</text>
-                        </svg>
-                    </div>
-                    <div style="flex:none">
-                        @foreach([['Siap', $nh['ready'], '#27ae60', 'unit'], ['Belum siap', $nh['pending'], '#f2994a', 'unit'], ['Tanpa laptop', $nh['missing'], '#d64545', 'karyawan']] as [$l,$n,$c,$u])
-                            <div style="height:54px;box-sizing:border-box;{{ $loop->first ? '' : 'border-top:1px solid #f0f3f8' }};display:flex;align-items:center"><span style="width:11px;height:11px;border-radius:6px;background:{{ $c }};flex:none;margin-right:10px"></span><span style="flex:1;font-size:14px;line-height:18px">{{ $l }}</span><b style="font-size:16px;line-height:18px">{{ $n }}</b><span style="font-size:11px;line-height:18px;color:#6b7893;margin-left:6px;width:52px;text-align:left">{{ $u }}</span></div>
-                        @endforeach
-                    </div>
-                    </div>
-                </div>
+            <div style="flex:1;min-height:0;display:flex;padding:12px 24px 0">
                 <div style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;{{ $cardCss }};overflow:hidden">
-                    <div style="flex:none;height:32px;background:#243556;color:#fff;padding:0 16px;font-size:13px;line-height:32px;font-weight:800;letter-spacing:.06em">JADWAL KEDATANGAN &amp; KESIAPAN LAPTOP</div>
-                    @php $grid = 'display:grid;grid-template-columns:100px 160px 170px minmax(0,1fr) 112px;column-gap:12px;align-items:center;padding:0 16px'; @endphp
+                    <div style="flex:none;height:32px;background:#243556;color:#fff;padding:0 18px;font-size:13px;line-height:32px;font-weight:800;letter-spacing:.06em">JADWAL KEDATANGAN &amp; KESIAPAN LAPTOP</div>
+                    @php $grid = 'display:grid;grid-template-columns:120px 220px 230px minmax(0,1fr) 130px;column-gap:14px;align-items:center;padding:0 18px'; @endphp
                     <div style="flex:none;{{ $grid }};height:26px;background:#dbe1f1;font-size:11px;font-weight:800;color:#33415c"><span>Tiba</span><span>Nama</span><span>Dept / Posisi</span><span>Laptop</span><span style="text-align:center">Status</span></div>
                     <div style="flex:1;display:flex;flex-direction:column">
                     @forelse($nh['rows'] as $r)
@@ -120,18 +93,18 @@
                         @endphp
                         <div style="{{ $grid }};height:{{ $rowH }}px;border-top:1px solid #edf0f6{{ $loop->index % 2 ? ';background:#fafbfe' : '' }}">
                             <div><div style="font-size:{{ $fs }}px;line-height:16px;font-weight:700">{{ $r['date']->translatedFormat('d M Y') }}</div><div style="font-size:{{ $fsSub }}px;line-height:14px;font-weight:700;color:{{ $r['days'] <= 7 ? '#d64545' : '#6b7893' }}">{{ $r['days'] < 0 ? 'lewat ' . abs($r['days']) . ' hari' : ($r['days'] === 0 ? 'hari ini' : $r['days'] . ' hari lagi') }}</div></div>
-                            <div style="font-size:{{ $fs }}px;line-height:16px;font-weight:700;white-space:nowrap;overflow:hidden">{{ \Illuminate\Support\Str::limit($r['name'], 20) }}</div>
-                            <div style="min-width:0"><div style="font-size:{{ $fs }}px;line-height:16px;white-space:nowrap;overflow:hidden">{{ \Illuminate\Support\Str::limit($r['dept'], 18) }}</div><div style="font-size:{{ $fsSub }}px;line-height:14px;color:#6b7893;white-space:nowrap;overflow:hidden">{{ \Illuminate\Support\Str::limit($r['position'], 20) }}</div></div>
-                            <div style="font-size:{{ $fs - 0.5 }}px;line-height:16px;white-space:nowrap;overflow:hidden">@if($r['laptops'])<span>{{ \Illuminate\Support\Str::limit($r['laptops'][0], 44) }}</span>@if(count($r['laptops']) > 1)<span style="color:#6b7893"> +{{ count($r['laptops']) - 1 }}</span>@endif @else<b style="color:#d64545">Belum ada laptop</b>@endif</div>
+                            <div style="font-size:{{ $fs }}px;line-height:16px;font-weight:700;white-space:nowrap;overflow:hidden">{{ \Illuminate\Support\Str::limit($r['name'], 26) }}</div>
+                            <div style="min-width:0"><div style="font-size:{{ $fs }}px;line-height:16px;white-space:nowrap;overflow:hidden">{{ \Illuminate\Support\Str::limit($r['dept'], 28) }}</div><div style="font-size:{{ $fsSub }}px;line-height:14px;color:#6b7893;white-space:nowrap;overflow:hidden">{{ \Illuminate\Support\Str::limit($r['position'], 28) }}</div></div>
+                            <div style="font-size:{{ $fs - 0.5 }}px;line-height:16px;white-space:nowrap;overflow:hidden">@if($r['laptops'])<span>{{ \Illuminate\Support\Str::limit($r['laptops'][0], 60) }}</span>@if(count($r['laptops']) > 1)<span style="color:#6b7893"> +{{ count($r['laptops']) - 1 }}</span>@endif @else<b style="color:#d64545">Belum ada laptop</b>@endif</div>
                             {{-- data-pill: teks dipusatkan dengan line-height, bukan flex, dan dikecualikan dari penggeser teks di onclone (html2canvas menggambar teks lebih rendah) --}}
-                            <div style="text-align:center"><span data-pill style="display:inline-block;box-sizing:border-box;min-width:84px;max-width:112px;height:{{ $pillH }}px;line-height:{{ $pillH }}px;padding:0 10px;border-radius:{{ $pillH / 2 }}px;background:{{ $col }};color:#fff;font-weight:800;font-size:{{ $fs - 2 }}px;letter-spacing:.02em;text-align:center;white-space:nowrap;overflow:hidden">{{ $st }}</span></div>
+                            <div style="text-align:center"><span data-pill style="display:inline-block;box-sizing:border-box;min-width:100px;max-width:130px;height:{{ $pillH }}px;line-height:{{ $pillH }}px;padding:0 10px;border-radius:{{ $pillH / 2 }}px;background:{{ $col }};color:#fff;font-weight:800;font-size:{{ $fs - 2 }}px;letter-spacing:.02em;text-align:center;white-space:nowrap;overflow:hidden">{{ $st }}</span></div>
                         </div>
                     @empty
                         <div style="padding:18px;text-align:center;color:#6b7893;font-size:12px">Belum ada rencana kedatangan yang berjalan.</div>
                     @endforelse
-                    @if($nh['more'] > 0)<div style="height:20px;padding:0 16px;font-size:11px;line-height:20px;color:#6b7893;border-top:1px solid #edf0f6">+ {{ $nh['more'] }} rencana lainnya</div>@endif
+                    @if($nh['more'] > 0)<div style="height:20px;padding:0 18px;font-size:11px;line-height:20px;color:#6b7893;border-top:1px solid #edf0f6">+ {{ $nh['more'] }} rencana lainnya</div>@endif
                     </div>
-                    <div style="flex:none;height:28px;border-top:1px solid #e6eaf2;display:flex;align-items:center;gap:16px;padding:0 16px;font-size:11px;color:#6b7893;font-weight:700">
+                    <div style="flex:none;height:28px;border-top:1px solid #e6eaf2;display:flex;align-items:center;gap:18px;padding:0 18px;font-size:11px;color:#6b7893;font-weight:700">
                         @foreach($warna as [$l,$c])<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:{{ $c }};display:inline-block"></i><span>{{ $l }}</span></span>@endforeach
                     </div>
                 </div>
