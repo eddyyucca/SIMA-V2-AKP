@@ -182,32 +182,5 @@ class Reports extends Page
         return $rows;
     }
 
-    /** Plan laptop new hire dari Rencana Kedatangan: rencana yang masih berjalan + barang asetnya (laptop). */
-    public function newHire(): array
-    {
-        $isLaptop = fn ($i) => $i->type === 'asset' && $i->asset && ($this->category_id
-            ? (int) $i->asset->category_id === (int) $this->category_id
-            : str_contains(strtolower((string) $i->asset->category?->name), 'laptop'));
-        $plans = \App\Models\ArrivalPlan::with(['department', 'items.asset.category'])->active()->orderBy('arrival_date')->get();
-        $rows = $plans->map(function ($p) use ($isLaptop) {
-            $lap = $p->items->filter($isLaptop)->where('status', '!=', 'cancelled');
-            $ready = $lap->whereIn('status', ['ready', 'handed_over'])->count();
-            return [
-                'date' => $p->arrival_date, 'days' => $p->days_left, 'name' => $p->name, 'dept' => $p->department?->name ?? '-', 'position' => $p->position ?: '-',
-                'laptops' => $lap->map(fn ($i) => trim(($i->asset->asset_tag ?? '?') . ' · ' . ($i->asset->brand ?? '') . ' ' . ($i->asset->model ?? '')))->values()->all(),
-                'need' => $lap->count(), 'ready' => $ready, 'status' => \App\Models\ArrivalPlan::STATUSES[$p->status] ?? $p->status,
-            ];
-        });
-        $done = \App\Models\ArrivalPlan::where('status', 'handed_over')->whereMonth('handed_over_at', now()->month)->whereYear('handed_over_at', now()->year)->count();
-        return [
-            'rows' => $rows->take(10), 'more' => max($rows->count() - 10, 0),
-            'people' => $rows->count(), 'need' => $rows->sum('need'), 'ready' => $rows->sum('ready'),
-            'missing' => $rows->where('need', 0)->count(),
-            'soon' => $rows->filter(fn ($r) => $r['days'] <= 14)->count(), 'done' => $done,
-            'byMonth' => $rows->groupBy(fn ($r) => $r['date']->translatedFormat('M Y'))->map->count(),
-            'date' => now()->translatedFormat('d F Y'),
-        ];
-    }
-
     public function catalog(): array { return ReportCatalog::titles(); }
 }

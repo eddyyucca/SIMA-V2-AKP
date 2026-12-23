@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ArrivalPlans;
 
+use App\Filament\Resources\ArrivalPlans\Pages\ArrivalPlanDashboard;
 use App\Filament\Resources\ArrivalPlans\Pages\CreateArrivalPlan;
 use App\Filament\Resources\ArrivalPlans\Pages\EditArrivalPlan;
 use App\Filament\Resources\ArrivalPlans\Pages\ListArrivalPlans;
@@ -70,6 +71,7 @@ class ArrivalPlanResource extends Resource
                 TextColumn::make('plan_no')->label('No. Rencana')->searchable()->sortable(),
                 TextColumn::make('name')->label('Karyawan')->searchable()->weight('bold'),
                 TextColumn::make('department.name')->label('Department')->toggleable(),
+                TextColumn::make('position')->label('Jabatan')->placeholder('-')->searchable()->toggleable(),
                 TextColumn::make('location.name')->label('Lokasi onsite'),
                 TextColumn::make('arrival_date')->label('Tanggal tiba')->date('d/m/Y')->sortable(),
                 TextColumn::make('days_left')->label('Tiba')->badge()
@@ -95,6 +97,7 @@ class ArrivalPlanResource extends Resource
     {
         return [
             'index' => ListArrivalPlans::route('/'),
+            'dashboard' => ArrivalPlanDashboard::route('/dashboard'),
             'create' => CreateArrivalPlan::route('/create'),
             'view' => ViewArrivalPlan::route('/{record}'),
             'edit' => EditArrivalPlan::route('/{record}/edit'),

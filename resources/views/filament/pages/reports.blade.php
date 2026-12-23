@@ -51,7 +51,7 @@
         <label>Tahun (nilai aset)<select wire:model.live="year" style="{{ $sel }}"><option value="">{{ now()->year }} (sekarang)</option>@foreach(range(now()->year - 6, now()->year + 8) as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach</select></label>
         <label class="rp-chk"><input type="checkbox" wire:model.live="low"> Stok saja ≤ minimum (daftar belanja)</label>
     </div>
-    @php $snap = $this->snapshot(); $nh = $this->newHire(); @endphp
+    @php $snap = $this->snapshot(); @endphp
     @php
         $FONT = "font-family:Arial,Helvetica,sans-serif";
         $save = function (string $ref, string $file) use ($dl) { return $ref . $file . $dl; };
@@ -66,7 +66,7 @@
                 try {
                     if (! window.html2canvas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '{{ asset('vendor/html2canvas.min.js') }}'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
                     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-                    const c = await html2canvas(this.$refs.snap, { scale: 2, width: 1280, height: 720, windowWidth: 1280, backgroundColor: '#eef2f9', useCORS: true, logging: false, onclone: (d) => { d.querySelectorAll('[x-ref=snap] *').forEach(e => { e.style.boxShadow = 'none'; e.style.textOverflow = 'clip'; if (e.children.length === 0 && e.textContent.trim() && /xhtml/.test(e.namespaceURI)) { e.style.lineHeight = 'normal'; e.style.overflow = 'visible'; e.style.position = 'relative'; e.style.top = '-0.4em'; } }); d.querySelectorAll('[x-ref=wrap]').forEach(e => e.style.transform = 'none'); d.querySelectorAll('.rp-prev').forEach(e => { e.style.height = 'auto'; e.style.overflow = 'visible'; }); } });
+                    const c = await html2canvas(this.$refs.snap, { scale: 2, width: 1280, height: 720, windowWidth: 1280, backgroundColor: '#eef2f9', useCORS: true, logging: false, onclone: (d) => { d.querySelectorAll('[x-ref=snap] *').forEach(e => { e.style.boxShadow = 'none'; e.style.textOverflow = 'clip'; if (e.hasAttribute('data-pill')) { e.style.lineHeight = 'normal'; return; } if (e.children.length === 0 && e.textContent.trim() && /xhtml/.test(e.namespaceURI)) { e.style.lineHeight = 'normal'; e.style.overflow = 'visible'; e.style.position = 'relative'; e.style.top = '-0.4em'; } }); d.querySelectorAll('[x-ref=wrap]').forEach(e => e.style.transform = 'none'); d.querySelectorAll('.rp-prev').forEach(e => { e.style.height = 'auto'; e.style.overflow = 'visible'; }); } });
                     const a = document.createElement('a');
                     a.download = 'dashboard-' + new Date().toISOString().slice(0, 10) + '.jpg';
                     a.href = c.toDataURL('image/jpeg', 0.95);
@@ -189,70 +189,6 @@
         </div></div></div>
     </div>
 
-    {{-- ================= SLIDE 2: plan laptop new hire (16:9 · 1280×720) ================= --}}
-    <div class="rp-slide" x-init="$nextTick(() => { fit(); new ResizeObserver(() => fit()).observe($refs.box) })" x-data="{
-            busy: false,
-            fit() { const b = this.$refs.box, k = Math.min(1, b.clientWidth / 1280); this.$refs.wrap.style.transform = 'scale(' + k + ')'; b.style.height = (720 * k) + 'px'; },
-            async save() {
-                this.busy = true;
-                try {
-                    if (! window.html2canvas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '{{ asset('vendor/html2canvas.min.js') }}'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-                    if (document.fonts && document.fonts.ready) await document.fonts.ready;
-                    const c = await html2canvas(this.$refs.nh, { scale: 2, width: 1280, height: 720, windowWidth: 1280, backgroundColor: '#eef2f9', useCORS: true, logging: false, onclone: (d) => { d.querySelectorAll('[x-ref=nh] *').forEach(e => { e.style.boxShadow = 'none'; e.style.textOverflow = 'clip'; if (e.children.length === 0 && e.textContent.trim() && /xhtml/.test(e.namespaceURI)) { e.style.lineHeight = 'normal'; e.style.overflow = 'visible'; e.style.position = 'relative'; e.style.top = '-0.4em'; } }); d.querySelectorAll('[x-ref=wrap]').forEach(e => e.style.transform = 'none'); d.querySelectorAll('.rp-prev').forEach(e => { e.style.height = 'auto'; e.style.overflow = 'visible'; }); } });
-                    const a = document.createElement('a');
-                    a.download = 'plan-laptop-new-hire-' + new Date().toISOString().slice(0, 10) + '.jpg';
-                    a.href = c.toDataURL('image/jpeg', 0.95);
-                    a.click();
-                } catch (e) { alert('Gagal membuat gambar: ' + e); }
-                this.busy = false;
-            }
-        }" style="margin-bottom:20px">
-        <div class="rp-h">
-            <b>Dashboard slide: Plan Laptop New Hire (16:9 · dari Rencana Kedatangan)</b>
-            <button type="button" x-on:click="save()" x-bind:disabled="busy" class="rp-save">
-                <span x-show="! busy">{!! $dl !!} Simpan JPG</span><span x-show="busy" x-cloak>Membuat gambar…</span>
-            </button>
-        </div>
-        @php $mxM = max($nh['byMonth']->max() ?: 0, 1); @endphp
-        <div class="rp-prev" x-ref="box"><div x-ref="wrap" style="transform-origin:top left;width:1280px;height:720px"><div x-ref="nh" style="width:1280px;height:720px;overflow:hidden;background:#eef2f9;color:#0f1d3a;{{ $FONT }};line-height:1.2;display:flex;flex-direction:column;box-sizing:border-box">
-            <div style="height:84px;flex:none;background:linear-gradient(120deg,#0b1a3a 0%,#183068 55%,#1f6fb5 100%);color:#fff;padding:0 32px;display:flex;flex-direction:column;justify-content:center">
-                <div style="font-size:27px;line-height:32px;font-weight:800;margin-top:2px">PLAN LAPTOP NEW HIRE</div>
-                <div style="font-size:12px;line-height:16px;color:#c9d7ee">{{ $nh['people'] }} karyawan baru dalam rencana · per {{ $nh['date'] }}</div>
-            </div>
-            <div style="flex:none;display:flex;gap:12px;padding:14px 24px 0">
-                @foreach([['New Hire',$nh['people'],'rencana berjalan','#2f80ed'],['Laptop Dibutuhkan',$nh['need'],'unit dicadangkan','#6c5ce7'],['Siap',$nh['ready'],'sudah disiapkan','#27ae60'],['Belum Siap',max($nh['need'] - $nh['ready'], 0) + $nh['missing'],$nh['missing'].' belum ada laptop','#d64545'],['≤ 14 Hari',$nh['soon'],'segera tiba','#f2994a']] as [$lbl,$val,$sub,$col])
-                    <div style="flex:1;height:88px;box-sizing:border-box;{{ $cardCss }};border-top:4px solid {{ $col }};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
-                        <div style="font-size:11px;line-height:14px;font-weight:800;letter-spacing:.06em;color:{{ $col }};text-transform:uppercase">{{ $lbl }}</div>
-                        <div style="font-size:34px;line-height:40px;font-weight:800">{{ number_format($val) }}</div>
-                        <div style="font-size:11px;line-height:14px;color:#6b7893;font-weight:700">{{ $sub }}</div>
-                    </div>
-                @endforeach
-            </div>
-            <div style="flex:1;min-height:0;display:flex;gap:12px;padding:12px 24px 0">
-                <div style="flex:1;min-width:0;display:flex;flex-direction:column;{{ $cardCss }};overflow:hidden">
-                    <div style="flex:none;height:32px;background:#243556;color:#fff;padding:0 18px;font-size:13px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center">JADWAL KEDATANGAN &amp; KESIAPAN LAPTOP</div>
-                    @php $grid = 'display:grid;grid-template-columns:104px 150px 150px minmax(0,1fr) 78px;column-gap:10px;align-items:center;padding:0 16px'; @endphp
-                    <div style="flex:none;{{ $grid }};height:26px;background:#dbe1f1;font-size:11px;font-weight:800;color:#33415c"><span>Tiba</span><span>Nama</span><span>Dept / Posisi</span><span>Laptop</span><span style="text-align:center">Kesiapan</span></div>
-                    <div style="flex:1;display:flex;flex-direction:column">
-                    @forelse($nh['rows'] as $r)
-                        @php $ok = $r['need'] > 0 && $r['ready'] >= $r['need']; $none = $r['need'] === 0; $col = $none ? '#d64545' : ($ok ? '#27ae60' : '#f2994a'); @endphp
-                        <div style="{{ $grid }};height:38px;border-top:1px solid #edf0f6">
-                            <div><div style="font-size:12px;line-height:15px;font-weight:700">{{ $r['date']->translatedFormat('d M Y') }}</div><div style="font-size:10px;line-height:13px;font-weight:700;color:{{ $r['days'] <= 7 ? '#d64545' : '#6b7893' }}">{{ $r['days'] < 0 ? 'lewat ' . abs($r['days']) . ' hari' : ($r['days'] === 0 ? 'hari ini' : $r['days'] . ' hari lagi') }}</div></div>
-                            <div style="font-size:12px;line-height:15px;font-weight:700">{{ \Illuminate\Support\Str::limit($r['name'], 20) }}</div>
-                            <div><div style="font-size:12px;line-height:15px">{{ \Illuminate\Support\Str::limit($r['dept'], 18) }}</div><div style="font-size:10px;line-height:13px;color:#6b7893">{{ \Illuminate\Support\Str::limit($r['position'], 22) }}</div></div>
-                            <div style="font-size:11.5px;line-height:15px">@if($r['laptops'])<span>{{ \Illuminate\Support\Str::limit($r['laptops'][0], 46) }}</span>@if(count($r['laptops']) > 1)<span style="color:#6b7893"> +{{ count($r['laptops']) - 1 }}</span>@endif @else<b style="color:#d64545">Belum ada laptop</b>@endif</div>
-                            <div style="text-align:center"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:62px;height:20px;border-radius:10px;background:{{ $col }};color:#fff;font-weight:800;font-size:11px">{{ $none ? 'Kosong' : ($ok ? 'Siap' : $r['ready'] . ' / ' . $r['need']) }}</span></div>
-                        </div>
-                    @empty
-                        <div style="padding:18px;text-align:center;color:#6b7893;font-size:12px">Belum ada rencana kedatangan yang berjalan.</div>
-                    @endforelse
-                    @if($nh['more'] > 0)<div style="padding:6px 16px;font-size:11px;color:#6b7893;border-top:1px solid #edf0f6">+ {{ $nh['more'] }} rencana lainnya</div>@endif
-                    </div>
-                </div>
-            </div>
-            <div style="flex:none;height:26px;text-align:right;color:#8b97b0;font-size:10px;line-height:26px;padding:0 26px;margin-top:6px">SIMA · IT Asset &amp; Inventory Management</div>
-        </div></div></div>
-    </div>
     <div class="rp-cards">
         @foreach($this->catalog() as $key => $info)
             <div class="rp-card">

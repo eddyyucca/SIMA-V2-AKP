@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ArrivalPlans\Pages;
 
 use App\Filament\Resources\ArrivalPlans\ArrivalPlanResource;
 use App\Models\ArrivalPlan;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Contracts\Support\Htmlable;
@@ -15,7 +16,11 @@ class ListArrivalPlans extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('Buat Rencana')];
+        return [
+            Action::make('dashboard')->label('Dashboard Plan')->icon('heroicon-o-presentation-chart-bar')->color('gray')
+                ->url(ArrivalPlanResource::getUrl('dashboard')),
+            CreateAction::make()->label('Buat Rencana'),
+        ];
     }
 
     public function getSubheading(): string|Htmlable|null
