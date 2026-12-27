@@ -252,8 +252,9 @@ class AssetResource extends Resource
                         $opts = \App\Support\DataVersion::remember('assets.filter.spec_name.' . ($cat ?? 'all'), 600, fn () => Asset::query()->where('ownership', 'owned')
                             ->when($cat, fn ($q) => $q->where('category_id', $cat))
                             ->whereRaw("trim(coalesce(spec_data->>'name', '')) <> ''")
-                            ->distinct()->orderByRaw("trim(spec_data->>'name')")
-                            ->pluck(\DB::raw("trim(spec_data->>'name')"))->mapWithKeys(fn ($v) => [$v => $v])->all());
+                            // alias wajib: tanpa "as n" PostgreSQL menamai kolomnya "btrim" dan pluck() gagal menemukannya
+                            ->selectRaw("distinct trim(spec_data->>'name') as n")->orderBy('n')
+                            ->pluck('n')->mapWithKeys(fn ($v) => [$v => $v])->all());
 
                         return \App\Filament\Support\FilterScope::keepSelected($opts, \App\Filament\Support\FilterScope::value($livewire, 'spec_name'), fn ($v) => $v);
                     })

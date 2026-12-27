@@ -153,6 +153,25 @@ class Qa103_ScopedFiltersAndActivityLogTest extends QaTestCase
         $this->assertNull($page->get('data.asset_model_id'), 'Ganti kategori harus mengosongkan model dari kategori lama.');
     }
 
+    /** Data contoh tidak punya spesifikasi "Name", jadi opsi filternya kosong dan kesalahan di sini hanya muncul pada data nyata. */
+    public function test_asset_list_opens_and_scopes_name_asset_when_assets_have_a_spec_name(): void
+    {
+        $this->as($this->admin());
+        $laptop = Asset::where('ownership', 'owned')->where('category_id', $this->laptopCategory()->id)->firstOrFail();
+        $lain = Asset::where('ownership', 'owned')->where('category_id', '!=', $laptop->category_id)->firstOrFail();
+        $laptop->update(['spec_data' => ['name' => ' L3 '] + (array) $laptop->spec_data]);
+        $lain->update(['spec_data' => ['name' => 'PC-GUDANG'] + (array) $lain->spec_data]);
+
+        $this->get('/admin/assets?filters[aktif][isActive]=1')->assertOk();
+
+        $this->assertSame(['L3' => 'L3', 'PC-GUDANG' => 'PC-GUDANG'], $this->filterOptions('spec_name'));
+        $this->assertSame(['L3' => 'L3'], $this->filterOptions('spec_name', ['category_id' => $laptop->category_id]));
+
+        // kolom berisi larik (spesifikasi) juga harus bisa tampil di log perubahan
+        $html = view('filament.activity-log', ['entries' => ActivityLogAction::entries($laptop->fresh())])->render();
+        $this->assertStringContainsString('L3', $html);
+    }
+
     public function test_activity_log_lists_who_changed_what(): void
     {
         $this->as($user = $this->admin());
