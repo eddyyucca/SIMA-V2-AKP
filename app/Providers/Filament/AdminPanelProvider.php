@@ -63,8 +63,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<style>.dark img.akp-mark{background:#fff;border-radius:6px;padding:3px 7px;box-sizing:content-box}@media(max-width:1279px){.akp-brand-text{font-size:1.3rem!important}}@media(max-width:1023px){.akp-brand-text{font-size:1.1rem!important}}@media(max-width:640px){.akp-brand-text{font-size:.85rem!important}.akp-mark{height:1.5rem!important}}.fi-simple-layout .akp-brand-text{display:none}.fi-simple-layout img.akp-mark{height:3rem!important}</style>')
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<link rel="stylesheet" href="' . asset('css/akp-theme.css') . '?v=' . @filemtime(public_path('css/akp-theme.css')) . '">')
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<script defer src="' . asset('vendor/html5-qrcode.min.js') . '"></script>')
-            // tinggi judul halaman → CSS membuat judul + toolbar tabel tetap menempel saat tabel di-scroll
-            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => '<script>(function(){var s=function(){var h=document.querySelector(".fi-header");document.documentElement.style.setProperty("--akp-hd",(h?h.offsetHeight:0)+"px")};["DOMContentLoaded","livewire:navigated","resize","load"].forEach(function(e){window.addEventListener(e,s)});if(window.ResizeObserver){new ResizeObserver(s).observe(document.body)}s()})()</script>')
+            // judul + toolbar tabel menempel di atas, dan baris judul kolom tetap terlihat saat daftar di-scroll
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.sticky-table-head')->render())
             // menu teks ITERA di samping logo/nama aplikasi pada topbar (menuju System Requisition IT)
             // tombol "Kembali" di awal tiap halaman (kecuali Dashboard) dan bilah loading global
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_BEFORE, fn (): string => view('filament.back-button')->render())

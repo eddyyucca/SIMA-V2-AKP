@@ -328,3 +328,13 @@ html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
 /* Modal konfirmasi kecil (ber-ikon: Hapus, Setujui, dll.) tidak pernah perlu scroll: tanpa garis / bayangan header-footer */
 .fi-modal > .fi-modal-window-ctn > .fi-modal-window.fi-modal-window-has-icon > .fi-modal-header { border-bottom: 0; box-shadow: none; }
 .fi-modal > .fi-modal-window-ctn > .fi-modal-window.fi-modal-window-has-icon > .fi-modal-footer { border-top: 0; box-shadow: none; }
+
+/* ───────── baris judul kolom tabel tidak ikut ter-scroll ─────────
+   Tinggi kotak isi tabel diatur oleh resources/views/filament/sticky-table-head.blade.php;
+   di sini judul kolomnya ditempelkan ke atas kotak itu. Sticky pada <th> butuh border-collapse: separate (baris 64). */
+.fi-ta-table > thead > tr > th { position: sticky; top: 0; z-index: 12; }
+html:not(.dark) .fi-ta-table > thead > tr > th { background: #f8fafd; }
+.dark .fi-ta-table > thead > tr > th { background: #111827; }
+/* pojok kanan baris judul ikut menempel, sejajar kolom aksi di bawahnya; warnanya rata (bukan gradien)
+   supaya baris yang lewat di bawahnya tidak mengintip, dan batasnya ditandai bayangan tipis */
+.fi-ta-table > thead > tr > .fi-ta-actions-header-cell { position: sticky; right: 0; z-index: 13; box-shadow: -10px 0 10px -10px rgba(16, 38, 74, .14); }

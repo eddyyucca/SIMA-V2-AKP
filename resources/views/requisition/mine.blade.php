@@ -28,9 +28,10 @@
                 @if (array_filter($filters ?? []))<a href="{{ route('requests.mine') }}" class="px-3 py-2 text-sm text-slate-400 underline">Reset</a>@endif
             </form>
 
-            <div class="bg-[#111827] border border-slate-800 rounded-2xl overflow-x-auto">
+            {{-- tinggi dibatasi supaya kotak ini yang bergulir: baris judul kolom tetap terlihat --}}
+            <div class="bg-[#111827] border border-slate-800 rounded-2xl overflow-auto max-h-[65vh]">
                 <table class="w-full text-sm text-left">
-                    <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+                    <thead class="text-xs uppercase text-slate-400 border-b border-slate-800 bg-[#111827] sticky top-0 z-10">
                         <tr><th class="py-3 px-4">No. Tiket</th><th class="py-3 px-4">Jenis</th><th class="py-3 px-4">Pemohon</th><th class="py-3 px-4">Judul</th><th class="py-3 px-4">Status</th><th class="py-3 px-4">Dokumen</th><th class="py-3 px-4">Diajukan</th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-800">

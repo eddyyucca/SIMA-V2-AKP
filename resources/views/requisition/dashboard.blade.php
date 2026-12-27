@@ -300,7 +300,8 @@
                     </span>
                 </div>
 
-                <div class="overflow-x-auto">
+                {{-- tinggi dibatasi supaya kotak ini yang bergulir: baris judul kolom (sticky) tetap terlihat --}}
+                <div class="overflow-auto max-h-[65vh]">
                     <table class="rtable w-full text-left text-xs text-slate-300">
                         <thead class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800 bg-[#151b2c] sticky top-0 z-10">
                             <tr>
@@ -345,7 +346,8 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
+            {{-- tinggi dibatasi supaya kotak ini yang bergulir: baris judul kolom (sticky) tetap terlihat --}}
+            <div class="overflow-auto max-h-[65vh]">
                 <table class="rtable w-full min-w-[1100px] text-left text-xs text-slate-300">
                     <thead class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800 bg-[#151b2c] sticky top-0 z-10">
                         <tr>
