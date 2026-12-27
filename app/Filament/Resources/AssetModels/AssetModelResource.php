@@ -75,8 +75,16 @@ class AssetModelResource extends Resource
         ])->defaultGroup('category_id')->groupingSettingsHidden()
           ->defaultSort(fn ($query) => $query->orderByRaw('(select b.name from brands b where b.id = asset_models.brand_id)')->orderBy('asset_models.name'))
           ->filters([
-            SelectFilter::make('brand_id')->label('Merek')->options(fn () => Brand::orderBy('name')->pluck('name', 'id')),
-            SelectFilter::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'asset')->pluck('name', 'id')),
+            // Merek mengikuti Kategori yang sedang dipilih, supaya tidak menawarkan merek yang tidak punya model di kategori itu.
+            SelectFilter::make('brand_id')->label('Merek')->searchable()
+                ->options(function ($livewire) {
+                    $cat = \App\Filament\Support\FilterScope::value($livewire, 'category_id');
+                    $opts = Brand::when($cat, fn ($q) => $q->whereIn('id', AssetModel::where('category_id', $cat)->whereNotNull('brand_id')->select('brand_id')))
+                        ->orderBy('name')->pluck('name', 'id')->all();
+
+                    return \App\Filament\Support\FilterScope::keepSelected($opts, \App\Filament\Support\FilterScope::value($livewire, 'brand_id'), fn ($id) => Brand::find($id)?->name);
+                }),
+            SelectFilter::make('category_id')->label('Kategori')->searchable()->options(fn () => Category::where('type', 'asset')->orderBy('name')->pluck('name', 'id')),
             TrashedFilter::make(),
         ])->recordActions([
             EditAction::make(),

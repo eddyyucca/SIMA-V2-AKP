@@ -114,7 +114,7 @@ class Qa09_BrandModelMasterTest extends QaTestCase
         $this->as($this->staff());
         $cat = Category::where('code_prefix', 'NB')->firstOrFail();
         $brand = Brand::where('name', 'Lenovo')->firstOrFail();
-        $model = AssetModel::where('brand_id', $brand->id)->firstOrFail();
+        $model = AssetModel::where('brand_id', $brand->id)->where('category_id', $cat->id)->firstOrFail();
         $tag = Asset::generateTag($cat);
         Livewire::test(CreateAsset::class)->fillForm(['category_id' => $cat->id, 'asset_tag' => $tag, 'brand_id' => $brand->id, 'asset_model_id' => $model->id, 'condition' => 'good'])
             ->call('create')->assertHasNoFormErrors();

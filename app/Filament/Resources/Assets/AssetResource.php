@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Assets;
 
-use App\Filament\Forms\ScanInput;
 use App\Filament\Resources\Assets\Pages\CreateAsset;
 use App\Filament\Resources\Assets\Pages\EditAsset;
 use App\Filament\Resources\Assets\Pages\ListAssets;
@@ -119,6 +118,10 @@ class AssetResource extends Resource
                         $years = $get('useful_life_years'); $res = $get('residual_percent');
                         if ($new && ($years === null || $years === '' || ($prev && (int) $years === $prev->effectiveLifeYears()))) $set('useful_life_years', $new->effectiveLifeYears());
                         if ($new && ($res === null || $res === '' || ($prev && (float) $res === (float) $prev->residual_percent))) $set('residual_percent', (float) $new->residual_percent);
+                        // model yang sudah dipilih dikosongkan kalau bukan milik kategori baru
+                        if ($state && ($model = $get('asset_model_id')) && AssetModel::where('id', $model)->whereNot('category_id', $state)->exists()) {
+                            $set('asset_model_id', null);
+                        }
                     }),
                 TextInput::make('asset_tag')->label('Kode aset')->required()->unique(ignoreRecord: true)->helperText('Terisi otomatis setelah memilih kategori.'),
                 Select::make('brand_id')->label('Merek')->searchable()->preload()->live()
@@ -128,16 +131,26 @@ class AssetResource extends Resource
                     ->afterStateUpdated(fn (Set $set) => $set('asset_model_id', null))
                     ->helperText('Dari master Merek. Merek baru bisa ditambah langsung (tombol +).'),
                 Select::make('asset_model_id')->label('Model')->searchable()->preload()->live()
-                    ->options(fn (Get $get) => $get('brand_id') ? AssetModel::where('brand_id', $get('brand_id'))->orderBy('name')->pluck('name', 'id') : [])
+                    ->options(function (Get $get, ?Asset $record) {
+                        if (! $get('brand_id')) {
+                            return [];
+                        }
+                        // daftar mengikuti kategori; model yang sudah tersimpan di aset ini tetap ikut agar data lama tidak terkunci
+                        return AssetModel::where('brand_id', $get('brand_id'))
+                            ->when($get('category_id'), fn ($q, $category) => $q->where(
+                                fn ($w) => $w->where('category_id', $category)->when($record?->asset_model_id, fn ($w2, $id) => $w2->orWhere('id', $id))
+                            ))
+                            ->orderBy('name')->pluck('name', 'id');
+                    })
                     ->disabled(fn (Get $get) => ! $get('brand_id'))
                     ->createOptionForm([TextInput::make('name')->label('Nama model')->required(), Textarea::make('default_specs')->label('Spesifikasi bawaan')])
                     ->createOptionUsing(fn (array $data, Get $get) => AssetModel::create($data + ['brand_id' => $get('brand_id'), 'category_id' => $get('category_id')])->id)
                     ->afterStateUpdated(function ($state, Set $set, Get $get) {
                         if ($state && blank($get('specs')) && ($m = AssetModel::find($state)) && $m->default_specs) $set('specs', $m->default_specs);
                     })
-                    ->helperText('Pilih merek dulu; daftar model mengikuti merek.'),
-                ScanInput::make('serial_number')->label('Serial number')->rules(['nullable', 'string', 'max:255'])->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => new \App\Rules\UniqueSerialNumber($record))
-                    ->helperText('Scan dengan kamera atau ketik manual. Tidak boleh sama dengan aset atau komponen lain.'),
+                    ->helperText('Pilih merek dulu; daftar model mengikuti kategori dan merek.'),
+                TextInput::make('serial_number')->label('Serial number')->maxLength(255)->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => new \App\Rules\UniqueSerialNumber($record))
+                    ->helperText('Tidak boleh sama dengan aset atau komponen lain.'),
                 TextInput::make('capacity_gb')->label('Kapasitas (GB)')->numeric()->integer()->minValue(1)->maxValue(100000)->suffix('GB')
                     ->visible(fn (Get $get) => (bool) Asset::partPrefix($get('category_id')))->required(fn (Get $get) => (bool) Asset::partPrefix($get('category_id')))
                     ->helperText('Dipakai mengisi spesifikasi RAM / HDD laptop saat dipasang. 1 TB = 1000.'),
@@ -220,7 +233,7 @@ class AssetResource extends Resource
                     ->color(fn ($state) => match ($state) { 'available' => 'success', 'deployed' => 'info', 'repair' => 'warning', 'borrowed', 'returned' => 'gray', default => 'danger' }),
                 TextColumn::make('condition')->label('Kondisi')->badge()->formatStateUsing(fn ($state) => Asset::CONDITIONS[$state] ?? $state)
                     ->color(fn ($state) => match ($state) { 'good' => 'success', 'minor_damage' => 'warning', default => 'danger' })->toggleable(),
-                TextColumn::make('location.name')->label('Lokasi')->toggleable(),
+                TextColumn::make('location.name')->label('Lokasi')->searchable()->toggleable(),
                 TextColumn::make('warranty_until')->label('Garansi')->date('d/m/Y')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reserved')->label('Dicadangkan untuk')->badge()->color('warning')->placeholder('-')->toggleable()
                     ->state(fn ($record) => $record->reservationItem?->plan?->name),
@@ -234,15 +247,41 @@ class AssetResource extends Resource
                 SelectFilter::make('category_id')->label('Kategori')->searchable()
                     ->options(fn () => Category::where('type', 'asset')->orderBy('name')->pluck('name', 'id')->all()),
                 SelectFilter::make('spec_name')->label('Name Asset')->searchable()
-                    ->options(fn () => \App\Support\DataVersion::remember('assets.filter.spec_name', 600, fn () => collect(\DB::select("select distinct trim(spec_data->>'name') as n from assets where deleted_at is null and spec_data is not null and trim(coalesce(spec_data->>'name', '')) <> '' order by 1"))->pluck('n')->mapWithKeys(fn ($v) => [$v => $v])->all()))
+                    ->options(function ($livewire) {
+                        $cat = \App\Filament\Support\FilterScope::value($livewire, 'category_id');
+                        $opts = \App\Support\DataVersion::remember('assets.filter.spec_name.' . ($cat ?? 'all'), 600, fn () => Asset::query()->where('ownership', 'owned')
+                            ->when($cat, fn ($q) => $q->where('category_id', $cat))
+                            ->whereRaw("trim(coalesce(spec_data->>'name', '')) <> ''")
+                            ->distinct()->orderByRaw("trim(spec_data->>'name')")
+                            ->pluck(\DB::raw("trim(spec_data->>'name')"))->mapWithKeys(fn ($v) => [$v => $v])->all());
+
+                        return \App\Filament\Support\FilterScope::keepSelected($opts, \App\Filament\Support\FilterScope::value($livewire, 'spec_name'), fn ($v) => $v);
+                    })
                     ->query(fn ($query, array $data) => filled($data['value'] ?? null) ? $query->whereRaw("spec_data->>'name' = ?", [$data['value']]) : $query),
                 SelectFilter::make('status')->label('Status')->options(Asset::STATUSES),
                 SelectFilter::make('condition')->label('Kondisi')->options(Asset::CONDITIONS),
+                // Merek mengikuti Kategori, Model mengikuti Kategori + Merek: pilihan yang tidak mungkin berisi aset tidak ditawarkan.
                 SelectFilter::make('brand_id')->label('Merek')->searchable()
-                    ->options(fn () => \App\Support\DataVersion::remember('assets.filter.brand', 600, fn () => Brand::whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('brand_id')->select('brand_id'))->orderBy('name')->pluck('name', 'id')->all())),
+                    ->options(function ($livewire) {
+                        $cat = \App\Filament\Support\FilterScope::value($livewire, 'category_id');
+                        $opts = \App\Support\DataVersion::remember('assets.filter.brand.' . ($cat ?? 'all'), 600, fn () => Brand::whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('brand_id')
+                            ->when($cat, fn ($q) => $q->where('category_id', $cat))->select('brand_id'))->orderBy('name')->pluck('name', 'id')->all());
+
+                        return \App\Filament\Support\FilterScope::keepSelected($opts, \App\Filament\Support\FilterScope::value($livewire, 'brand_id'), fn ($id) => Brand::find($id)?->name);
+                    }),
                 SelectFilter::make('asset_model_id')->label('Model')->searchable()
-                    ->options(fn () => \App\Support\DataVersion::remember('assets.filter.model', 600, fn () => AssetModel::with('brand')->whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('asset_model_id')->select('asset_model_id'))->get()
-                        ->mapWithKeys(fn ($m) => [$m->id => trim("{$m->brand?->name} {$m->name}")])->sort()->all())),
+                    ->options(function ($livewire) {
+                        $cat = \App\Filament\Support\FilterScope::value($livewire, 'category_id');
+                        $brand = \App\Filament\Support\FilterScope::value($livewire, 'brand_id');
+                        $opts = \App\Support\DataVersion::remember('assets.filter.model.' . ($cat ?? 'all') . '.' . ($brand ?? 'all'), 600, fn () => AssetModel::with('brand')
+                            ->whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('asset_model_id')
+                                ->when($cat, fn ($q) => $q->where('category_id', $cat))
+                                ->when($brand, fn ($q) => $q->where('brand_id', $brand))->select('asset_model_id'))->get()
+                            ->mapWithKeys(fn ($m) => [$m->id => trim("{$m->brand?->name} {$m->name}")])->sort()->all());
+
+                        return \App\Filament\Support\FilterScope::keepSelected($opts, \App\Filament\Support\FilterScope::value($livewire, 'asset_model_id'),
+                            fn ($id) => ($m = AssetModel::with('brand')->find($id)) ? trim("{$m->brand?->name} {$m->name}") : null);
+                    }),
                 SelectFilter::make('location_id')->label('Lokasi')->searchable()
                     ->options(fn () => \App\Support\DataVersion::remember('assets.filter.location', 600, fn () => Location::whereIn('id', Asset::where('ownership', 'owned')->whereNotNull('location_id')->select('location_id'))->orderBy('name')->pluck('name', 'id')->all())),
                 // sakelar yang dipakai tautan Dashboard: sama dengan hitungan "aset aktif" di kartu (bukan scrap / dikembalikan)
@@ -263,7 +302,7 @@ class AssetResource extends Resource
                 TrashedFilter::make(),
             ])
             ->filtersFormColumns(2)
-            ->recordActions([ViewAction::make(), EditAction::make()])
+            ->recordActions([ViewAction::make(), EditAction::make(), \App\Filament\Support\ActivityLogAction::make()])
             ->headerActions(\App\Filament\Support\AssetToolbar::actions())
             ->toolbarActions([
                 BulkAction::make('labels')->label('Label A4 (lembar stiker)')->icon(Heroicon::OutlinedPrinter)
