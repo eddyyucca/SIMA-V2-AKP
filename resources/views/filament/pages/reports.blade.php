@@ -5,13 +5,26 @@
         $q = $this->query();
     @endphp
     <style>
-        .rp-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 14px;margin-bottom:22px;padding:16px;border:1px solid var(--akp-line,#e2e8f1);border-radius:14px;background:#fff}
-        .dark .rp-f{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
-        .rp-f label{display:flex;flex-direction:column;gap:5px;font-size:.78rem;font-weight:600;color:#64748b}
-        .rp-f select,.rp-f input[type=date]{width:100%;height:38px;padding:0 10px;font-size:.875rem;font-weight:500;color:inherit;background:transparent;border:1px solid #d5dce8;border-radius:10px;transition:border-color .15s,box-shadow .15s}
+        /* dua kartu pengaturan di atas slide: filter laporan dan pilihan kategori; jarak antar kartu dari sini, bukan dari margin masing-masing */
+        .rp-set{display:flex;flex-direction:column;gap:14px}
+        .rp-f,.rp-cats{padding:16px 18px;border:1px solid var(--akp-line,#e2e8f1);border-radius:14px;background:#fff}
+        .dark .rp-f,.dark .rp-cats{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+        .rp-f-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+        .rp-f-g label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:.78rem;font-weight:600;color:#64748b}
+        .rp-f select,.rp-f input[type=date]{appearance:none;-webkit-appearance:none;width:100%;height:40px;padding:0 12px;font-size:.875rem;font-weight:500;color:var(--akp-ink,#0f1c33);background-color:transparent;border:1px solid #d5dce8;border-radius:10px;transition:border-color .15s,box-shadow .15s}
+        .rp-f select{padding-right:36px;text-overflow:ellipsis;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:18px}
+        .rp-f select:has(option[value=""]:checked),.rp-f input[type=date].is-empty:not(:focus){color:#64748b}
+        .rp-f input[type=date]::-webkit-calendar-picker-indicator{margin:0;padding:0;width:16px;height:16px;opacity:.5;cursor:pointer}
+        .rp-f input[type=date]:hover::-webkit-calendar-picker-indicator{opacity:.8}
+        .rp-f select:hover,.rp-f input[type=date]:hover{border-color:#b9c6da}
         .rp-f select:focus,.rp-f input[type=date]:focus{outline:0;border-color:var(--akp-sky);box-shadow:0 0 0 3px rgba(41,170,225,.22)}
-        .rp-f .rp-chk{flex-direction:row;align-items:center;gap:8px;align-self:end;height:38px;font-size:.85rem;color:inherit;cursor:pointer}
-        .rp-f .rp-chk input{width:16px;height:16px;accent-color:var(--akp-blue)}
+        .dark .rp-f select,.dark .rp-f input[type=date]{color:#e2e8f0;border-color:rgba(255,255,255,.16);color-scheme:dark}
+        .dark .rp-f select:has(option[value=""]:checked),.dark .rp-f input[type=date].is-empty:not(:focus),.dark .rp-f-g label,.dark .rp-cats-l{color:#94a3b8}
+        .dark .rp-f select option{background:#111827}
+        .rp-f .rp-chk{display:flex;width:fit-content;align-items:center;gap:9px;margin-top:14px;font-size:.85rem;font-weight:600;line-height:1.35;cursor:pointer}
+        .rp-f .rp-chk input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--akp-blue)}
+        @media (max-width:1023px){.rp-f-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media (max-width:479px){.rp-f-g{grid-template-columns:minmax(0,1fr)}.rp-set .rp-cats-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
         .rp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
         .rp-card{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--akp-line,#e2e8f1);border-radius:14px;padding:16px 18px;transition:box-shadow .18s,transform .18s}
         .dark .rp-card{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
@@ -24,14 +37,12 @@
         .rp-save{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--akp-sky),var(--akp-blue));color:#fff;border-radius:10px;padding:8px 16px;font-weight:600;font-size:.85rem;box-shadow:0 8px 18px -8px rgba(31,111,181,.7);transition:.15s}
         .rp-save{flex-direction:row;min-width:150px;justify-content:center}.rp-save>span:not([style*='display: none']){display:inline-flex!important;flex-direction:row;align-items:center;gap:7px;white-space:nowrap}.rp-save:hover{transform:translateY(-1px)}.rp-save:disabled{opacity:.6;cursor:wait}
         .rp-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}.rp-h b{font-size:1rem}
-        .rp-cats{margin:0 0 14px;padding:14px 16px;border:1px solid #e3e8f1;border-radius:14px;background:#fff}
-        .dark .rp-cats{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.1)}
         .rp-cats-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;min-height:22px}
         .rp-cats-l{font-size:.8rem;font-weight:700;color:#475569;letter-spacing:.01em}
         .rp-cats-l small{font-weight:600;color:#8b97b0;margin-left:6px}
         .rp-cats-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
-        .rp-cat{display:flex;align-items:center;gap:9px;height:36px;padding:0 12px;border:1px solid #d9e0ec;border-radius:10px;background:#fff;font-size:.82rem;font-weight:600;line-height:1;cursor:pointer;transition:.15s;user-select:none;min-width:0}
-        .rp-cat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .rp-cat{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 12px;border:1px solid #d9e0ec;border-radius:10px;background:#fff;font-size:.8rem;font-weight:600;line-height:1.2;cursor:pointer;transition:.15s;user-select:none;min-width:0}
+        .rp-cat span{min-width:0;overflow-wrap:anywhere}
         .rp-cat:hover{border-color:var(--akp-sky);background:#f7fafe}
         .rp-cat input{flex:none;width:16px;height:16px;accent-color:var(--akp-blue);margin:0}
         .rp-cat:has(input:checked){background:var(--akp-tint,#e8f1fa);border-color:var(--akp-blue);color:var(--akp-blue)}
@@ -40,16 +51,32 @@
         .rp-cats-x:hover{text-decoration:underline}
         .rp-prev{border-radius:14px;overflow:hidden;background:#eef2f9;box-shadow:0 14px 30px -18px rgba(16,38,74,.5);border:1px solid #dbe3f0}
     </style>
+    <div class="rp-set">
     <div class="rp-f">
+        <div class="rp-f-g">
         <label>Kategori<select wire:model.live="category_id" style="{{ $sel }}"><option value="">Semua</option>@foreach(\App\Models\Category::where('type','asset')->get() as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select></label>
         <label>Lokasi<select wire:model.live="location_id" style="{{ $sel }}"><option value="">Semua</option>@foreach(\App\Models\Location::all() as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select></label>
         <label>Department<select wire:model.live="department_id" style="{{ $sel }}"><option value="">Semua</option>@foreach(\App\Models\Department::all() as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select></label>
         <label>Status<select wire:model.live="status" style="{{ $sel }}"><option value="">Semua</option>@foreach(\App\Models\Asset::STATUSES as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></label>
         <label>Kondisi<select wire:model.live="condition" style="{{ $sel }}"><option value="">Semua</option>@foreach(\App\Models\Asset::CONDITIONS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></label>
-        <label>Dari tanggal<input type="date" wire:model.live="from" style="{{ $sel }}"></label>
-        <label>Sampai tanggal<input type="date" wire:model.live="to" style="{{ $sel }}"></label>
+        <label>Dari tanggal<input type="date" wire:model.live="from" @class(['is-empty' => blank($this->from)])></label>
+        <label>Sampai tanggal<input type="date" wire:model.live="to" @class(['is-empty' => blank($this->to)])></label>
         <label>Tahun (nilai aset)<select wire:model.live="year" style="{{ $sel }}"><option value="">{{ now()->year }} (sekarang)</option>@foreach(range(now()->year - 6, now()->year + 8) as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach</select></label>
-        <label class="rp-chk"><input type="checkbox" wire:model.live="low"> Stok saja ≤ minimum (daftar belanja)</label>
+        </div>
+        <label class="rp-chk"><input type="checkbox" wire:model.live="low"><span>Stok saja ≤ minimum (daftar belanja)</span></label>
+    </div>
+    <div class="rp-cats">
+        @php $catList = \App\Models\Category::where('type','asset')->orderBy('name')->get(); @endphp
+        <div class="rp-cats-h">
+            <span class="rp-cats-l">Aset yang ditampilkan<small>{{ count($cats) ? count($cats) . ' dari ' . $catList->count() . ' dipilih' : 'semua kategori' }}</small></span>
+            @if($cats)<button type="button" wire:click="$set('cats', [])" class="rp-cats-x">Tampilkan semua</button>@endif
+        </div>
+        <div class="rp-cats-g">
+            @foreach($catList as $c)
+                <label class="rp-cat" title="{{ $c->name }}"><input type="checkbox" wire:model.live="cats" value="{{ $c->id }}"><span>{{ $c->name }}</span></label>
+            @endforeach
+        </div>
+    </div>
     </div>
     @php $snap = $this->snapshot(); @endphp
     @php
@@ -75,18 +102,6 @@
                 this.busy = false;
             }
         }" style="margin-bottom:20px">
-        <div class="rp-cats">
-            @php $catList = \App\Models\Category::where('type','asset')->orderBy('name')->get(); @endphp
-            <div class="rp-cats-h">
-                <span class="rp-cats-l">Aset yang ditampilkan<small>{{ count($cats) ? count($cats) . ' dari ' . $catList->count() . ' dipilih' : 'semua kategori' }}</small></span>
-                @if($cats)<button type="button" wire:click="$set('cats', [])" class="rp-cats-x">Tampilkan semua</button>@endif
-            </div>
-            <div class="rp-cats-g">
-                @foreach($catList as $c)
-                    <label class="rp-cat" title="{{ $c->name }}"><input type="checkbox" wire:model.live="cats" value="{{ $c->id }}"><span>{{ $c->name }}</span></label>
-                @endforeach
-            </div>
-        </div>
         <div class="rp-h">
             <b>Dashboard untuk slide PPT (16:9 · ikuti filter Lokasi / Department di atas)</b>
             <button type="button" x-on:click="save()" x-bind:disabled="busy" class="rp-save">
