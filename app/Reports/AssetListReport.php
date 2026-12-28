@@ -18,18 +18,18 @@ class AssetListReport
         $money = fn ($v) => $pretty ? number_format((float) $v, 0, ',', '.') : (float) $v;
 
         if ($pretty) {
-            $head = ['Kode', 'Kategori', 'Merek / Model', 'Serial', 'Pemegang', 'Department', 'Lokasi', 'Status', 'Kondisi', 'Tgl Beli', 'Harga', 'Nilai Buku'];
+            $head = ['Kode', 'Kategori', 'Merek / Model', 'Name Asset', 'Serial', 'Pemegang', 'Department', 'Lokasi', 'Status', 'Kondisi', 'Tgl Beli', 'Harga', 'Nilai Buku'];
             $rows = $assets->map(fn (Asset $a) => [
-                $a->asset_tag, (string) $a->category?->name, trim("{$a->brand} {$a->model}"), (string) $a->serial_number, (string) $a->employee?->name,
+                $a->asset_tag, (string) $a->category?->name, trim("{$a->brand} {$a->model}"), $a->specName() ?? '-', (string) $a->serial_number, (string) $a->employee?->name,
                 (string) $a->employee?->department?->name, (string) $a->location?->name, Asset::STATUSES[$a->status] ?? $a->status, Asset::CONDITIONS[$a->condition] ?? $a->condition,
                 $date($a->purchase_date), $money($a->purchase_price), $money($dep->bookValue($a, now())),
             ])->values()->all();
             return [$head, $rows];
         }
 
-        $head = ['Kode', 'Kategori', 'Merek', 'Model', 'Serial', 'Pemegang', 'Department', 'Lokasi', 'Status', 'Kondisi', 'Tgl Beli', 'Harga Perolehan', 'Nilai Buku', 'Garansi s/d', 'Vendor', 'No. PO/PR'];
+        $head = ['Kode', 'Kategori', 'Merek', 'Model', 'Name Asset', 'Serial', 'Pemegang', 'Department', 'Lokasi', 'Status', 'Kondisi', 'Tgl Beli', 'Harga Perolehan', 'Nilai Buku', 'Garansi s/d', 'Vendor', 'No. PO/PR'];
         $rows = $assets->map(fn (Asset $a) => [
-            $a->asset_tag, (string) $a->category?->name, (string) $a->brand, (string) $a->model, (string) $a->serial_number,
+            $a->asset_tag, (string) $a->category?->name, (string) $a->brand, (string) $a->model, $a->specName() ?? '-', (string) $a->serial_number,
             (string) $a->employee?->name, (string) $a->employee?->department?->name, (string) $a->location?->name,
             Asset::STATUSES[$a->status] ?? $a->status, Asset::CONDITIONS[$a->condition] ?? $a->condition, $date($a->purchase_date),
             $money($a->purchase_price), $money($dep->bookValue($a, now())), $date($a->warranty_until), (string) $a->vendor?->name, (string) $a->po_pr_no,

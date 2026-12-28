@@ -68,7 +68,10 @@ class ComponentInstallAction
             Textarea::make('old_note')->label('Catatan komponen lama (mis. rusak)')->rows(2),
             Select::make('spec_key')->label('Perbarui spesifikasi aset (opsional)')->native(false)->placeholder('Tidak diubah')
                 ->helperText('Mis. pilih RAM lalu isi "16 GB DDR4" agar spesifikasi laptop ikut terbarui; sebelum → sesudah tercatat di dokumen.')
-                ->options(fn () => collect(Asset::specFields())->map(fn ($f) => $f[0])->all())->live(),
+                ->options(function (Get $get) use ($assetOf) {
+                    $computer = Asset::isComputerCategory(Asset::whereKey($assetOf($get))->value('category_id'));
+                    return collect(Asset::specFields())->reject(fn ($f, $k) => $k === 'name' && ! $computer)->map(fn ($f) => $f[0])->all();      // Name hanya untuk Laptop / PC
+                })->live(),
             TextInput::make('spec_value')->label('Nilai spesifikasi baru')->maxLength(255)
                 ->visible(fn (Get $get) => filled($get('spec_key')))->required(fn (Get $get) => filled($get('spec_key')))
                 ->datalist(fn (Get $get) => Asset::specFields()[$get('spec_key')][3] ?? []),

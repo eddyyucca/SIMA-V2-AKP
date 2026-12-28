@@ -52,6 +52,19 @@ class Qa61_SimaImportTest extends QaTestCase
         $this->assertSame(29, DB::table('legacy_map')->where('entity', 'asset')->count());
     }
 
+    public function test_asset_name_is_only_imported_for_laptop_and_pc(): void
+    {
+        DB::connection('legacy')->table('assets')->update(['name' => 'NAMA-LAMA']);
+        $this->import();
+
+        $imported = Asset::withTrashed()->whereIn('id', DB::table('legacy_map')->where('entity', 'asset')->pluck('new_id'))->get();
+        [$computers, $others] = $imported->partition(fn (Asset $a) => Asset::isComputerCategory($a->category_id));
+        $this->assertNotEmpty($computers);
+        $this->assertNotEmpty($others);
+        $this->assertSame([['name' => 'NAMA-LAMA']], $computers->pluck('spec_data')->unique()->values()->all());
+        $this->assertSame([null], $others->pluck('spec_data')->unique()->values()->all());
+    }
+
     public function test_import_is_idempotent(): void
     {
         $this->import();

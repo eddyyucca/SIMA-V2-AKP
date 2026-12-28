@@ -6,14 +6,23 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    /** migrate:fresh dijalankan oleh tes: tolak database selain *_test supaya data asli tidak pernah terhapus. */
-    protected function setUp(): void
+    /**
+     * migrate:fresh dijalankan oleh trait RefreshDatabase: tolak database selain *_test SEBELUM trait mana pun berjalan.
+     * Memeriksa sesudah parent::setUp() terlambat, karena tabelnya sudah terhapus.
+     */
+    protected function setUpTraits()
     {
-        parent::setUp();
         $db = (string) config('database.connections.' . config('database.default') . '.database');
         if (! preg_match('/_test(_\w+)?$/', $db)) {   // *_test, atau *_test_<token> milik worker paralel
             throw new \RuntimeException("Tes menolak jalan di database '$db' (nama harus berakhiran _test).");
         }
+
+        return parent::setUpTraits();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
         $this->guardRealStorage();
         // assertNotifiedFailure(): ada notifikasi merah (danger) yang dikirim, apa pun judulnya
         if (! \Livewire\Features\SupportTesting\Testable::hasMacro('assertNotifiedFailure')) {

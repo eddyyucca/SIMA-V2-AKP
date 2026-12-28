@@ -158,9 +158,9 @@ class Qa103_ScopedFiltersAndActivityLogTest extends QaTestCase
     {
         $this->as($this->admin());
         $laptop = Asset::where('ownership', 'owned')->where('category_id', $this->laptopCategory()->id)->firstOrFail();
-        $lain = Asset::where('ownership', 'owned')->where('category_id', '!=', $laptop->category_id)->firstOrFail();
+        $pc = Asset::where('ownership', 'owned')->whereHas('category', fn ($q) => $q->where('code_prefix', 'PC'))->firstOrFail();
         $laptop->update(['spec_data' => ['name' => ' L3 '] + (array) $laptop->spec_data]);
-        $lain->update(['spec_data' => ['name' => 'PC-GUDANG'] + (array) $lain->spec_data]);
+        $pc->update(['spec_data' => ['name' => 'PC-GUDANG'] + (array) $pc->spec_data]);
 
         $this->get('/admin/assets?filters[aktif][isActive]=1')->assertOk();
 

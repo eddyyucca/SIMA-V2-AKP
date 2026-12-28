@@ -64,6 +64,10 @@ class Asset extends Model
         });
         static::saving(function (Asset $a) {
             if ($a->isDirty('spec_data')) $a->spec_data = static::cleanSpecData($a->spec_data);
+            // Name hanya milik Laptop / PC: pada kategori lain dibuang di setiap simpan (form, impor, atau kode lain)
+            if (array_key_exists('category_id', $a->getAttributes()) && isset($a->spec_data['name']) && ! static::isComputerCategory($a->category_id)) {
+                $a->spec_data = static::withoutSpecName($a->spec_data);
+            }
             // penyusutan berhenti saat aset di-scrap atau hilang
             if (in_array($a->status, ['disposed', 'lost'], true) && ! $a->retired_at) {
                 $a->retired_at = now()->toDateString();
@@ -128,13 +132,37 @@ class Asset extends Model
     {
         static $cache = [];
         if (! $categoryId) return false;
-        return $cache[$categoryId] ??= (function () use ($categoryId) {
-            $c = Category::find($categoryId);
-            if (! $c) return false;
-            $name = mb_strtolower(trim($c->name));
-            return in_array($name, ['laptop', 'notebook', 'pc', 'pc desktop', 'desktop', 'desktop pc', 'komputer desktop'], true)
-                || in_array(strtoupper((string) $c->code_prefix), ['NB', 'LPT', 'PC'], true);
-        })();
+        // termasuk kategori yang sudah dihapus: laptop di kategori terhapus tetap laptop
+        return $cache[$categoryId] ??= ($c = Category::withTrashed()->find($categoryId)) !== null && self::isComputer($c);
+    }
+
+    private static function isComputer(Category $c): bool
+    {
+        return in_array(mb_strtolower(trim($c->name)), ['laptop', 'notebook', 'pc', 'pc desktop', 'desktop', 'desktop pc', 'komputer desktop'], true)
+            || in_array(strtoupper((string) $c->code_prefix), ['NB', 'LPT', 'PC'], true);
+    }
+
+    /** ID semua kategori Laptop / PC (termasuk yang sudah dihapus), untuk membatasi query. @return array<int, int> */
+    public static function computerCategoryIds(): array
+    {
+        return Category::withTrashed()->get(['id', 'name', 'code_prefix'])->filter(fn (Category $c) => self::isComputer($c))->pluck('id')->all();
+    }
+
+    /** Aset Laptop / PC: satu-satunya kategori yang memakai Name (spec_data.name). */
+    public function scopeComputers($q) { return $q->whereIn('assets.category_id', self::computerCategoryIds()); }
+
+    /** Name aset untuk ditampilkan / diekspor; null bila kosong atau kategorinya bukan Laptop / PC. */
+    public function specName(): ?string
+    {
+        $name = trim((string) ($this->spec_data['name'] ?? ''));
+        return $name !== '' && self::isComputerCategory($this->category_id) ? $name : null;
+    }
+
+    /** Spesifikasi tanpa Name; kolom lain dibiarkan apa adanya, dan kosong semua -> null. */
+    public static function withoutSpecName(?array $data): ?array
+    {
+        unset($data['name']);
+        return $data ?: null;
     }
 
     /**

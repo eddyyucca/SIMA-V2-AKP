@@ -82,6 +82,7 @@ class ImportAssets extends Page
         if ($rental && (! $start || ! $end)) throw new \InvalidArgumentException('aset sewa wajib mengisi sewa_mulai dan sewa_berakhir.');
 
         $spec = static::specFromRow($r);
+        if (! Asset::isComputerCategory($cat->id)) $spec = Asset::withoutSpecName($spec);      // Name hanya untuk Laptop / PC
         Asset::create([
             'asset_tag' => Asset::generateTag($cat), 'category_id' => $cat->id,
             'brand' => $r['merek'] ?? null, 'model' => $r['model'] ?? null, 'serial_number' => $sn,

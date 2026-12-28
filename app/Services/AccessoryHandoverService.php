@@ -190,6 +190,7 @@ class AccessoryHandoverService
             if ($key !== '' && $val !== '') {
                 $fields = Asset::specFields();
                 if (! isset($fields[$key])) throw new InvalidArgumentException('Kolom spesifikasi tidak dikenal.');
+                if ($key === 'name' && ! Asset::isComputerCategory($a->category_id)) throw new InvalidArgumentException('Name hanya untuk aset kategori Laptop / PC.');
                 $before = $a->spec_data[$key] ?? null;
                 $data = $a->spec_data ?? [];
                 $data[$key] = mb_substr($val, 0, 255);

@@ -92,6 +92,7 @@
                         <h5>Identitas</h5>
                         <dl>
                             <dt>Kategori</dt><dd>{{ $a->category?->name ?? '-' }}</dd>
+                            <dt>Name Asset</dt><dd>{{ $a->specName() ?? '-' }}</dd>
                             <dt>Serial</dt><dd>{{ $a->serial_number ?: '-' }}</dd>
                         </dl>
                     </div>
@@ -116,7 +117,7 @@
                     </div>
                   </div>
                 </div>
-                @php $specRows = collect(\App\Models\Asset::specFields())->filter(fn ($f, $key) => ! empty($a->spec_data[$key] ?? null)); @endphp
+                @php $specRows = collect(\App\Models\Asset::specFields())->except('name')->filter(fn ($f, $key) => ! empty($a->spec_data[$key] ?? null)); @endphp
                 @if($specRows->isNotEmpty() || $a->specs)
                     <div class="ad-g ad-spec">
                         <h5>Spesifikasi</h5>

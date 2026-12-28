@@ -224,7 +224,7 @@ class AssetResource extends Resource
                 TextColumn::make('asset_tag')->label('Kode')->searchable()->sortable()->weight('bold')->copyable(),
                 TextColumn::make('category.name')->label('Kategori')->searchable()->sortable(),
                 TextColumn::make('brand')->label('Merek / Model')->formatStateUsing(fn ($state, $record) => trim("{$record->brand} {$record->model}"))->searchable(['brand', 'model']),
-                TextColumn::make('spec_name')->label('Name Asset')->getStateUsing(fn ($record) => data_get($record->spec_data, 'name'))->placeholder('-')->badge()->color('info')->searchable(query: fn ($query, string $search) => $query->whereRaw('spec_data::text ilike ?', ['%"name"%'.$search.'%']))->toggleable(),
+                TextColumn::make('spec_name')->label('Name Asset')->getStateUsing(fn ($record) => $record->specName())->placeholder('-')->badge()->color('info')->searchable(query: fn ($query, string $search) => $query->computers()->whereRaw('spec_data::text ilike ?', ['%"name"%'.$search.'%']))->toggleable(),
                 TextColumn::make('parent.asset_tag')->label('Terpasang di')->placeholder('-')->toggleable()->searchable()->url(fn ($record) => $record->parent_asset_id ? static::getUrl('view', ['record' => $record->parent_asset_id]) : null),
                 TextColumn::make('serial_number')->label('Serial')->searchable()->toggleable()->copyable(),
                 TextColumn::make('employee.name')->label('Pemegang')->searchable(),
@@ -249,7 +249,7 @@ class AssetResource extends Resource
                 SelectFilter::make('spec_name')->label('Name Asset')->searchable()
                     ->options(function ($livewire) {
                         $cat = \App\Filament\Support\FilterScope::value($livewire, 'category_id');
-                        $opts = \App\Support\DataVersion::remember('assets.filter.spec_name.' . ($cat ?? 'all'), 600, fn () => Asset::query()->where('ownership', 'owned')
+                        $opts = \App\Support\DataVersion::remember('assets.filter.spec_name.computers.' . ($cat ?? 'all'), 600, fn () => Asset::query()->computers()->where('ownership', 'owned')
                             ->when($cat, fn ($q) => $q->where('category_id', $cat))
                             ->whereRaw("trim(coalesce(spec_data->>'name', '')) <> ''")
                             // alias wajib: tanpa "as n" PostgreSQL menamai kolomnya "btrim" dan pluck() gagal menemukannya
@@ -258,7 +258,7 @@ class AssetResource extends Resource
 
                         return \App\Filament\Support\FilterScope::keepSelected($opts, \App\Filament\Support\FilterScope::value($livewire, 'spec_name'), fn ($v) => $v);
                     })
-                    ->query(fn ($query, array $data) => filled($data['value'] ?? null) ? $query->whereRaw("spec_data->>'name' = ?", [$data['value']]) : $query),
+                    ->query(fn ($query, array $data) => filled($data['value'] ?? null) ? $query->computers()->whereRaw("spec_data->>'name' = ?", [$data['value']]) : $query),
                 SelectFilter::make('status')->label('Status')->options(Asset::STATUSES),
                 SelectFilter::make('condition')->label('Kondisi')->options(Asset::CONDITIONS),
                 // Merek mengikuti Kategori, Model mengikuti Kategori + Merek: pilihan yang tidak mungkin berisi aset tidak ditawarkan.

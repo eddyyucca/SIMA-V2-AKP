@@ -51,8 +51,8 @@ class ReportCatalog
                 $q = Asset::with(['category', 'employee.department', 'location']);
                 foreach (['category_id', 'location_id', 'status', 'condition'] as $c) if (! empty($f[$c])) $q->where($c, $f[$c]);
                 if (! empty($f['department_id'])) $q->whereHas('employee', fn ($e) => $e->where('department_id', $f['department_id']));
-                return ['Daftar Aset', ['Kode', 'Kategori', 'Merek', 'Model', 'Serial', 'Pemegang', 'Department', 'Lokasi', 'Status', 'Kondisi', 'Tgl Beli', 'Harga', 'Garansi s/d', 'Kepemilikan'],
-                    $q->orderBy('asset_tag')->get()->map(fn ($a) => [$a->asset_tag, $a->category?->name, $a->brand, $a->model, $a->serial_number, $a->employee?->name, $a->employee?->department?->name,
+                return ['Daftar Aset', ['Kode', 'Kategori', 'Merek', 'Model', 'Name Asset', 'Serial', 'Pemegang', 'Department', 'Lokasi', 'Status', 'Kondisi', 'Tgl Beli', 'Harga', 'Garansi s/d', 'Kepemilikan'],
+                    $q->orderBy('asset_tag')->get()->map(fn ($a) => [$a->asset_tag, $a->category?->name, $a->brand, $a->model, $a->specName() ?? '-', $a->serial_number, $a->employee?->name, $a->employee?->department?->name,
                         $a->location?->name, Asset::STATUSES[$a->status], Asset::CONDITIONS[$a->condition], $date($a->purchase_date), $rp($a->purchase_price), $date($a->warranty_until), Asset::OWNERSHIP[$a->ownership] ?? $a->ownership])->all()];
 
             case 'rentals':

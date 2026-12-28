@@ -305,7 +305,7 @@ class SimaImporter
                     'serial_number' => $serial, 'purchase_date' => $purchase, 'vendor_id' => $this->map->get('vendor', $a->supplier_id), 'po_pr_no' => $this->s($a->order_number),
                     'purchase_price' => (float) $a->purchase_cost, 'warranty_until' => $warranty, 'employee_id' => $empId, 'location_id' => $locId, 'status' => $status,
                     'condition' => $condition, 'notes' => implode("\n", array_filter($notes)) ?: null, 'ownership' => 'owned',
-                    'spec_data' => ($n = $this->s($a->name)) ? json_encode(['name' => $n]) : null,
+                    'spec_data' => ($n = $this->s($a->name)) && Asset::isComputerCategory($catId) ? json_encode(['name' => $n]) : null,      // Name hanya untuk Laptop / PC
                     'agent_status' => in_array($a->agent_status, ['online', 'offline', 'never_reported'], true) ? $a->agent_status : 'never_reported', 'agent_last_seen' => $this->dt($a->agent_last_seen),
                     'created_at' => $this->dt($a->created_at) ?: now(), 'updated_at' => $this->dt($a->updated_at) ?: now(), 'deleted_at' => $this->dt($a->deleted_at),
                 ]);

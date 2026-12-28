@@ -38,10 +38,10 @@ class Qa27_AssetToolbarTest extends QaTestCase
         [$head, $rows] = AssetListReport::build($assets);
         $this->assertCount($assets->count(), $rows);
         $this->assertSame('Kode', $head[0]);
-        $this->assertIsFloat($rows[0][11]);                                      // harga perolehan = angka
-        $this->assertIsString($rows[0][4]);                                      // serial = teks
+        $this->assertIsFloat($rows[0][12]);                                      // harga perolehan = angka
+        $this->assertIsString($rows[0][5]);                                      // serial = teks
         [, $pretty] = AssetListReport::build($assets, pretty: true);
-        $this->assertIsString($pretty[0][9]);                                   // cetak: Rupiah bertitik
+        $this->assertIsString($pretty[0][11]);                                   // cetak: Rupiah bertitik
     }
 
     public function test_download_respects_current_filter_and_selected_rows(): void
