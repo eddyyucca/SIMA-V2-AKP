@@ -143,7 +143,7 @@ class AccessoryHandoverService
     /**
      * Pasang / lepas komponen pada aset (upgrade, perbaikan) dengan dokumen BAST pemasangan.
      * $install = [['component_id' => 1, 'qty' => 1]]; $remove = [['component_id' => 2, 'qty' => 1, 'condition' => 'good'|'broken', 'note' => '...']].
-     * Aset boleh belum punya pemegang (stok gudang IT); pemegang saat itu dicatat di dokumen. Komponen lama yang rusak tidak kembali ke stok
+     * Aset boleh belum punya pemegang (stok ROOM SERVER); pemegang saat itu dicatat di dokumen. Komponen lama yang rusak tidak kembali ke stok
      * (dihapus dari stok); yang baik kembali tersedia. $spec = ['key' => 'ram', 'value' => '16 GB DDR4'] memperbarui spesifikasi aset
      * (sebelum -> sesudah tercatat). Semua dalam satu transaksi: gagal di tengah = tidak ada yang berubah.
      */
@@ -199,7 +199,7 @@ class AccessoryHandoverService
 
             $h = AccessoryHandover::create([
                 'bast_number' => $this->nextNumber('install', 'component'), 'type' => 'install', 'target_type' => 'asset', 'asset_id' => $a->id,
-                'employee_id' => $a->employee_id,                    // pemegang aset saat itu (kosong = stok gudang IT)
+                'employee_id' => $a->employee_id,                    // pemegang aset saat itu (kosong = stok ROOM SERVER)
                 'pic_id' => $pic?->id, 'request_id' => $request?->id, 'reason' => $reason, 'handed_at' => now(),
                 'notes' => filled($notes) ? mb_substr(trim($notes), 0, 1000) : null, 'created_by' => auth()->id(),
                 'meta' => $changes ? ['spec_changes' => $changes] : null,

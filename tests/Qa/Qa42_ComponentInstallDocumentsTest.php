@@ -106,7 +106,7 @@ class Qa42_ComponentInstallDocumentsTest extends QaTestCase
         $this->assertSame([5, 4], $this->stock($ram));
         $d = AccessoryBastDocument::build($h);
         $html = view('pdf.accessory-bast', ['d' => $d])->render();
-        $this->assertStringContainsString('Belum ada pemegang (stok gudang IT)', $html);
+        $this->assertStringContainsString('Belum ada pemegang (stok ROOM SERVER)', $html);
         $this->assertStringContainsString('DATA ASET (Tersedia)', $html);
         $this->assertSame('', $d['receiver']['name']);                                          // tanda tangan pemegang ditulis tangan nanti
         $this->get(route('accessory-bast.view', $h))->assertOk();

@@ -290,7 +290,7 @@ class AssetResource extends Resource
                 \Filament\Tables\Filters\Filter::make('di_lokasi')->label('Dipakai di lokasi (tanpa penerima)')->query(fn ($query) => $query->placedAtLocation()),
                 \Filament\Tables\Filters\Filter::make('aktif')->label('Aset aktif (bukan scrap / dikembalikan)')->query(fn ($query) => $query->active()),
                 SelectFilter::make('department')->label('Department')->searchable()
-                    ->options(fn () => ['none' => '(Belum dipegang / stok gudang)', 'nodept' => '(Pemegang tanpa department)'] + \App\Models\Department::options())
+                    ->options(fn () => ['none' => '(Belum dipegang / stok ROOM SERVER)', 'nodept' => '(Pemegang tanpa department)'] + \App\Models\Department::options())
                     ->query(function ($query, $data) {
                         $v = $data['value'] ?? null;
                         return match (true) {

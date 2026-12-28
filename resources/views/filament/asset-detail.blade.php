@@ -251,7 +251,7 @@
     @php
         $installs = $a->handoverDocs()->where('type', 'install')->with(['items.stockable', 'employee', 'pic', 'creator', 'asset', 'files'])->get();
         $canUpload = auth()->user()->can('manage inventory');
-        $moves = $a->assignments()->with(['from', 'to', 'location', 'bastFiles', 'creator'])->get();
+        $moves = $a->assignments()->with(['from', 'to', 'fromLocation', 'location', 'bastFiles', 'creator'])->get();
         $repairs = $a->repairs;
         $seats = \App\Models\LicenseSeat::with('license')->where('asset_id', $a->id)->whereNull('revoked_at')->get();
         $usage = \App\Models\StockMovement::with('stockable')->where('asset_id', $a->id)->where('stockable_type', \App\Models\Consumable::class)->where('type', 'out')->latest('moved_at')->get();
@@ -269,8 +269,8 @@
                 <tr>
                     <td class="nw">{{ $as->assigned_at->format('d/m/Y') }}<span class="sub">{{ $as->assigned_at->format('H:i') }}</span></td>
                     <td><span class="ad-type {{ $as->type }}">{{ \App\Models\AssetAssignment::TYPES[$as->type] }}</span></td>
-                    <td>{{ $as->from?->name ?? 'Gudang IT' }}</td>
-                    <td>{{ $as->to?->name ?? ($as->type === 'checkout' && $as->location ? 'Lokasi: ' . $as->location->name : 'Gudang IT') }}</td>
+                    <td>{{ $as->originName() }}</td>
+                    <td>{{ $as->destinationName() }}</td>
                     <td class="nw">{{ $cd[$as->condition] ?? $as->condition }}</td>
                     <td>{{ $as->notes ?: '-' }}@if($as->creator)<span class="sub">Dicatat {{ $as->creator->name }}</span>@endif</td>
                     <td>

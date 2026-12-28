@@ -37,7 +37,7 @@ class AssetService
         });
     }
 
-    /** Pengembalian (checkin) ke gudang IT: hanya dicatat di riwayat, tanpa dokumen BAST / tanda tangan. */
+    /** Pengembalian (checkin) ke ROOM SERVER: hanya dicatat di riwayat, tanpa dokumen BAST / tanda tangan. */
     public function checkin(Asset $asset, array $d = []): AssetAssignment
     {
         return $this->record($asset, 'checkin', $d, function (Asset $a) {
@@ -62,11 +62,20 @@ class AssetService
         });
     }
 
+    /** Lokasi aset sebelum berpindah. Keluar dari stok IT sesudah pengembalian = tujuan pengembalian itu, supaya riwayat bersambung. */
+    private function originLocationId(Asset $a, string $type): ?int
+    {
+        $last = $type === 'checkout' ? AssetAssignment::where('asset_id', $a->id)->latest('id')->first() : null;
+        return $last?->type === 'checkin' && $last->location_id === $a->location_id ? $last->returnLocationId() : $a->location_id;
+    }
+
     private function record(Asset $asset, string $type, array $d, \Closure $plan): AssetAssignment
     {
         $assignment = DB::transaction(function () use ($asset, $type, $d, $plan) {
             $a = Asset::query()->lockForUpdate()->findOrFail($asset->id);
             $p = $plan($a);
+            // ditarik dari sebuah lokasi: tanpa lokasi baru, aset kembali ke stok IT (bukan tetap tercatat di lokasi lama)
+            if ($type === 'checkin' && ! $a->employee_id && empty($d['location_id'])) $d['location_id'] = \App\Models\Location::stockId();
             // pengembalian tidak berdokumen; begitu juga penempatan ke lokasi (checkout tanpa karyawan penerima)
             $doc = AssetAssignment::typeHasDocument($type) && $p['to'] !== null;
 
@@ -75,6 +84,7 @@ class AssetService
                 'asset_id' => $a->id,
                 'type' => $type,
                 'from_employee_id' => $p['from'],
+                'from_location_id' => $this->originLocationId($a, $type),
                 'to_employee_id' => $p['to'],
                 'location_id' => $d['location_id'] ?? $a->location_id,
                 'condition' => $d['condition'] ?? $a->condition,

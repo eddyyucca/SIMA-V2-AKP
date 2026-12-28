@@ -124,7 +124,7 @@ class Dashboard extends BaseDashboard
 
         $rows = collect($names)->map(fn ($n, $id) => ['key' => (string) $id, 'name' => $n, 'color' => self::DEPT_COLORS[$id % count(self::DEPT_COLORS)]] + ($groups[(string) $id] ?? ['count' => 0, 'value' => 0]))
             ->filter(fn ($r) => $r['count'] > 0)->values();
-        foreach (['nodept' => 'Pemegang tanpa department', 'none' => 'Belum dipegang (stok gudang)'] as $k => $label) {
+        foreach (['nodept' => 'Pemegang tanpa department', 'none' => 'Belum dipegang (stok ROOM SERVER)'] as $k => $label) {
             if (isset($groups[$k])) $rows->push(['key' => $k, 'name' => $label, 'color' => '#9ca3af'] + $groups[$k]);
         }
         // tiga kategori terbanyak (di seluruh baris) menjadi kolom rincian: mis. Laptop, Radio HT, Monitor
@@ -223,11 +223,11 @@ class Dashboard extends BaseDashboard
             ->merge(Component::whereColumn('qty_available', '<=', 'min_qty')->get()->map(fn ($i) => ['name' => $i->name, 'left' => $i->qty_available, 'min' => $i->min_qty, 'kind' => 'Komponen']))
             ->merge(Consumable::whereColumn('qty', '<=', 'min_qty')->get()->map(fn ($i) => ['name' => $i->name, 'left' => (float) $i->qty, 'min' => (float) $i->min_qty, 'kind' => 'Consumable']));
 
-        $activity = AssetAssignment::with(['asset', 'from', 'to'])->latest('assigned_at')->limit(8)->get()->map(fn ($a) => [
+        $activity = AssetAssignment::with(['asset', 'from', 'to', 'fromLocation', 'location'])->latest('assigned_at')->limit(8)->get()->map(fn ($a) => [
             'at' => $a->assigned_at,
             'icon' => $a->type,
             'title' => AssetAssignment::TYPES[$a->type] . ' · ' . ($a->asset?->asset_tag ?? '-'),
-            'sub' => ($a->from?->name ?? 'Gudang IT') . ' → ' . ($a->to?->name ?? 'Gudang IT'),
+            'sub' => $a->originName() . ' → ' . $a->destinationName(),
             'url' => $a->asset ? AssetResource::getUrl('view', ['record' => $a->asset]) : null,
         ])->merge(StockMovement::with(['stockable', 'employee', 'department'])->where('type', 'out')->latest('moved_at')->limit(8)->get()->map(fn ($m) => [
             'at' => $m->moved_at,

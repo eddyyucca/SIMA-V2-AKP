@@ -61,7 +61,7 @@ flowchart LR
     E -->|Hilang| I{{Hilang}}
     D --> H
     H --> J([Disposed])
-    K[Karyawan resign] -->|Offboarding| L[Aset dikembalikan<br/>ke gudang IT]
+    K[Karyawan resign] -->|Offboarding| L[Aset dikembalikan<br/>ke ROOM SERVER]
     L --> D
 ```
 

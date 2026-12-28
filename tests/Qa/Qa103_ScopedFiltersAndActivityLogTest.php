@@ -190,4 +190,20 @@ class Qa103_ScopedFiltersAndActivityLogTest extends QaTestCase
         $this->assertSame($before, $catatan['from']);
         $this->assertSame($asset->fresh()->notes, $catatan['to']);
     }
+
+    public function test_activity_log_modal_opens_on_every_module_that_offers_it(): void
+    {
+        $this->as($this->admin());
+        $modul = [
+            [ListAssets::class, Asset::where('ownership', 'owned')->firstOrFail()],
+            [\App\Filament\Resources\Categories\Pages\ManageCategories::class, Category::firstOrFail()],
+            [\App\Filament\Resources\Components\Pages\ManageComponents::class, \App\Models\Component::firstOrFail()],
+            [\App\Filament\Resources\Consumables\Pages\ManageConsumables::class, \App\Models\Consumable::firstOrFail()],
+        ];
+        foreach ($modul as [$halaman, $record]) {
+            Livewire::test($halaman)
+                ->mountAction(\Filament\Actions\Testing\TestAction::make('activity_log')->table($record))
+                ->assertMountedActionModalSee('Log perubahan');
+        }
+    }
 }

@@ -47,7 +47,7 @@ class DatabaseSeeder extends Seeder
         }
         $dept = collect(['IT', 'Finance', 'HRD', 'Operasional'])->mapWithKeys(fn ($n) => [$n => Department::create(['name' => $n])]);
         $loc = Location::create(['name' => 'Kantor Pusat', 'branch' => 'Pusat', 'address' => '-']);
-        Location::create(['name' => 'Gudang IT', 'branch' => 'Pusat']);
+        Location::create(['name' => 'ROOM SERVER', 'branch' => 'Pusat']);
         $ven = Vendor::create(['name' => 'PT Sumber Teknologi', 'contact_person' => 'Budi', 'phone' => '0811000000', 'email' => 'sales@sumbertek.test']);
 
         $emps = [];

@@ -96,7 +96,7 @@ class BulkDemoSeeder extends DemoDataSeeder
         ];
         // komposisi 55 aset baru (laptop dominan agar dashboard laptop L1–L4 terisi)
         $mix = ['Laptop' => 22, 'PC Desktop' => 5, 'Monitor' => 8, 'Printer' => 4, 'Perangkat Jaringan' => 5, 'Server' => 1, 'UPS' => 3, 'Smartphone' => 4, 'Tablet' => 3];
-        $locs = ['Kantor Pusat', 'Gudang IT', 'Ruang Server', 'Cabang Makassar', 'Cabang Palu'];
+        $locs = ['Kantor Pusat', 'ROOM SERVER', 'Ruang Server', 'Cabang Makassar', 'Cabang Palu'];
         $vens = ['PT Sumber Teknologi', 'CV Mitra Komputer', 'PT Global Network Indonesia'];
         $out = []; $n = 0;
         foreach ($mix as $c => $qty) {
@@ -124,7 +124,7 @@ class BulkDemoSeeder extends DemoDataSeeder
             $out[] = Asset::create([
                 'asset_tag' => Asset::generateTag(Category::find($cat[$c])), 'category_id' => $cat[$c], 'brand' => $b, 'model' => $m, 'serial_number' => 'OLD' . strtoupper(substr(md5("old$k$m"), 0, 9)),
                 'specs' => $sp . ' — usang', 'purchase_date' => $bought, 'vendor_id' => $ven['CV Mitra Komputer'], 'po_pr_no' => 'PO/' . $bought->format('Y/m') . '/' . str_pad((string) (50 + $k), 4, '0', STR_PAD_LEFT),
-                'purchase_price' => $pr, 'warranty_until' => $bought->copy()->addMonths(12), 'location_id' => $loc['Gudang IT'], 'status' => 'available', 'condition' => $k % 3 === 0 ? 'major_damage' : 'minor_damage',
+                'purchase_price' => $pr, 'warranty_until' => $bought->copy()->addMonths(12), 'location_id' => $loc['ROOM SERVER'], 'status' => 'available', 'condition' => $k % 3 === 0 ? 'major_damage' : 'minor_damage',
                 'created_at' => now()->subMonths(5),
             ]);
         }
@@ -198,7 +198,7 @@ class BulkDemoSeeder extends DemoDataSeeder
             try { $this->assets->transfer($a, $pool[($j * 3 + 1) % $pool->count()], ['condition' => 'good', 'assigned_at' => now()->subDays(mt_rand(1, 20)), 'signature_receiver' => $this->signature(), 'signature_it' => $this->signature(), 'notes' => 'Mutasi antar karyawan']); } catch (\Throwable $e) {}
         }
         foreach ($dep->slice(5, 4) as $a) {
-            try { $this->assets->checkin($a->fresh(), ['condition' => 'good', 'assigned_at' => now()->subDays(mt_rand(1, 10)), 'location_id' => $loc['Gudang IT'], 'signature_receiver' => $this->signature(), 'signature_it' => $this->signature(), 'notes' => 'Pengembalian ke gudang IT']); } catch (\Throwable $e) {}
+            try { $this->assets->checkin($a->fresh(), ['condition' => 'good', 'assigned_at' => now()->subDays(mt_rand(1, 10)), 'location_id' => $loc['ROOM SERVER'], 'signature_receiver' => $this->signature(), 'signature_it' => $this->signature(), 'notes' => 'Pengembalian ke ROOM SERVER']); } catch (\Throwable $e) {}
         }
         // beberapa dipinjam
         foreach (Asset::where('status', 'available')->whereHas('category', fn ($q) => $q->whereIn('name', ['Tablet', 'Laptop']))->where('purchase_date', '>', now()->subMonths(40))->take(3)->get() as $j => $a) {
@@ -265,7 +265,7 @@ class BulkDemoSeeder extends DemoDataSeeder
             ['Dock USB-C 8-in-1', 'Aksesoris', 12, 3, 780000], ['Laptop Bag 14"', 'Aksesoris', 25, 6, 210000], ['Kabel LAN Patchcord 3m', 'Kabel & Konektor', 80, 20, 28000], ['Kabel VGA 1.5m', 'Kabel & Konektor', 30, 6, 35000],
             ['Kabel DisplayPort 2m', 'Kabel & Konektor', 20, 5, 95000], ['Adaptor USB-C ke HDMI', 'Kabel & Konektor', 15, 4, 140000], ['Speaker USB Mini', 'Aksesoris', 10, 3, 120000], ['Stand Laptop Aluminium', 'Aksesoris', 18, 4, 175000]];
         foreach ($acc as $k => [$name, $c, $qty, $min, $price]) {
-            $o = Accessory::create(['name' => $name, 'category_id' => $cat[$c], 'brand_model' => explode(' ', $name)[0], 'qty_total' => 0, 'qty_available' => 0, 'min_qty' => $min, 'location_id' => $loc['Gudang IT'], 'unit_price' => $price, 'vendor_id' => $ven['Toko Aksesori Prima']]);
+            $o = Accessory::create(['name' => $name, 'category_id' => $cat[$c], 'brand_model' => explode(' ', $name)[0], 'qty_total' => 0, 'qty_available' => 0, 'min_qty' => $min, 'location_id' => $loc['ROOM SERVER'], 'unit_price' => $price, 'vendor_id' => $ven['Toko Aksesori Prima']]);
             $in = $this->stock->move($o, 'in', $qty, ['reason' => 'Pembelian', 'reference_no' => 'PO-2026-' . (200 + $k), 'vendor_id' => $ven['Toko Aksesori Prima'], 'unit_price' => $price, 'received_at' => now()->subDays(80 - $k)->toDateString(), 'moved_at' => now()->subDays(80 - $k)]);
             if ($k % 2 === 0) $attach($in, 'FAKTUR PEMBELIAN ' . $name);
             for ($j = 0; $j < 3; $j++) {
@@ -276,7 +276,7 @@ class BulkDemoSeeder extends DemoDataSeeder
             ['Kertas A3 80gsm', 'Kertas & Label', 'rim', 20, 5, 105000], ['Kertas F4 70gsm', 'Kertas & Label', 'rim', 40, 10, 48000], ['Label Stiker Aset 33x15', 'Kertas & Label', 'roll', 30, 8, 42000], ['Cleaning Kit Laptop', 'Kertas & Label', 'set', 15, 4, 35000],
             ['Toner HP 79A (CF279A)', 'Tinta & Toner', 'pcs', 6, 2, 1250000], ['Ribbon Label Brother TZe-251', 'Kertas & Label', 'roll', 25, 6, 185000], ['Isolasi Kabel (Cable Ties) 200 pcs', 'Kertas & Label', 'pack', 30, 8, 22000], ['Tisu Pembersih Layar', 'Kertas & Label', 'pack', 24, 6, 18000]];
         foreach ($con as $k => [$name, $c, $unit, $qty, $min, $price]) {
-            $o = Consumable::create(['name' => $name, 'category_id' => $cat[$c], 'unit' => $unit, 'compatible_with' => 'Umum', 'qty' => 0, 'min_qty' => $min, 'location_id' => $loc['Gudang IT'], 'unit_price' => $price, 'vendor_id' => $ven['Toko Sinar Jaya Printer']]);
+            $o = Consumable::create(['name' => $name, 'category_id' => $cat[$c], 'unit' => $unit, 'compatible_with' => 'Umum', 'qty' => 0, 'min_qty' => $min, 'location_id' => $loc['ROOM SERVER'], 'unit_price' => $price, 'vendor_id' => $ven['Toko Sinar Jaya Printer']]);
             $in = $this->stock->move($o, 'in', $qty, ['reason' => 'Pembelian', 'reference_no' => 'PO-2026-' . (240 + $k), 'vendor_id' => $ven['Toko Sinar Jaya Printer'], 'unit_price' => $price, 'received_at' => now()->subDays(70 - $k)->toDateString(), 'moved_at' => now()->subDays(70 - $k)]);
             if ($k % 2 === 1) $attach($in, 'FAKTUR PEMBELIAN ' . $name);
             for ($j = 0; $j < 3; $j++) {
@@ -288,7 +288,7 @@ class BulkDemoSeeder extends DemoDataSeeder
             ['Baterai Laptop Dell Latitude', 'Sparepart', 'Original 54Wh', 4, 1, 1450000], ['Baterai Laptop HP ProBook', 'Sparepart', 'Original 45Wh', 4, 1, 1150000], ['Charger Laptop Lenovo 65W', 'Sparepart', 'USB-C 65W', 8, 2, 420000],
             ['Kipas Laptop Universal', 'Sparepart', 'Cooling fan', 6, 2, 180000], ['Keyboard Laptop ThinkPad', 'Sparepart', 'Layout US', 5, 2, 520000], ['Thermal Paste Arctic MX-4', 'Sparepart', '4g', 10, 3, 85000]];
         foreach ($cmp as $k => [$name, $c, $spec, $qty, $min, $price]) {
-            $o = Component::create(['name' => $name, 'category_id' => $cat[$c], 'specs' => $spec, 'qty_total' => 0, 'qty_available' => 0, 'min_qty' => $min, 'location_id' => $loc['Gudang IT'], 'price' => $price, 'vendor_id' => $ven['CV Mitra Komputer'], 'warranty_until' => now()->addMonths(12)]);
+            $o = Component::create(['name' => $name, 'category_id' => $cat[$c], 'specs' => $spec, 'qty_total' => 0, 'qty_available' => 0, 'min_qty' => $min, 'location_id' => $loc['ROOM SERVER'], 'price' => $price, 'vendor_id' => $ven['CV Mitra Komputer'], 'warranty_until' => now()->addMonths(12)]);
             $in = $this->stock->move($o, 'in', $qty, ['reason' => 'Pembelian', 'reference_no' => 'PO-2026-' . (280 + $k), 'vendor_id' => $ven['CV Mitra Komputer'], 'unit_price' => $price, 'received_at' => now()->subDays(55 - $k)->toDateString(), 'moved_at' => now()->subDays(55 - $k)]);
             if ($k % 2 === 0) $attach($in, 'FAKTUR PEMBELIAN ' . $name);
         }
@@ -314,7 +314,7 @@ class BulkDemoSeeder extends DemoDataSeeder
     private function ipBulk($loc): void
     {
         $names = ['Switch Gudang', 'AP Ruang Rapat', 'AP Lantai 2', 'Router Backup', 'Printer Network HP', 'NAS Backup', 'Server Aplikasi', 'Server Database', 'CCTV NVR Pusat', 'Firewall Utama', 'Switch Server', 'UPS Monitor'];
-        $locs = ['Kantor Pusat', 'Gudang IT', 'Ruang Server', 'Cabang Makassar', 'Cabang Palu'];
+        $locs = ['Kantor Pusat', 'ROOM SERVER', 'Ruang Server', 'Cabang Makassar', 'Cabang Palu'];
         foreach ($names as $k => $n) {
             \App\Models\IpAddress::updateOrCreate(['ip_address' => '192.168.' . (20 + $k % 5) . '.' . (10 + $k)], ['device_name' => $n, 'username' => 'admin', 'password' => 'Demo-' . substr(md5("ipb$k"), 0, 10), 'location_id' => $loc[$locs[$k % 5]] ?? null, 'notes' => $k % 4 === 0 ? 'Perangkat penting — jangan di-restart jam kerja' : null]);
         }

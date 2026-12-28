@@ -36,7 +36,7 @@ class RepairResource extends Resource
     {
         return $schema->components([
             Select::make('asset_id')->label('Aset')->required()->searchable()
-                ->options(fn () => Asset::active()->get()->mapWithKeys(fn ($a) => [$a->id => "{$a->asset_tag} — {$a->brand} {$a->model}"])),
+                ->options(fn () => Asset::pickerOptions(Asset::active())),
             Select::make('reported_by')->label('Dilaporkan oleh')->searchable()->options(fn () => Employee::optionsWithNik()),
             Textarea::make('issue')->label('Kerusakan')->required(),
         ]);

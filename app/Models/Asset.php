@@ -201,6 +201,30 @@ class Asset extends Model
         return $out ?: null;
     }
 
+    /** Keterangan singkat keberadaan aset: "Tersedia di ROOM SERVER", "Dipakai: Budi", "Dipakai di GEREJA", "Dalam Perbaikan (pemegang: Budi)". */
+    public function statusNote(): string
+    {
+        if ($this->parent) return 'Terpasang di ' . $this->parent->asset_tag;
+        $status = self::STATUSES[$this->status] ?? $this->status;
+        if (in_array($this->status, ['deployed', 'borrowed'], true) && $this->employee) return "{$status}: {$this->employee->name}";
+        if (in_array($this->status, ['available', 'deployed', 'borrowed'], true)) return $status . ($this->location ? ' di ' . $this->location->name : '');
+        return $status . ($this->employee ? " (pemegang: {$this->employee->name})" : '');
+    }
+
+    /** Teks aset di semua kotak pilihan: kode, merek & model, lalu keterangannya. */
+    public function optionLabel(): string
+    {
+        return implode(' — ', array_filter([$this->asset_tag, trim("{$this->brand} {$this->model}")])) . ' · ' . $this->statusNote();
+    }
+
+    /** Pilihan aset [id => label] untuk formulir, urut kode aset. @return array<int, string> */
+    public static function pickerOptions(?\Illuminate\Database\Eloquent\Builder $query = null): array
+    {
+        return ($query ?? static::query())->with(['employee:id,name', 'location:id,name', 'parent:id,asset_tag'])->orderBy('asset_tag')
+            ->get(['id', 'asset_tag', 'brand', 'model', 'status', 'employee_id', 'location_id', 'parent_asset_id'])
+            ->mapWithKeys(fn (Asset $a) => [$a->id => $a->optionLabel()])->all();
+    }
+
     public function scopeActive($q) { return $q->whereNotIn('status', self::INACTIVE); }
     public function isRental(): bool { return $this->ownership === 'rental'; }
 

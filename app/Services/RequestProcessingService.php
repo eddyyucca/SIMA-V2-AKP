@@ -120,7 +120,7 @@ class RequestProcessingService
         return $n;
     }
 
-    /** Aset yang dipinjamkan lewat request ini dikembalikan ke gudang IT (status Tersedia). Aset yang sudah berpindah tangan dilewati. @return list<string> peringatan */
+    /** Aset yang dipinjamkan lewat request ini dikembalikan ke ROOM SERVER (status Tersedia). Aset yang sudah berpindah tangan dilewati. @return list<string> peringatan */
     public function release(ITRequest $r): array
     {
         $r = $r->fresh();

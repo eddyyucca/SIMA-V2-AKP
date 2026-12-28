@@ -133,7 +133,7 @@ class AccessoryBastDocument
 
     /**
      * Dokumen pemasangan komponen: pelaksana (IT), data aset, pemegang / peminta, daftar komponen dipasang & dilepas,
-     * dan perubahan spesifikasi (sebelum -> sesudah). Aset tanpa pemegang tercatat sebagai stok gudang IT.
+     * dan perubahan spesifikasi (sebelum -> sesudah). Aset tanpa pemegang tercatat sebagai stok ROOM SERVER.
      */
     private static function buildInstall(AccessoryHandover $h): array
     {
@@ -154,7 +154,7 @@ class AccessoryBastDocument
         ];
         $holderRows = $holder
             ? [['Pemegang aset', self::cut(implode(' · ', array_filter([$holder['name'], $holder['nik'], $holder['position'], $holder['dept']])), 100), true]]
-            : [['Pemegang aset', 'Belum ada pemegang (stok gudang IT)', false]];
+            : [['Pemegang aset', 'Belum ada pemegang (stok ROOM SERVER)', false]];
         if ($pic) $holderRows[] = ['Peminta', self::cut($pic['name'] . ' · ' . $pic['nik'] . ' · ' . $pic['position'], 100), true];
         $holderRows[] = ['Alasan', $h->reason ?: '-', false];
 
@@ -206,7 +206,7 @@ class AccessoryBastDocument
             ['Serial number', self::cut($a?->serial_number ?: '-', 50), false],
             ['Kategori / Lokasi', self::cut(($a?->category?->name ?: '-') . ' / ' . ($a?->location?->name ?: '-'), 90), true],
             $holder ? ['Pemegang', self::cut(implode(' · ', array_filter([$holder['name'], $holder['nik'], $holder['position'], $holder['dept']])), 100), true]
-                    : ['Pemegang', 'Belum ada pemegang (stok gudang IT)', false],
+                    : ['Pemegang', 'Belum ada pemegang (stok ROOM SERVER)', false],
         ];
         if ($pic) $rows[] = ['Peminta / PIC', self::cut($pic['name'] . ' · ' . $pic['nik'] . ' · ' . $pic['position'], 100), true];
         $rows[] = ['Alasan', $h->reason ?: '-', false];

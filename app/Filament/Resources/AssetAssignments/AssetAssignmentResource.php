@@ -27,15 +27,18 @@ class AssetAssignmentResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->modifyQueryUsing(fn ($query) => $query->with(['asset', 'from', 'to', 'location', 'creator', 'bastFiles']))->columns([
+        return $table->modifyQueryUsing(fn ($query) => $query->with(['asset', 'from', 'to', 'fromLocation', 'location', 'creator', 'bastFiles']))->columns([
             TextColumn::make('bast_number')->label('No. BAST')->searchable()->sortable()
                 ->state(fn ($record) => $record->hasDocument() ? $record->bast_number : null)->placeholder('Tanpa BAST'),
             TextColumn::make('assigned_at')->label('Tanggal')->dateTime('d/m/Y H:i')->sortable(),
             TextColumn::make('type')->label('Jenis')->badge()->formatStateUsing(fn ($state) => AssetAssignment::TYPES[$state]),
             TextColumn::make('asset.asset_tag')->label('Aset')->searchable(['asset_tag', 'serial_number']),
-            TextColumn::make('from.name')->label('Dari')->placeholder('Gudang IT')->searchable(['name', 'nik']),
-            TextColumn::make('to.name')->label('Kepada')->placeholder('Gudang IT')->searchable(['name', 'nik'])
-                ->state(fn ($record) => $record->to?->name ?? ($record->type === 'checkout' && $record->location ? 'Lokasi: ' . $record->location->name : null)),
+            TextColumn::make('from.name')->label('Dari')->state(fn ($record) => $record->originName())
+                ->searchable(query: fn ($query, string $search) => $query
+                    ->whereHas('from', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('nik', 'like', "%{$search}%")))
+                    ->orWhereHas('fromLocation', fn ($q) => $q->where('name', 'like', "%{$search}%"))),
+            TextColumn::make('to.name')->label('Kepada')->searchable(['name', 'nik'])
+                ->state(fn ($record) => $record->destinationName()),
             TextColumn::make('location.name')->label('Lokasi')->placeholder('-')->searchable()->toggleable(),
             TextColumn::make('condition')->label('Kondisi')->formatStateUsing(fn ($state) => Asset::CONDITIONS[$state] ?? $state),
             TextColumn::make('creator.name')->label('Dicatat oleh')->toggleable(),

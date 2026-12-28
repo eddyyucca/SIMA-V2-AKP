@@ -295,7 +295,7 @@ class ViewAsset extends ViewRecord
                 ->visible(fn () => $this->can() && ($this->record->employee_id || $this->record->isPlacedAtLocation()))
                 ->modalDescription('Pengembalian hanya dicatat di riwayat pemegang, tanpa dokumen BAST.')
                 ->schema(fn () => $this->handoverFields(false, 'Pengembali', false, false))
-                ->fillForm(fn () => ['condition' => $this->record->condition, 'location_id' => $this->record->location_id])
+                ->fillForm(fn () => ['condition' => $this->record->condition, 'location_id' => $this->record->employee_id ? $this->record->location_id : Location::stockId()])
                 ->action(function (array $data, Action $action) {
                     Ui::run(fn () => app(AssetService::class)->checkin($this->record, $data), 'Pengembalian dicatat di riwayat', $action);
                     $this->record->refresh();

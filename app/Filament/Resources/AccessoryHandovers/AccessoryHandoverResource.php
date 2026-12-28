@@ -80,7 +80,7 @@ class AccessoryHandoverResource extends Resource
             Select::make('location_id')->label('Lokasi tujuan')->searchable()->native(false)->options(fn () => Location::orderBy('name')->pluck('name', 'id'))
                 ->visible(fn (Get $get) => $get('target_type') === 'location')->required(fn (Get $get) => $get('target_type') === 'location')->live(),
             Select::make('asset_id')->label('Perangkat tujuan')->searchable()->native(false)
-                ->options(fn () => Asset::orderBy('asset_tag')->get()->mapWithKeys(fn ($a) => [$a->id => "{$a->asset_tag} — {$a->brand} {$a->model}"])->all())
+                ->options(fn () => Asset::pickerOptions())
                 ->visible(fn (Get $get) => $get('target_type') === 'asset')->required(fn (Get $get) => $get('target_type') === 'asset')->live(),
             Select::make('employee_id')->searchable()->live()
                 ->label(fn (Get $get) => ($get('target_type') ?? 'employee') !== 'employee' ? (($get('type') ?? 'checkout') === 'return' ? 'PIC yang menyerahkan (opsional)' : 'PIC penerima (opsional)') : 'Karyawan')

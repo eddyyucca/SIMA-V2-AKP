@@ -112,7 +112,7 @@ class Qa43_ComponentInstallBackfillTest extends QaTestCase
         $this->assertCount(AccessoryHandover::where('type', 'install')->count(), AccessoryHandover::where('type', 'install')->pluck('bast_number')->unique());
 
         // pemegang aset saat itu
-        $this->assertNull($d0->employee_id);                                                     // sebelum diserahkan: gudang IT
+        $this->assertNull($d0->employee_id);                                                     // sebelum diserahkan: ROOM SERVER
         $this->assertSame($e1->id, $d12->employee_id);                                           // saat dipegang e1
         $this->assertSame($e1->id, $d4->employee_id);
         $this->assertNull($d3->employee_id);                                                     // setelah dikembalikan ke gudang
@@ -139,7 +139,7 @@ class Qa43_ComponentInstallBackfillTest extends QaTestCase
         $h = AccessoryHandoverItem::where('stock_movement_id', $m->id)->firstOrFail()->handover;
 
         $html = view('pdf.accessory-bast', ['d' => AccessoryBastDocument::build($h->fresh())])->render();
-        foreach (['BUKTI PEMASANGAN KOMPONEN ASET', $a->asset_tag, 'RAM Susulan QA43', 'Dipasang', 'Belum ada pemegang (stok gudang IT)', 'Dokumen susulan', '02-11-2026'] as $n) $this->assertStringContainsString($n, $html, $n);
+        foreach (['BUKTI PEMASANGAN KOMPONEN ASET', $a->asset_tag, 'RAM Susulan QA43', 'Dipasang', 'Belum ada pemegang (stok ROOM SERVER)', 'Dokumen susulan', '02-11-2026'] as $n) $this->assertStringContainsString($n, $html, $n);
         $this->assertSame(1, preg_match_all('#/Type\s*/Page[^s]#', AccessoryBastDocument::pdf($h->fresh())->output()));
         $this->get(route('accessory-bast.view', $h))->assertOk();
 

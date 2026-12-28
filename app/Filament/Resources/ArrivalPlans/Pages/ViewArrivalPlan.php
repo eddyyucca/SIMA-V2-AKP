@@ -30,8 +30,7 @@ class ViewArrivalPlan extends ViewRecord
     /** Aset yang masih bebas: tersedia, tanpa pemegang, belum dicadangkan siapa pun. */
     public function assetOptions(): array
     {
-        return Asset::with('location')->where('status', 'available')->whereNull('employee_id')->whereDoesntHave('reservationItem')->orderBy('asset_tag')->get()
-            ->mapWithKeys(fn ($a) => [$a->id => "{$a->asset_tag} — {$a->brand} {$a->model}" . ($a->location ? " ({$a->location->name})" : '')])->all();
+        return Asset::pickerOptions(Asset::where('status', 'available')->whereNull('employee_id')->whereDoesntHave('reservationItem'));
     }
 
     public function accessoryOptions(): array

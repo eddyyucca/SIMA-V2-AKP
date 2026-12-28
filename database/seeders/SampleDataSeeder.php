@@ -190,7 +190,7 @@ class SampleDataSeeder extends Seeder
         $vendors = $ven->values()->all(); $svc = app(AccessoryHandoverService::class); $out = [];
         for ($i = 0; $i < 50; $i++) {
             $a = Accessory::create(['name' => $names[$i % count($names)] . ' ' . ['A', 'B', 'C', 'D'][intdiv($i, count($names)) % 4] . str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT), 'category_id' => $cat[$i % $cat->count()]->id,
-                'brand_model' => ['Logitech', 'Ugreen', 'Baseus', 'Orico', 'Sandisk'][$i % 5] . ' contoh', 'qty_total' => 0, 'qty_available' => 0, 'min_qty' => mt_rand(2, 8), 'location_id' => $loc['Gudang IT'] ?? $loc->first(),
+                'brand_model' => ['Logitech', 'Ugreen', 'Baseus', 'Orico', 'Sandisk'][$i % 5] . ' contoh', 'qty_total' => 0, 'qty_available' => 0, 'min_qty' => mt_rand(2, 8), 'location_id' => $loc['ROOM SERVER'] ?? $loc->first(),
                 'unit_price' => mt_rand(4, 90) * 10000, 'vendor_id' => $vendors[$i % count($vendors)]]);
             $this->stock->move($a, 'in', mt_rand(15, 60), ['vendor_id' => $a->vendor_id, 'unit_price' => (float) $a->unit_price, 'received_at' => now()->subDays(mt_rand(30, 120))->toDateString(), 'reference_no' => 'PO-SMP-' . (100 + $i), 'reason' => 'Pembelian']);
             if ($i % 3 === 0) $this->stock->move($a, 'in', mt_rand(5, 20), ['vendor_id' => $vendors[($i + 2) % count($vendors)], 'unit_price' => (float) $a->unit_price + mt_rand(-2, 4) * 5000, 'received_at' => now()->subDays(mt_rand(1, 25))->toDateString(), 'reference_no' => 'PO-SMP-' . (300 + $i), 'reason' => 'Pembelian']);
@@ -217,7 +217,7 @@ class SampleDataSeeder extends Seeder
         for ($i = 0; $i < 50; $i++) {
             [$n, $u] = $items[$i % count($items)];
             $c = Consumable::create(['name' => $n . ' #' . str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT), 'category_id' => $cat[$i % $cat->count()]->id, 'unit' => $u, 'compatible_with' => 'Printer kantor (contoh)', 'qty' => 0, 'min_qty' => mt_rand(3, 10),
-                'location_id' => $loc['Gudang IT'] ?? $loc->first(), 'unit_price' => mt_rand(2, 80) * 5000, 'vendor_id' => $vendors[$i % count($vendors)]]);
+                'location_id' => $loc['ROOM SERVER'] ?? $loc->first(), 'unit_price' => mt_rand(2, 80) * 5000, 'vendor_id' => $vendors[$i % count($vendors)]]);
             $this->stock->move($c, 'in', mt_rand(20, 80), ['vendor_id' => $c->vendor_id, 'unit_price' => (float) $c->unit_price, 'received_at' => now()->subDays(mt_rand(20, 100))->toDateString(), 'reference_no' => 'PO-CSM-' . (100 + $i), 'reason' => 'Pembelian']);
             $out[] = $c->fresh();
         }
@@ -238,7 +238,7 @@ class SampleDataSeeder extends Seeder
         for ($i = 0; $i < 50; $i++) {
             [$n, $p] = $items[$i % count($items)];
             $c = Component::create(['name' => $n . ' (' . ['Kingston', 'Samsung', 'Crucial', 'WD', 'Generic'][$i % 5] . ') #' . ($i + 1), 'category_id' => $cat[$i % $cat->count()]->id, 'specs' => 'Komponen contoh untuk upgrade / perbaikan', 'qty_total' => 0, 'qty_available' => 0,
-                'min_qty' => mt_rand(1, 3), 'location_id' => $loc['Gudang IT'] ?? $loc->first(), 'price' => $p, 'vendor_id' => $vendors[$i % count($vendors)], 'warranty_until' => now()->addMonths(mt_rand(6, 36))]);
+                'min_qty' => mt_rand(1, 3), 'location_id' => $loc['ROOM SERVER'] ?? $loc->first(), 'price' => $p, 'vendor_id' => $vendors[$i % count($vendors)], 'warranty_until' => now()->addMonths(mt_rand(6, 36))]);
             $this->stock->move($c, 'in', mt_rand(5, 20), ['vendor_id' => $c->vendor_id, 'unit_price' => (float) $p, 'received_at' => now()->subDays(mt_rand(20, 90))->toDateString(), 'reference_no' => 'PO-CMP-' . (100 + $i), 'reason' => 'Pembelian']);
             $out[] = $c->fresh();
         }
@@ -297,7 +297,7 @@ class SampleDataSeeder extends Seeder
                 'analisa' => $type === 'BAK' ? 'Kerusakan akibat benturan (contoh)' : null, 'rekomendasi' => $type === 'BAK' ? 'Perbaikan / penggantian (contoh)' : null, 'created_at' => $when, 'updated_at' => $when]);
             // pencocokan oleh tim IT
             if ($type === 'ITR' && in_array($status, ['Approved', 'In Progress', 'Completed'], true)) {
-                $svc->save($r, [], $e->id, [['kind' => 'accessory', 'item_id' => $acc[$i % 50]->id, 'qty' => 1, 'note' => 'Dari gudang IT']]);
+                $svc->save($r, [], $e->id, [['kind' => 'accessory', 'item_id' => $acc[$i % 50]->id, 'qty' => 1, 'note' => 'Dari ROOM SERVER']]);
             } elseif ($type === 'PEMINJAMAN_ASET' && in_array($status, ['Approved', 'In Progress'], true) && isset($borrowPool[$bp])) {
                 $svc->save($r, [], $e->id, [['kind' => 'asset', 'item_id' => $borrowPool[$bp]->id, 'qty' => 1]]);
                 try { $svc->borrow($r->fresh()); } catch (\Throwable $x) { $this->command?->warn('Peminjaman dilewati: ' . $x->getMessage()); }

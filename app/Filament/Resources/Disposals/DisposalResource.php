@@ -44,7 +44,7 @@ class DisposalResource extends Resource
     {
         return $schema->components([
             Select::make('asset_id')->label('Aset')->required()->searchable()
-                ->options(fn () => Asset::active()->where('ownership', 'owned')->get()->mapWithKeys(fn ($a) => [$a->id => "{$a->asset_tag} — {$a->brand} {$a->model}"])),
+                ->options(fn () => Asset::pickerOptions(Asset::active()->where('ownership', 'owned'))),
             Textarea::make('reason')->label('Alasan')->required(),
             self::documentField(),
         ]);

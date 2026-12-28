@@ -18,7 +18,7 @@ use Filament\Support\Icons\Heroicon;
 /**
  * Pasang / lepas komponen pada aset (mis. user minta upgrade RAM): satu form untuk semua pintu masuk (menu Komponen, tombol header
  * Komponen, halaman Aset). Hasilnya dokumen "Bukti Pemasangan Komponen Aset" yang bisa dicetak, ditandatangani, dan diarsipkan.
- * Aset yang belum punya pemegang (stok gudang IT) juga bisa dipasangi komponen.
+ * Aset yang belum punya pemegang (stok ROOM SERVER) juga bisa dipasangi komponen.
  */
 class ComponentInstallAction
 {
@@ -27,9 +27,7 @@ class ComponentInstallAction
     /** Aset yang bisa dimodifikasi, dengan pemegang saat ini pada labelnya. */
     public static function assetOptions(): array
     {
-        return Asset::active()->where('status', '!=', 'lost')->with('employee')->orderBy('asset_tag')->get()->mapWithKeys(fn (Asset $a) => [
-            $a->id => "{$a->asset_tag} — {$a->brand} {$a->model} · " . ($a->employee ? 'dipakai ' . $a->employee->name : 'belum ada pemegang (' . (Asset::STATUSES[$a->status] ?? $a->status) . ')'),
-        ])->all();
+        return Asset::pickerOptions(Asset::active()->where('status', '!=', 'lost'));
     }
 
     public static function componentOptions(): array
@@ -43,7 +41,7 @@ class ComponentInstallAction
     {
         $a = $assetId ? Asset::with('employee')->find($assetId) : null;
         if (! $a) return null;
-        $who = $a->employee ? 'Pemegang: ' . $a->employee->name : 'Belum ada pemegang — komponen dipasang sebagai persiapan di stok gudang IT';
+        $who = $a->employee ? 'Pemegang: ' . $a->employee->name : 'Belum ada pemegang — komponen dipasang sebagai persiapan di stok ROOM SERVER';
         $inst = $a->installedComponents()->map(fn ($r) => $r['component']?->name . ' ×' . (int) $r['qty'])->implode(', ');
         return $who . ' · Terpasang: ' . ($inst ?: 'belum ada');
     }

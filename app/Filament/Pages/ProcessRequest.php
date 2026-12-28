@@ -83,14 +83,12 @@ class ProcessRequest extends Page
         $own = collect($this->links)->where('kind', $kind)->pluck('item_id')->filter()->all();
         if ($kind === 'asset' && in_array($this->record()->type, ['BAK', 'TICKET_SISTEM'], true)) {
             // laporan kerusakan: aset yang dipegang pelapor (bukan hanya yang Tersedia), ditambah yang sudah ditautkan
-            return Asset::query()->where(fn ($q) => $q->when($this->employeeId, fn ($w) => $w->where('employee_id', $this->employeeId))->orWhereIn('id', $own))
-                ->whereNotIn('status', Asset::INACTIVE)->orderBy('asset_tag')->get()
-                ->mapWithKeys(fn ($a) => [$a->id => $a->asset_tag . ' — ' . trim($a->brand . ' ' . $a->model) . ' (' . (Asset::STATUSES[$a->status] ?? $a->status) . ')'])->all();
+            return Asset::pickerOptions(Asset::query()->where(fn ($q) => $q->when($this->employeeId, fn ($w) => $w->where('employee_id', $this->employeeId))->orWhereIn('id', $own))
+                ->whereNotIn('status', Asset::INACTIVE));
         }
         return match ($kind) {
-            'asset' => Asset::query()->where(fn ($q) => $q->where(fn ($w) => $w->where('status', 'available')->whereNull('employee_id')
-                    ->whereNotIn('id', ArrivalPlanItem::whereIn('status', ArrivalPlanItem::RESERVING)->whereNotNull('asset_id')->pluck('asset_id')))->orWhereIn('id', $own))
-                ->orderBy('asset_tag')->get()->mapWithKeys(fn ($a) => [$a->id => $a->asset_tag . ' — ' . trim($a->brand . ' ' . $a->model) . ' (' . (Asset::STATUSES[$a->status] ?? $a->status) . ')'])->all(),
+            'asset' => Asset::pickerOptions(Asset::query()->where(fn ($q) => $q->where(fn ($w) => $w->where('status', 'available')->whereNull('employee_id')
+                    ->whereNotIn('id', ArrivalPlanItem::whereIn('status', ArrivalPlanItem::RESERVING)->whereNotNull('asset_id')->pluck('asset_id')))->orWhereIn('id', $own))),
             'accessory' => Accessory::orderBy('name')->get()->mapWithKeys(fn ($i) => [$i->id => $i->code . ' — ' . $i->name . ' (stok ' . $i->qty_available . ')'])->all(),
             'consumable' => Consumable::orderBy('name')->get()->mapWithKeys(fn ($i) => [$i->id => $i->code . ' — ' . $i->name . ' (stok ' . (float) $i->qty . ' ' . $i->unit . ')'])->all(),
             'component' => Component::orderBy('name')->get()->mapWithKeys(fn ($i) => [$i->id => $i->code . ' — ' . $i->name . ' (stok ' . $i->qty_available . ')'])->all(),

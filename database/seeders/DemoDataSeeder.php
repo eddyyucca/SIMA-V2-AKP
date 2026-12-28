@@ -79,7 +79,7 @@ class DemoDataSeeder extends Seeder
             ->mapWithKeys(fn ($n) => [$n => Department::firstOrCreate(['name' => $n])]);
         $loc = collect([
             ['Kantor Pusat', 'Pusat', 'Jl. Sam Ratulangi No. 10, Makassar'],
-            ['Gudang IT', 'Pusat', 'Lantai 1, Kantor Pusat'],
+            ['ROOM SERVER', 'Pusat', 'Lantai 1, Kantor Pusat'],
             ['Ruang Server', 'Pusat', 'Lantai 2, Kantor Pusat'],
             ['Cabang Makassar', 'Makassar', 'Jl. Pettarani No. 22, Makassar'],
             ['Cabang Palu', 'Palu', 'Jl. Hasanuddin No. 5, Palu'],
@@ -170,8 +170,8 @@ class DemoDataSeeder extends Seeder
             ['Smartphone', 'Xiaomi', 'Redmi Note 13', 3200000, 4, 12, 'Kantor Pusat', 'CV Mitra Komputer', '8/256GB'],
             ['Tablet', 'Samsung', 'Galaxy Tab A9+', 3900000, 3, 12, 'Kantor Pusat', 'CV Mitra Komputer', '11", 4/64GB'],
             // untuk skenario disposal & perbaikan
-            ['Laptop', 'Acer', 'Aspire 4741', 5500000, 60, 12, 'Gudang IT', 'CV Mitra Komputer', 'Intel Core i3 gen-1, RAM 2GB — sudah usang'],
-            ['Monitor', 'Philips', '193V5 19"', 1100000, 48, 12, 'Gudang IT', 'CV Mitra Komputer', 'LCD 19" — panel bergaris'],
+            ['Laptop', 'Acer', 'Aspire 4741', 5500000, 60, 12, 'ROOM SERVER', 'CV Mitra Komputer', 'Intel Core i3 gen-1, RAM 2GB — sudah usang'],
+            ['Monitor', 'Philips', '193V5 19"', 1100000, 48, 12, 'ROOM SERVER', 'CV Mitra Komputer', 'LCD 19" — panel bergaris'],
         ];
         $colors = ['Laptop' => [37, 99, 235], 'PC Desktop' => [79, 70, 229], 'Monitor' => [8, 145, 178], 'Printer' => [217, 119, 6], 'Perangkat Jaringan' => [5, 150, 105],
             'Server' => [190, 24, 93], 'UPS' => [101, 163, 13], 'Smartphone' => [124, 58, 237], 'Tablet' => [234, 88, 12]];
@@ -200,7 +200,7 @@ class DemoDataSeeder extends Seeder
             ['Laptop', 'Dell', 'Latitude 5440 (Sewa)', 700000, 1400000, 5, 600, 'Kantor Pusat', 'KTR-RNT-2026-002'],
             ['Printer', 'Ricoh', 'MP 2014 Multifungsi (Sewa)', 1200000, 2400000, 10, 12, 'Kantor Pusat', 'KTR-RNT-2026-003'],
             ['Laptop', 'HP', 'EliteBook 840 (Sewa)', 750000, 1500000, 13, -20, 'Cabang Makassar', 'KTR-RNT-2025-014'],
-            ['Laptop', 'Asus', 'ExpertBook B5 (Sewa)', 600000, 1200000, 14, -60, 'Gudang IT', 'KTR-RNT-2025-009'],
+            ['Laptop', 'Asus', 'ExpertBook B5 (Sewa)', 600000, 1200000, 14, -60, 'ROOM SERVER', 'KTR-RNT-2025-009'],
         ] as $k => [$c, $brand, $model, $monthly, $deposit, $startAgo, $endIn, $l, $contract]) {
             $this->rentals[] = Asset::create([
                 'asset_tag' => Asset::generateTag($cat[$c]), 'category_id' => $cat[$c]->id, 'brand' => $brand, 'model' => $model,
@@ -319,7 +319,7 @@ class DemoDataSeeder extends Seeder
         $this->assets->transfer($a[9], $e['Rudi Hartono'], ['condition' => 'good', 'assigned_at' => now()->subDays(10), 'signature_receiver' => $this->signature(), 'signature_it' => $this->signature()]);
         $this->assets->transfer($a[17], $e['Tania Basri'], ['condition' => 'good', 'assigned_at' => now()->subDays(5), 'signature_receiver' => $this->signature(), 'signature_it' => $this->signature()]);
         // pengembalian: monitor 14 kembali dari Siti dengan lecet ringan
-        $this->assets->checkin($a[14], ['condition' => 'minor_damage', 'assigned_at' => now()->subDays(3), 'location_id' => $loc['Gudang IT']->id, 'notes' => 'Bezel lecet', 'signature_receiver' => $this->signature(), 'signature_it' => $this->signature()]);
+        $this->assets->checkin($a[14], ['condition' => 'minor_damage', 'assigned_at' => now()->subDays(3), 'location_id' => $loc['ROOM SERVER']->id, 'notes' => 'Bezel lecet', 'signature_receiver' => $this->signature(), 'signature_it' => $this->signature()]);
         // aset hilang
         $a[32]->update(['status' => 'lost', 'notes' => 'Dilaporkan hilang saat dinas luar kota']);
     }
@@ -354,7 +354,7 @@ class DemoDataSeeder extends Seeder
         $objs = [];
         foreach ($defs as $i => [$name, $c, $bm, $qty, $min, $price]) {
             $acc = Accessory::create(['name' => $name, 'category_id' => $cat[$c]->id, 'brand_model' => $bm, 'qty_total' => 0, 'qty_available' => 0, 'min_qty' => $min,
-                'location_id' => $loc['Gudang IT']->id, 'unit_price' => $price, 'vendor_id' => $ven['CV Mitra Komputer']->id]);
+                'location_id' => $loc['ROOM SERVER']->id, 'unit_price' => $price, 'vendor_id' => $ven['CV Mitra Komputer']->id]);
             $this->stock->move($acc, 'in', $qty, ['reason' => 'Pembelian', 'notes' => 'Stok awal', 'moved_at' => now()->subDays(90)]);
             $objs[$i] = $acc;
         }
@@ -392,7 +392,7 @@ class DemoDataSeeder extends Seeder
         $objs = [];
         foreach ($defs as $i => [$name, $c, $unit, $compat, $qty, $min, $price]) {
             $co = Consumable::create(['name' => $name, 'category_id' => $cat[$c]->id, 'unit' => $unit, 'compatible_with' => $compat, 'qty' => 0, 'min_qty' => $min,
-                'location_id' => $loc['Gudang IT']->id, 'unit_price' => $price, 'vendor_id' => $ven['Toko Sinar Jaya Printer']->id]);
+                'location_id' => $loc['ROOM SERVER']->id, 'unit_price' => $price, 'vendor_id' => $ven['Toko Sinar Jaya Printer']->id]);
             $this->stock->move($co, 'in', $qty, ['reason' => 'Pembelian', 'notes' => 'Stok awal', 'moved_at' => now()->subDays(100)]);
             $objs[$i] = $co;
         }
@@ -425,7 +425,7 @@ class DemoDataSeeder extends Seeder
         $o = [];
         foreach ($defs as $i => [$n, $c, $spec, $q, $min, $price]) {
             $o[$i] = Component::create(['name' => $n, 'category_id' => $cat[$c]->id, 'specs' => $spec, 'qty_total' => 0, 'qty_available' => 0, 'min_qty' => $min,
-                'location_id' => $loc['Gudang IT']->id, 'price' => $price, 'vendor_id' => $ven['CV Mitra Komputer']->id, 'warranty_until' => now()->addMonths(12)]);
+                'location_id' => $loc['ROOM SERVER']->id, 'price' => $price, 'vendor_id' => $ven['CV Mitra Komputer']->id, 'warranty_until' => now()->addMonths(12)]);
             $this->stock->move($o[$i], 'in', $q, ['reason' => 'Pembelian', 'notes' => 'Stok awal', 'moved_at' => now()->subDays(60)]);
         }
         $this->stock->move($o[0], 'in', 4, ['vendor_id' => $ven['PT Global Network Indonesia']->id, 'unit_price' => 820000, 'reference_no' => 'PO-2026-068', 'received_at' => now()->subDays(15)->toDateString(), 'reason' => 'Pembelian']);
@@ -446,7 +446,7 @@ class DemoDataSeeder extends Seeder
         foreach ([
             ['Router Utama', '192.168.1.1', 'admin', 'Kantor Pusat'], ['Switch Lantai 1', '192.168.1.2', 'admin', 'Kantor Pusat'],
             ['Switch Lantai 2', '192.168.1.3', 'netadmin', 'Kantor Pusat'], ['Access Point Lobby', '192.168.1.20', 'apadmin', 'Kantor Pusat'],
-            ['NVR CCTV Gudang', '192.168.10.50', 'cctv', 'Gudang IT'], ['Server File', '192.168.1.100', 'root', 'Kantor Pusat'],
+            ['NVR CCTV Gudang', '192.168.10.50', 'cctv', 'ROOM SERVER'], ['Server File', '192.168.1.100', 'root', 'Kantor Pusat'],
             ['Router Cabang Makassar', '10.20.0.1', 'admin', 'Cabang Makassar'], ['Router Cabang Palu', '10.30.0.1', 'admin', 'Cabang Palu'],
         ] as $k => [$name, $ip, $user, $l]) {
             \App\Models\IpAddress::updateOrCreate(['ip_address' => $ip], [

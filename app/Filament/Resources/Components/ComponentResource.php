@@ -45,7 +45,7 @@ class ComponentResource extends Resource
 
     public static function assetOptions(): array
     {
-        return Asset::active()->get()->mapWithKeys(fn ($a) => [$a->id => "{$a->asset_tag} — {$a->brand} {$a->model}"])->all();
+        return Asset::pickerOptions(Asset::active());
     }
 
     public static function form(Schema $schema): Schema

@@ -144,7 +144,7 @@ class StockHeaderActions
             Select::make('location_id')->label('Lokasi')->searchable()->native(false)->options(fn () => \App\Models\Location::orderBy('name')->pluck('name', 'id'))
                 ->visible(fn (Get $get) => $get('target') === 'location')->required(fn (Get $get) => $get('target') === 'location'),
             Select::make('asset_id')->label('Perangkat')->searchable()->native(false)
-                ->options(fn () => Asset::orderBy('asset_tag')->get()->mapWithKeys(fn ($a) => [$a->id => "{$a->asset_tag} — {$a->brand} {$a->model}"])->all())
+                ->options(fn () => Asset::pickerOptions())
                 ->visible(fn (Get $get) => $get('target') === 'asset')->required(fn (Get $get) => $get('target') === 'asset'),
             Textarea::make('notes')->label('Catatan (opsional)')->rows(2),
             // tanda tangan langsung di layar (opsional): tercetak di bukti serah terima; yang kosong ditandatangani manual

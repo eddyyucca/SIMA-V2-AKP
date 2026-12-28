@@ -83,7 +83,7 @@ class LicenseResource extends Resource
                 ->visible(fn () => auth()->user()->can('manage inventory'))
                 ->schema([
                     Select::make('employee_id')->label('Karyawan')->options(fn () => Employee::optionsWithNik(true))->searchable()->requiredWithout('asset_id'),
-                    Select::make('asset_id')->label('atau Aset')->options(fn () => Asset::get()->mapWithKeys(fn ($a) => [$a->id => "{$a->asset_tag} — {$a->brand} {$a->model}"]))->searchable()->requiredWithout('employee_id'),
+                    Select::make('asset_id')->label('atau Aset')->options(fn () => Asset::pickerOptions())->searchable()->requiredWithout('employee_id'),
                 ])
                 ->action(fn (array $data, License $record, Action $action) => Ui::run(
                     fn () => app(LicenseService::class)->assign($record, ! empty($data['employee_id']) ? Employee::find($data['employee_id']) : null, ! empty($data['asset_id']) ? Asset::find($data['asset_id']) : null),
