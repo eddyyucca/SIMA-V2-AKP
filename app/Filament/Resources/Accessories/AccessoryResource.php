@@ -45,9 +45,9 @@ class AccessoryResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Nama')->required(),
+            TextInput::make('name')->label('Nama')->maxLength(255)->required(),
             \App\Filament\Support\QuickAdd::category(Select::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'accessory')->pluck('name', 'id')), 'accessory'),
-            TextInput::make('brand_model')->label('Merek / Model'),
+            TextInput::make('brand_model')->label('Merek / Model')->maxLength(255),
             \App\Filament\Support\StockEditAction::stockField(Accessory::class),
             \App\Filament\Support\StockEditAction::reasonField(Accessory::class),
             TextInput::make('min_qty')->label('Stok minimum')->numeric()->integer()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0),

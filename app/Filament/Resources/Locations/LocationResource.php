@@ -35,7 +35,7 @@ class LocationResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label('Nama lokasi')->required()->maxLength(150)->unique(ignoreRecord: true, modifyRuleUsing: fn (\Illuminate\Validation\Rules\Unique $rule) => $rule->whereNull('deleted_at'))->validationMessages(['unique' => 'Lokasi ini sudah ada.']),
-            TextInput::make('branch')->label('Cabang'),
+            TextInput::make('branch')->label('Cabang')->maxLength(255),
             Textarea::make('address')->label('Alamat'),
         ]);
     }

@@ -46,12 +46,12 @@ class ConsumableResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Nama')->required(),
+            TextInput::make('name')->label('Nama')->maxLength(255)->required(),
             \App\Filament\Support\QuickAdd::category(Select::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'consumable')->pluck('name', 'id')), 'consumable'),
             Select::make('unit')->label('Satuan')->options(fn () => Consumable::unitOptions())->default('pcs')->required()->searchable()
                 ->createOptionForm([TextInput::make('name')->label('Nama satuan')->required()->maxLength(30)->placeholder('mis. lembar, botol, set')])
                 ->createOptionUsing(fn (array $data) => Consumable::addUnit($data['name'])),
-            TextInput::make('compatible_with')->label('Kompatibel untuk')->helperText('Contoh: HP LaserJet P1102, M1132'),
+            TextInput::make('compatible_with')->label('Kompatibel untuk')->maxLength(255)->helperText('Contoh: HP LaserJet P1102, M1132'),
             \App\Filament\Support\StockEditAction::stockField(Consumable::class),
             \App\Filament\Support\StockEditAction::reasonField(Consumable::class),
             TextInput::make('min_qty')->label('Stok minimum')->numeric()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0),

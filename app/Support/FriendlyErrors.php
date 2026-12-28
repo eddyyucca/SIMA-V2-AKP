@@ -44,6 +44,8 @@ class FriendlyErrors
             in_array($code, [1366, 1292, 1265], true) => ['Format isian tidak sesuai', 'Ada isian dengan format yang salah (misalnya huruf di kolom angka atau tanggal tidak valid). Periksa isian lalu simpan lagi.'],
             $code === 1406 => ['Isian terlalu panjang', 'Ada isian yang melebihi batas karakter. Persingkat isian tersebut lalu simpan lagi.'],
             in_array($code, [1205, 1213], true) => ['Sistem sedang sibuk', 'Data sedang diproses pengguna lain. Tunggu beberapa detik lalu coba lagi.'],
+            // SQLSTATE kelas 42 = query-nya yang salah, bukan isian pengguna
+            str_starts_with((string) ($e->errorInfo[0] ?? ''), '42') => ['Terjadi kesalahan sistem', 'Ini bukan karena isian Anda, dan data belum tersimpan. Hubungi admin dan sebutkan waktu kejadian ' . now()->format('d/m/Y H:i') . '.'],
             default => ['Data belum bisa disimpan', 'Ada isian yang tidak sesuai aturan sistem. Periksa semua kolom lalu coba lagi. Bila masih gagal, hubungi admin dan sebutkan waktu kejadian ' . now()->format('d/m/Y H:i') . '.'],
         };
     }

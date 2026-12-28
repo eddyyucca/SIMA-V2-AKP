@@ -34,9 +34,9 @@ class VendorResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label('Nama vendor')->required()->maxLength(150)->unique(ignoreRecord: true, modifyRuleUsing: fn (\Illuminate\Validation\Rules\Unique $rule) => $rule->whereNull('deleted_at'))->validationMessages(['unique' => 'Vendor ini sudah ada.']),
-            TextInput::make('contact_person')->label('Kontak'),
-            TextInput::make('phone')->label('Telepon')->tel(),
-            TextInput::make('email')->email(),
+            TextInput::make('contact_person')->label('Kontak')->maxLength(255),
+            TextInput::make('phone')->label('Telepon')->maxLength(255)->tel(),
+            TextInput::make('email')->maxLength(255)->email(),
         ]);
     }
 

@@ -24,8 +24,8 @@ class StockInAction
             ->schema([
                 Select::make('vendor_id')->label('Vendor / pemasok')->required()->searchable()
                     ->options(fn () => Vendor::orderBy('name')->pluck('name', 'id'))
-                    ->createOptionForm([TextInput::make('name')->label('Nama vendor')->required()])
-                    ->createOptionUsing(fn (array $data) => Vendor::create($data)->id),
+                    ->createOptionForm([QuickAdd::nameInput('Nama vendor', 'vendors')])
+                    ->createOptionUsing(fn (array $data) => Vendor::create(['name' => trim($data['name'])])->id),
                 TextInput::make('qty')->label('Jumlah')->numeric()->maxValue(1000000)->required()->minValue($integer ? 1 : 0.01)->rules($integer ? ['integer'] : []),
                 TextInput::make('unit_price')->label('Harga satuan')->numeric()->maxValue(100000000000)->prefix('Rp')->required()->minValue(0),
                 DatePicker::make('received_at')->label('Tanggal terima')->required()->maxDate(now()),

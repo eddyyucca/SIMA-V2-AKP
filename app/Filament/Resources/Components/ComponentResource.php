@@ -51,7 +51,7 @@ class ComponentResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Nama')->required()->helperText('Jenis barang, mis. Mouse. Komponen dengan kategori yang sama dikelompokkan di daftar.'),
+            TextInput::make('name')->label('Nama')->maxLength(255)->required()->helperText('Jenis barang, mis. Mouse. Komponen dengan kategori yang sama dikelompokkan di daftar.'),
             TextInput::make('brand')->label('Merek')->maxLength(255),
             \App\Filament\Support\QuickAdd::category(Select::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'component')->pluck('name', 'id')), 'component'),
             Textarea::make('specs')->label('Spesifikasi'),

@@ -123,11 +123,11 @@ class AssetResource extends Resource
                             $set('asset_model_id', null);
                         }
                     }),
-                TextInput::make('asset_tag')->label('Kode aset')->required()->unique(ignoreRecord: true)->helperText('Terisi otomatis setelah memilih kategori.'),
+                TextInput::make('asset_tag')->label('Kode aset')->maxLength(255)->required()->unique(ignoreRecord: true)->helperText('Terisi otomatis setelah memilih kategori.'),
                 Select::make('brand_id')->label('Merek')->searchable()->preload()->live()
                     ->options(fn () => Brand::orderBy('name')->pluck('name', 'id'))
-                    ->createOptionForm([TextInput::make('name')->label('Nama merek')->required()->unique('brands', 'name')])
-                    ->createOptionUsing(fn (array $data) => Brand::create($data)->id)
+                    ->createOptionForm([\App\Filament\Support\QuickAdd::nameInput('Nama merek', 'brands', message: 'Merek ini sudah ada.')])
+                    ->createOptionUsing(fn (array $data) => Brand::resolve($data['name'])->id)
                     ->afterStateUpdated(fn (Set $set) => $set('asset_model_id', null))
                     ->helperText('Dari master Merek. Merek baru bisa ditambah langsung (tombol +).'),
                 Select::make('asset_model_id')->label('Model')->searchable()->preload()->live()
@@ -143,8 +143,13 @@ class AssetResource extends Resource
                             ->orderBy('name')->pluck('name', 'id');
                     })
                     ->disabled(fn (Get $get) => ! $get('brand_id'))
-                    ->createOptionForm([TextInput::make('name')->label('Nama model')->required(), Textarea::make('default_specs')->label('Spesifikasi bawaan')])
-                    ->createOptionUsing(fn (array $data, Get $get) => AssetModel::create($data + ['brand_id' => $get('brand_id'), 'category_id' => $get('category_id')])->id)
+                    ->createOptionForm(fn (Get $get) => [\App\Filament\Support\QuickAdd::nameInput('Nama model', 'asset_models', ['brand_id' => $get('brand_id')], 'Model ini sudah ada pada merek tersebut (mungkin di kategori lain).'), Textarea::make('default_specs')->label('Spesifikasi bawaan')])
+                    ->createOptionUsing(function (array $data, Get $get) {
+                        // nama yang pernah dihapus dipulihkan (merek + nama unik di database), lalu mengikuti isian yang baru
+                        $model = AssetModel::resolve((int) $get('brand_id'), $data['name'], $get('category_id') ? (int) $get('category_id') : null);
+                        $model->update(['category_id' => $get('category_id')] + (filled($data['default_specs'] ?? null) ? ['default_specs' => $data['default_specs']] : []));
+                        return $model->id;
+                    })
                     ->afterStateUpdated(function ($state, Set $set, Get $get) {
                         if ($state && blank($get('specs')) && ($m = AssetModel::find($state)) && $m->default_specs) $set('specs', $m->default_specs);
                     })
@@ -183,7 +188,7 @@ class AssetResource extends Resource
                 ->schema(collect(Asset::specFields())->map(fn ($f, $k) => static::specComponent((string) $k, $f))->values()->all()),
             Section::make('Sewa (Rental)')->columns(2)->visible(fn (Get $get, $livewire) => static::isRental($get, $livewire))->schema([
                 \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label('Vendor / penyedia sewa')->options(fn () => Vendor::pluck('name', 'id'))->required()),
-                TextInput::make('rental_contract_no')->label('No. kontrak sewa'),
+                TextInput::make('rental_contract_no')->label('No. kontrak sewa')->maxLength(255),
                 DatePicker::make('rental_start')->label('Mulai sewa')->required(),
                 DatePicker::make('rental_end')->label('Sewa berakhir')->required()->afterOrEqual('rental_start'),
                 TextInput::make('rental_monthly_cost')->label('Biaya sewa per bulan')->numeric()->maxValue(100000000000)->prefix('Rp')->minValue(0)->default(0)->required(),

@@ -58,11 +58,11 @@ class EmployeeResource extends Resource
                 ->regex('/^[0-9]+$/')
                 ->validationMessages(['unique' => 'NIK ini sudah dipakai karyawan lain.', 'regex' => 'NIK hanya boleh berisi angka (tanpa huruf, spasi, atau tanda baca).', 'required' => 'NIK wajib diisi bila karyawan boleh login (NIK = username dan password awal).', 'min' => 'NIK minimal 6 karakter agar password awal tidak mudah ditebak.'])
                 ->helperText('Nomor induk karyawan, hanya angka, tidak boleh sama dengan karyawan lain. Dipakai sebagai username login.'),
-            TextInput::make('name')->label('Nama')->required(),
-            TextInput::make('email')->email()->required()->unique(ignoreRecord: true),
+            TextInput::make('name')->label('Nama')->maxLength(255)->required(),
+            TextInput::make('email')->maxLength(255)->email()->required()->unique(ignoreRecord: true),
             TextInput::make('position')->label('Jabatan')->maxLength(100),
             \App\Filament\Support\QuickAdd::department(Select::make('department_id')->label('Department')->options(fn () => Department::options())),
-            TextInput::make('phone')->label('Telepon')->tel(),
+            TextInput::make('phone')->label('Telepon')->maxLength(255)->tel(),
             Select::make('status')->options(['active' => 'Aktif', 'resigned' => 'Resigned'])->default('active')->required(),
             Section::make('Akses login')->columnSpanFull()->description('IT menentukan siapa yang boleh masuk ke aplikasi. Karyawan tanpa akses login tetap tercatat dan bisa memegang aset.')->schema([
                 Toggle::make('can_login')->label('Boleh login ke aplikasi')->default(false)->live()

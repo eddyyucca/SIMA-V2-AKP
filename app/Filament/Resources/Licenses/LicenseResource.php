@@ -46,7 +46,7 @@ class LicenseResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Nama')->required(),
+            TextInput::make('name')->label('Nama')->maxLength(255)->required(),
             Select::make('type')->label('Jenis')->options(License::TYPES)->required(),
             TextInput::make('license_key')->label('License key')->password()->revealable()->helperText('Disimpan terenkripsi.'),
             TextInput::make('seats')->label('Jumlah seat')->numeric()->integer()->minValue(1)->maxValue(100000)->default(1)->required(),

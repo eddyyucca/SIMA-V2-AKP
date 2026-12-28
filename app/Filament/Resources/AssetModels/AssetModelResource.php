@@ -46,8 +46,8 @@ class AssetModelResource extends Resource
         return $schema->components([
             Select::make('brand_id')->label('Merek')->required()->searchable()->preload()->live()
                 ->options(fn () => Brand::orderBy('name')->pluck('name', 'id'))
-                ->createOptionForm([TextInput::make('name')->label('Nama merek')->required()->unique('brands', 'name')])
-                ->createOptionUsing(fn (array $data) => Brand::create($data)->id),
+                ->createOptionForm([\App\Filament\Support\QuickAdd::nameInput('Nama merek', 'brands', message: 'Merek ini sudah ada.')])
+                ->createOptionUsing(fn (array $data) => Brand::resolve($data['name'])->id),
             Select::make('category_id')->label('Kategori aset')->searchable()->options(fn () => Category::where('type', 'asset')->pluck('name', 'id')),
             TextInput::make('name')->label('Nama model')->required()->maxLength(150)
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get) => $rule->where('brand_id', $get('brand_id')))
