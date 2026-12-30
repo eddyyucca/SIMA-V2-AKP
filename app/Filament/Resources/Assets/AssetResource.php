@@ -224,7 +224,7 @@ class AssetResource extends Resource
     {
         return $table->modifyQueryUsing(fn ($query) => $query->where('ownership', 'owned')->with(['category', 'employee', 'location', 'reservationItem.plan', 'modelRef', 'parent']))
             ->columns([
-                ImageColumn::make('photo')->label('')->circular()->imageSize(40)->checkFileExistence(false)->extraImgAttributes(['loading' => 'lazy', 'decoding' => 'async'])
+                ImageColumn::make('photo')->label('Foto')->circular()->imageSize(40)->checkFileExistence(false)->extraImgAttributes(['loading' => 'lazy', 'decoding' => 'async'])
                     ->getStateUsing(fn ($record) => \App\Support\Thumb::url($record->displayPhoto(), 96))->toggleable(),
                 TextColumn::make('asset_tag')->label('Kode')->searchable()->sortable()->weight('bold')->copyable(),
                 TextColumn::make('category.name')->label('Kategori')->searchable()->sortable(),

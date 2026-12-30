@@ -33,6 +33,22 @@ class ViewArrivalPlan extends ViewRecord
         return Asset::pickerOptions(Asset::where('status', 'available')->whereNull('employee_id')->whereDoesntHave('reservationItem'));
     }
 
+    /**
+     * Aset lain yang tidak bisa dipilih beserta alasannya, supaya laptop yang dicari lewat kode / serial number tetap ketemu
+     * dan jelas kenapa tidak bisa dipakai (dipakai siapa, atau dicadangkan untuk rencana mana).
+     *
+     * @return array<int, string>
+     */
+    public function unavailableAssetOptions(): array
+    {
+        return Asset::whereKeyNot(array_keys($this->assetOptions()))
+            ->with(['employee:id,name', 'location:id,name', 'parent:id,asset_tag', 'reservationItem.plan:id,name,plan_no'])->orderBy('asset_tag')
+            ->get(['id', 'asset_tag', 'brand', 'model', 'serial_number', 'status', 'employee_id', 'location_id', 'parent_asset_id'])
+            ->mapWithKeys(fn (Asset $a) => [$a->id => $a->optionLabel(
+                ($plan = $a->reservationItem?->plan) ? "Dicadangkan: {$plan->name} ({$plan->plan_no})" : null
+            )])->all();
+    }
+
     public function accessoryOptions(): array
     {
         $svc = app(ArrivalPlanService::class);
@@ -45,7 +61,24 @@ class ViewArrivalPlan extends ViewRecord
         return [
             Action::make('addAsset')->label('Tambah Aset')->icon(Heroicon::OutlinedComputerDesktop)
                 ->visible(fn () => $this->editable())
-                ->schema([Select::make('asset_id')->label('Unit aset (yang masih bebas)')->required()->searchable()->options(fn () => $this->assetOptions())])
+                ->schema(function () {
+                    $free = null;
+
+                    return [
+                        Select::make('asset_id')->label('Unit aset (yang masih bebas)')->required()->searchable()
+                            ->searchPrompt('Cari kode aset atau serial number')
+                            ->noSearchResultsMessage('Aset tidak ditemukan. Periksa lagi kode aset atau serial number-nya.')
+                            ->options(fn () => array_filter([
+                                'Bisa dipilih' => $this->assetOptions(),
+                                'Tidak bisa dipilih' => $this->unavailableAssetOptions(),
+                            ]))
+                            ->disableOptionWhen(function (string $value) use (&$free) {
+                                $free ??= $this->assetOptions();
+
+                                return ! isset($free[$value]);
+                            }),
+                    ];
+                })
                 ->action(function (array $data, Action $action) {
                     Ui::run(fn () => app(ArrivalPlanService::class)->addAsset($this->record, Asset::findOrFail($data['asset_id'])), 'Aset dicadangkan untuk rencana ini', $action);
                     $this->record->refresh()->load('items');

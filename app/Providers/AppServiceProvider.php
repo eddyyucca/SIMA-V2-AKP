@@ -45,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
         // Semua modal aksi: jendela modal menjadi area scroll sendiri (setinggi layar), judul dan tombol Kirim / Batal selalu terlihat.
         // Lebih andal daripada menggulir lapisan halaman (scrollbar di tepi layar, tombol tersembunyi di bawah, beda di tiap browser / zoom).
         \Filament\Actions\Action::configureUsing(fn (\Filament\Actions\Action $action) => $action->stickyModalHeader()->stickyModalFooter());
+        // Semua kolom tabel bisa disembunyikan / ditampilkan lewat "Pilih kolom" (kecuali tabel SIMA Agent, yang punya pengaturan sendiri).
+        \Filament\Tables\Columns\Column::configureUsing(fn (\Filament\Tables\Columns\Column $column) => $column
+            ->toggleable(fn ($livewire) => ! str_contains($livewire::class, 'Agent')));
         // Aksi per baris tabel: hanya ikon, nama tampil sebagai tooltip saat kursor di atas ikon.
         \Filament\Tables\Table::configureUsing(fn (\Filament\Tables\Table $table) => $table
             ->paginationPageOptions(fn () => \App\Support\PerPage::filamentOptionsFor($table))

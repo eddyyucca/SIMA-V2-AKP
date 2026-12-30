@@ -65,13 +65,14 @@ class ConsumableResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->headerActions(\App\Filament\Support\StockToolbar::actions(\App\Models\Consumable::class))->columns([
-            TextColumn::make('name')->label('Nama')->searchable()->sortable()->copyable(),
-            TextColumn::make('category.name')->label('Kategori')->searchable()->sortable(),
-            TextColumn::make('compatible_with')->label('Kompatibel untuk')->searchable()->wrap(),
+            TextColumn::make('name')->label('Nama')->searchable()->sortable()->copyable()->wrap(),
             TextColumn::make('qty')->label('Stok')->numeric(decimalPlaces: 0)->badge()
                 ->color(fn ($record) => $record->isLow() ? 'danger' : 'success')
                 ->suffix(fn ($record) => ' ' . $record->unit),
             TextColumn::make('min_qty')->label('Min')->numeric(decimalPlaces: 0),
+            TextColumn::make('category.name')->label('Kategori')->searchable()->sortable()->wrap(),
+            TextColumn::make('compatible_with')->label('Kompatibel untuk')->searchable()->wrap()->lineClamp(2)
+                ->tooltip(fn ($state) => mb_strlen((string) $state) > 40 ? $state : null)->placeholder('—'),
             TextColumn::make('location.name')->label('Lokasi'),
             TextColumn::make('vendor.name')->label('Vendor terakhir')->toggleable(),
             TextColumn::make('unit_price')->label('Harga terakhir')->money('IDR', locale: 'id')->toggleable(),

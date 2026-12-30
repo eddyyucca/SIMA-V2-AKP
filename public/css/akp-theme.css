@@ -235,7 +235,7 @@ html:not(.dark) [style*="color:#dc2626"] { color: #c42323 !important; }
 
 /* breadcrumb "Aset > Daftar" dihapus: judul halaman sudah cukup */
 .fi-breadcrumbs { display: none !important; }
-.fi-header.fi-header-has-breadcrumbs { gap: 0; }
+.fi-header.fi-header-has-breadcrumbs { gap: .75rem; }
 
 .fi-ta-header-ctn > .fi-ta-header { border: 0 !important; }
 
@@ -338,3 +338,33 @@ html:not(.dark) .fi-ta-table > thead > tr > th { background: #f8fafd; }
 /* pojok kanan baris judul ikut menempel, sejajar kolom aksi di bawahnya; warnanya rata (bukan gradien)
    supaya baris yang lewat di bawahnya tidak mengintip, dan batasnya ditandai bayangan tipis */
 .fi-ta-table > thead > tr > .fi-ta-actions-header-cell { position: sticky; right: 0; z-index: 13; box-shadow: -10px 0 10px -10px rgba(16, 38, 74, .14); }
+
+/* ───────── daftar pada kotak pilihan (select) ─────────
+   Dilepas dari area scroll modal / panel filter supaya tidak terpotong dan tidak menutupi isiannya.
+   Posisi dan tingginya diisi resources/views/filament/fit-panels.blade.php; !important karena Filament menulis posisi inline. */
+.fi-select-input .fi-dropdown-panel { position: fixed !important; left: var(--sel-left, 0) !important; top: var(--sel-top, 0) !important; bottom: var(--sel-bottom, auto) !important; width: var(--sel-width, 16rem) !important; max-width: none !important; max-height: var(--sel-max, 20rem) !important; opacity: var(--sel-visibility, 0) !important; z-index: 60; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b8c3d6 transparent; transition: none; }
+.fi-select-input .fi-dropdown-panel[style*="--sel-visibility: 0"] { pointer-events: none; }
+
+/* ───────── kolom teks yang boleh turun baris: diberi lebar minimum supaya tidak terjepit jadi satu-dua kata per baris ───────── */
+@media (min-width: 641px) { .fi-ta-table > tbody > tr > .fi-ta-cell:has(.fi-ta-text.fi-wrapped) { min-width: 11rem; } }
+
+/* ───────── panel "Pilih kolom": judul, Terapkan, dan Centang semua menempel di atas; daftar kolom di bawahnya yang bergulir ───────── */
+.fi-ta-ctn .fi-ta-header-toolbar .fi-ta-col-manager-dropdown .akp-colman { padding: 0 0 .6rem; gap: 0; }
+.akp-colman-head { position: sticky; top: 0; z-index: 3; background: #fff; padding: 1rem 1.25rem 0; border-radius: 12px 12px 0 0; }
+.akp-colman-actions { display: flex; align-items: center; gap: .85rem; white-space: nowrap; }
+.akp-colman-all { display: flex; align-items: center; gap: .75rem; margin-top: .85rem; padding: .65rem 0; border-block: 1px solid var(--akp-line, #e2e8f1); font-size: .875rem; font-weight: 650; cursor: pointer; }
+.akp-colman-all > * { white-space: nowrap; }
+.akp-colman-all small { margin-inline-start: auto; font-size: .75rem; font-weight: 500; color: #64748b; }
+.akp-colman-all small.akp-colman-warn { color: #b13a3a; }
+.akp-colman .fi-ta-col-manager-items { margin: 0 !important; padding: .35rem .6rem 0; }
+.akp-colman .fi-ta-col-manager-item { padding: 0 !important; }
+.akp-colman .fi-ta-col-manager-label { padding: .5rem .65rem; border-radius: 8px; cursor: pointer; }
+.akp-colman .fi-ta-col-manager-label:hover { background: #f4f7fb; }
+.dark .akp-colman-head { background: #111827; }
+.dark .akp-colman-all { border-color: rgba(255, 255, 255, .1); }
+.dark .akp-colman-all small { color: #94a3b8; }
+.dark .akp-colman .fi-ta-col-manager-label:hover { background: rgba(255, 255, 255, .05); }
+/* panel Filter: judul, Atur ulang, dan Terapkan filter sejajar pada satu baris, sama dengan panel Pilih kolom */
+@media (min-width: 481px) {
+  .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-header, .fi-dropdown-panel .fi-ta-filters > .fi-ta-filters-actions-ctn { align-self: stretch; display: flex; align-items: center; margin-block: -.75rem 0; padding-block: .75rem; }
+}

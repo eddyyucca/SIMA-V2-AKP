@@ -239,17 +239,23 @@ class Asset extends Model
         return $status . ($this->employee ? " (pemegang: {$this->employee->name})" : '');
     }
 
-    /** Teks aset di semua kotak pilihan: kode, merek & model, lalu keterangannya. */
-    public function optionLabel(): string
+    /** Teks aset di semua kotak pilihan: kode, merek & model, serial number, lalu keterangannya. Pencarian kotak pilihan mencocokkan teks ini. */
+    public function optionLabel(?string $note = null): string
     {
-        return implode(' — ', array_filter([$this->asset_tag, trim("{$this->brand} {$this->model}")])) . ' · ' . $this->statusNote();
+        $serial = trim((string) $this->serial_number, " \t-");
+
+        return implode(' · ', array_filter([
+            implode(' — ', array_filter([$this->asset_tag, trim("{$this->brand} {$this->model}")])),
+            $serial === '' ? null : (stripos($serial, 'SN') === 0 ? $serial : "SN {$serial}"),
+            $note ?? $this->statusNote(),
+        ]));
     }
 
     /** Pilihan aset [id => label] untuk formulir, urut kode aset. @return array<int, string> */
     public static function pickerOptions(?\Illuminate\Database\Eloquent\Builder $query = null): array
     {
         return ($query ?? static::query())->with(['employee:id,name', 'location:id,name', 'parent:id,asset_tag'])->orderBy('asset_tag')
-            ->get(['id', 'asset_tag', 'brand', 'model', 'status', 'employee_id', 'location_id', 'parent_asset_id'])
+            ->get(['id', 'asset_tag', 'brand', 'model', 'serial_number', 'status', 'employee_id', 'location_id', 'parent_asset_id'])
             ->mapWithKeys(fn (Asset $a) => [$a->id => $a->optionLabel()])->all();
     }
 

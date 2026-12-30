@@ -61,7 +61,7 @@ class AssetModelResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->modifyQueryUsing(fn ($query) => $query->with(['brand', 'category'])->withCount('assets'))->columns([
-            \Filament\Tables\Columns\ImageColumn::make('photo_path')->label('')->circular()->imageSize(40)->checkFileExistence(false)->extraImgAttributes(['loading' => 'lazy', 'decoding' => 'async'])
+            \Filament\Tables\Columns\ImageColumn::make('photo_path')->label('Foto')->circular()->imageSize(40)->checkFileExistence(false)->extraImgAttributes(['loading' => 'lazy', 'decoding' => 'async'])
                 ->getStateUsing(fn ($record) => \App\Support\Thumb::url($record->photo_path, 96)),
             TextColumn::make('brand.name')->label('Merek')->searchable()->sortable(),
             TextColumn::make('name')->label('Model')->searchable()->sortable()->weight('bold'),

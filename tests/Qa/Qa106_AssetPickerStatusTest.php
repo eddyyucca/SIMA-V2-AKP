@@ -19,7 +19,7 @@ class Qa106_AssetPickerStatusTest extends QaTestCase
     private function asset(array $over = []): Asset
     {
         $asset = $this->freeAsset();
-        $asset->update($over + ['brand' => 'EPSON', 'model' => 'L15150']);
+        $asset->update($over + ['brand' => 'EPSON', 'model' => 'L15150', 'serial_number' => 'X7GT001234']);
 
         return $asset->fresh();
     }
@@ -32,7 +32,7 @@ class Qa106_AssetPickerStatusTest extends QaTestCase
         $emp = Employee::where('status', 'active')->firstOrFail();
         $asset = $this->asset(['location_id' => $stock->id]);
         $label = fn () => Asset::pickerOptions()[$asset->id];
-        $head = "{$asset->asset_tag} — EPSON L15150 · ";
+        $head = "{$asset->asset_tag} — EPSON L15150 · SN X7GT001234 · ";
 
         $this->assertSame($head . 'Tersedia di ROOM SERVER', $label());
 
@@ -51,6 +51,16 @@ class Qa106_AssetPickerStatusTest extends QaTestCase
         $this->assertSame($head . 'Scrap', $label());
         DB::table('assets')->where('id', $asset->id)->update(['status' => 'available', 'location_id' => null]);
         $this->assertSame($head . 'Tersedia', $label());
+    }
+
+    public function test_serial_number_is_part_of_the_label_so_the_search_box_finds_it(): void
+    {
+        $asset = $this->asset();
+        $head = "{$asset->asset_tag} — EPSON L15150";
+        foreach (['PF3K9' => ' · SN PF3K9', 'SN-LNV-0001' => ' · SN-LNV-0001', '-' => '', '' => ''] as $serial => $shown) {
+            $asset->update(['serial_number' => $serial]);
+            $this->assertStringStartsWith("{$head}{$shown} · Tersedia", Asset::pickerOptions()[$asset->id]);
+        }
     }
 
     public function test_stock_out_to_a_device_shows_the_note(): void
