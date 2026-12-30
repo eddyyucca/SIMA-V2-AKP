@@ -8,6 +8,11 @@ use App\Models\StockReceipt;
 /** Riwayat pembelian per barang stok (Accessory, Consumable, Component). */
 trait HasPurchases
 {
+    protected function initializeHasPurchases(): void
+    {
+        $this->mergeCasts(['purchase_date' => 'date']);
+    }
+
     public function receipts() { return $this->morphMany(StockReceipt::class, 'stockable'); }
 
     /** Kolom harga pada tabel barang: components.price, selain itu unit_price. */
@@ -32,11 +37,12 @@ trait HasPurchases
         return round($qty * $this->average_price, 2);
     }
 
-    /** Samakan harga terakhir & vendor terakhir pada barang dengan pembelian terbaru. */
+    /** Samakan harga, vendor, tanggal beli, dan No. PO terakhir pada barang dengan pembelian terbaru. */
     public function refreshPurchaseSummary(): void
     {
         $last = $this->latestReceipt();
         if (! $last) return;
-        $this->forceFill([$this->priceColumn() => $last->unit_price, 'vendor_id' => $last->vendor_id ?? $this->vendor_id])->saveQuietly();
+        $this->forceFill([$this->priceColumn() => $last->unit_price, 'vendor_id' => $last->vendor_id ?? $this->vendor_id,
+            'purchase_date' => $last->received_at, 'reference_no' => $last->reference_no])->saveQuietly();
     }
 }

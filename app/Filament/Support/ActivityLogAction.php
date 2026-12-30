@@ -32,7 +32,7 @@ class ActivityLogAction
         'brand', 'model'];
 
     /** Kolom nominal rupiah. */
-    private const MONEY = ['purchase_price', 'rental_monthly_cost', 'rental_deposit', 'unit_price', 'total', 'salvage_value'];
+    private const MONEY = ['purchase_price', 'rental_monthly_cost', 'rental_deposit', 'unit_price', 'price', 'total', 'salvage_value'];
 
     /** Nama kolom dalam bahasa Indonesia; yang tidak terdaftar ditampilkan apa adanya (underscore jadi spasi). */
     private const LABELS = [
@@ -40,7 +40,8 @@ class ActivityLogAction
         'condition' => 'Kondisi', 'category_id' => 'Kategori', 'brand_id' => 'Merek', 'asset_model_id' => 'Model',
         'location_id' => 'Lokasi', 'employee_id' => 'Pemegang', 'vendor_id' => 'Vendor', 'department_id' => 'Department',
         'purchase_date' => 'Tanggal beli', 'purchase_price' => 'Harga beli', 'warranty_until' => 'Garansi sampai',
-        'po_pr_no' => 'No. PO / PR', 'notes' => 'Catatan', 'specs' => 'Spesifikasi', 'spec_data' => 'Spesifikasi terstruktur',
+        'po_pr_no' => 'No. PO / PR', 'reference_no' => 'No. PO / Invoice', 'unit_price' => 'Harga satuan', 'price' => 'Harga', 'compatible_with' => 'Kompatibel untuk', 'qty_total' => 'Total stok',
+        'notes' => 'Catatan', 'specs' => 'Spesifikasi', 'spec_data' => 'Spesifikasi terstruktur',
         'qty' => 'Jumlah', 'qty_available' => 'Stok tersedia', 'min_qty' => 'Stok minimum', 'unit' => 'Satuan',
         'type' => 'Tipe', 'parent_asset_id' => 'Terpasang di', 'ownership' => 'Kepemilikan', 'brand' => 'Merek', 'model' => 'Model',
         'photo_path' => 'Foto', 'documents' => 'Dokumen', 'pic_id' => 'PIC IT', 'status_reason' => 'Alasan ubah status',

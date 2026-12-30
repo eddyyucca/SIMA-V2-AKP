@@ -21,6 +21,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
@@ -46,16 +47,21 @@ class LicenseResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Nama')->maxLength(255)->required(),
-            Select::make('type')->label('Jenis')->options(License::TYPES)->required(),
-            TextInput::make('license_key')->label('License key')->password()->revealable()->helperText('Disimpan terenkripsi.'),
-            TextInput::make('seats')->label('Jumlah seat')->numeric()->integer()->minValue(1)->maxValue(100000)->default(1)->required(),
-            DatePicker::make('purchase_date')->label('Tanggal beli'),
-            DatePicker::make('expires_at')->label('Tanggal expired'),
-            TextInput::make('price')->label('Harga')->numeric()->minValue(0)->maxValue(100000000000)->prefix('Rp')->default(0)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)
-                ->helperText('Perpetual: harga beli. Langganan / domain / hosting / VPS: harga per periode perpanjangan.'),
-            \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label('Vendor')->options(fn () => Vendor::pluck('name', 'id'))),
-            Textarea::make('notes')->label('Catatan'),
+            Section::make('Data lisensi')->columns(2)->columnSpanFull()->schema([
+                TextInput::make('name')->label('Nama')->maxLength(255)->required()->columnSpanFull(),
+                Select::make('type')->label('Jenis')->options(License::TYPES)->required(),
+                TextInput::make('seats')->label('Jumlah seat')->numeric()->integer()->minValue(1)->maxValue(100000)->default(1)->required(),
+                TextInput::make('license_key')->label('License key')->password()->revealable()->helperText('Disimpan terenkripsi.')->columnSpanFull(),
+            ]),
+            Section::make('Pembelian & masa berlaku')->columns(2)->columnSpanFull()->schema([
+                DatePicker::make('purchase_date')->label('Tanggal beli'),
+                DatePicker::make('expires_at')->label('Tanggal expired'),
+                TextInput::make('po_pr_no')->label('No. PO / PR')->maxLength(100),
+                \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label('Vendor')->options(fn () => Vendor::pluck('name', 'id'))),
+                TextInput::make('price')->label('Harga')->numeric()->minValue(0)->maxValue(100000000000)->prefix('Rp')->default(0)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)->columnSpanFull()
+                    ->helperText('Perpetual: harga beli. Langganan / domain / hosting / VPS: harga per periode perpanjangan.'),
+            ]),
+            Textarea::make('notes')->label('Catatan')->columnSpanFull(),
         ]);
     }
 
@@ -74,6 +80,8 @@ class LicenseResource extends Resource
             TextColumn::make('price')->label('Harga')->money('IDR', locale: 'id', decimalPlaces: 0)->sortable()
                 ->summarize(Sum::make()->label('Total harga')->money('IDR', locale: 'id', decimalPlaces: 0)),
             TextColumn::make('vendor.name')->label('Vendor')->toggleable(),
+            TextColumn::make('purchase_date')->label('Tanggal beli')->date('d/m/Y')->sortable()->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('po_pr_no')->label('No. PO / PR')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
             SelectFilter::make('type')->options(License::TYPES),
             Filter::make('expiring')->label('Expired ≤ 30 hari')->query(fn ($query) => $query->whereBetween('expires_at', [now()->toDateString(), now()->addDays(30)->toDateString()])),

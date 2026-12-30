@@ -112,14 +112,15 @@ class StockService
         return $movement;
     }
 
-    /** Stok awal saat barang dibuat: satu pergerakan "masuk" + satu pembelian (vendor & harga dari isian barang). */
+    /** Stok awal saat barang dibuat: satu pergerakan "masuk" + satu pembelian (vendor, harga, tanggal beli, dan No. PO dari isian barang). */
     public function recordInitialStock(Model $item, float $qty): void
     {
-        $m = $item->movements()->create(['type' => 'in', 'qty' => $qty, 'reason' => 'Stok awal', 'moved_at' => now(), 'created_by' => auth()->id()]);
+        $boughtAt = $item->purchase_date?->copy()->setTimeFrom(now()) ?? now();
+        $m = $item->movements()->create(['type' => 'in', 'qty' => $qty, 'reason' => 'Stok awal', 'moved_at' => $boughtAt, 'created_by' => auth()->id()]);
         \App\Models\StockReceipt::create([
             'stockable_type' => $item->getMorphClass(), 'stockable_id' => $item->getKey(), 'stock_movement_id' => $m->id,
             'vendor_id' => $item->vendor_id, 'qty' => $qty, 'unit_price' => (float) $item->{$item->priceColumn()},
-            'received_at' => now()->toDateString(), 'reference_no' => null, 'notes' => 'Stok awal', 'created_by' => auth()->id(),
+            'received_at' => $boughtAt->toDateString(), 'reference_no' => $item->reference_no, 'notes' => 'Stok awal', 'created_by' => auth()->id(),
         ]);
     }
 }

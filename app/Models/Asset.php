@@ -473,7 +473,7 @@ class Asset extends Model
             $doc = $last?->handoverItem?->handover;
             $receipt = $c->latestReceipt();
             return ['component' => $c, 'qty' => $r['qty'], 'installed_at' => $last?->moved_at, 'doc' => ($doc && $doc->type === 'install') ? $doc : null,
-                'po' => $receipt?->reference_no ?: null, 'cost' => (float) ($receipt?->unit_price ?? $c->price ?? 0)];
+                'po' => ($receipt ?? $c)->reference_no ?: null, 'cost' => (float) ($receipt?->unit_price ?? $c->price ?? 0)];
         });
     }
 

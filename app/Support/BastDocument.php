@@ -137,7 +137,7 @@ class BastDocument
             $cost = (float) ($receipt?->unit_price ?? $acc->unit_price ?? 0);
             return [
                 'name' => self::cut($acc->name . ($r['qty'] > 1 ? ' × ' . $r['qty'] : ''), 38),
-                'po' => self::cut($receipt?->reference_no ?: '-', 22),
+                'po' => self::cut(($receipt ?? $acc)->reference_no ?: '-', 22),
                 'cost' => $cost > 0 ? self::cut('Rp ' . number_format($cost * $r['qty'], 0, ',', '.'), 18) : '-',
                 'status' => 'Accessories',
                 'ref' => null,

@@ -75,7 +75,7 @@ class InventoryAudit extends Command
         }
     }
 
-    /** Setiap stok masuk punya tepat satu pembelian; harga & vendor terakhir pada barang = pembelian terbaru. */
+    /** Setiap stok masuk punya tepat satu pembelian; harga, vendor, tanggal beli & No. PO pada barang = pembelian terbaru. */
     private function receipts(): void
     {
         foreach ([Accessory::class, Consumable::class, Component::class] as $cls) {
@@ -92,6 +92,7 @@ class InventoryAudit extends Command
                 if ($last) {
                     $this->check(abs((float) $i->{$i->priceColumn()} - (float) $last->unit_price) < 0.01, "{$i->name}: harga terakhir tidak sama dengan pembelian terbaru");
                     if ($last->vendor_id) $this->check((int) $i->vendor_id === (int) $last->vendor_id, "{$i->name}: vendor terakhir tidak sama dengan pembelian terbaru");
+                    $this->check($i->purchase_date?->toDateString() === $last->received_at->toDateString() && (string) $i->reference_no === (string) $last->reference_no, "{$i->name}: tanggal beli / No. PO tidak sama dengan pembelian terbaru");
                 }
             }
         }

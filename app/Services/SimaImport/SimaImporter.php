@@ -397,6 +397,7 @@ class SimaImporter
                 'name' => $this->s($r->name) ?: 'Tanpa nama', 'category_id' => $this->map->get('category', $r->category_id) ?: $this->fallbackCategory('accessory'),
                 'brand_model' => trim($brand . ' ' . $r->model_number) ?: null, 'qty_total' => $total, 'qty_available' => $avail, 'min_qty' => (int) $r->min_amt,
                 'location_id' => $this->map->get('location', $r->location_id), 'unit_price' => (float) $r->purchase_cost, 'vendor_id' => $this->map->get('vendor', $r->supplier_id),
+                'purchase_date' => $this->d($r->purchase_date ?? null), 'reference_no' => $this->s($r->order_number ?? null),
                 'created_at' => $this->dt($r->created_at) ?: now(), 'updated_at' => now(), 'deleted_at' => $this->dt($r->deleted_at),
             ]);
             $this->map->put('accessory', $r->id, $id);
@@ -413,6 +414,7 @@ class SimaImporter
             $id = DB::table('consumables')->insertGetId([
                 'name' => $this->s($r->name) ?: 'Tanpa nama', 'category_id' => $this->map->get('category', $r->category_id) ?: $this->fallbackCategory('consumable'), 'unit' => 'pcs',
                 'qty' => $qty, 'min_qty' => (int) $r->min_amt, 'location_id' => $this->map->get('location', $r->location_id), 'unit_price' => (float) $r->purchase_cost,
+                'purchase_date' => $this->d($r->purchase_date ?? null), 'reference_no' => $this->s($r->order_number ?? null),
                 'vendor_id' => $this->map->get('vendor', $r->supplier_id), 'created_at' => $this->dt($r->created_at) ?: now(), 'updated_at' => now(), 'deleted_at' => $this->dt($r->deleted_at),
             ]);
             $this->map->put('consumable', $r->id, $id);
@@ -436,6 +438,7 @@ class SimaImporter
                 'name' => $this->s($r->name) ?: 'Tanpa nama', 'category_id' => $this->map->get('category', $r->category_id) ?: $this->fallbackCategory('component'),
                 'serial_number' => $serial, 'qty_total' => $total, 'qty_available' => max($total - $installed, 0), 'min_qty' => (int) $r->min_amt,
                 'location_id' => $this->map->get('location', $r->location_id), 'price' => (float) $r->purchase_cost, 'vendor_id' => $this->map->get('vendor', $r->supplier_id),
+                'purchase_date' => $this->d($r->purchase_date ?? null), 'reference_no' => $this->s($r->order_number ?? null),
                 'created_at' => $this->dt($r->created_at) ?: now(), 'updated_at' => now(), 'deleted_at' => $this->dt($r->deleted_at),
             ]);
             $this->map->put('component', $r->id, $id);
@@ -602,7 +605,7 @@ class SimaImporter
             $id = DB::table('licenses')->insertGetId([
                 'name' => $this->s($r->name) ?: 'Tanpa nama', 'type' => $r->expiration_date ? 'subscription' : 'perpetual', 'license_key' => $this->s($r->serial), 'seats' => max((int) $r->seats, 0),
                 'purchase_date' => $this->d($r->purchase_date), 'expires_at' => $this->d($r->expiration_date), 'price' => (float) $r->purchase_cost, 'vendor_id' => $this->map->get('vendor', $r->supplier_id),
-                'notes' => $this->s($r->notes), 'created_at' => $this->dt($r->created_at) ?: now(), 'updated_at' => now(), 'deleted_at' => $this->dt($r->deleted_at),
+                'po_pr_no' => $this->s($r->order_number ?? null), 'notes' => $this->s($r->notes), 'created_at' => $this->dt($r->created_at) ?: now(), 'updated_at' => now(), 'deleted_at' => $this->dt($r->deleted_at),
             ]);
             $this->map->put('license', $r->id, $id);
             $this->stat('licenses');

@@ -11,7 +11,6 @@ use App\Models\Consumable;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Location;
-use App\Models\Vendor;
 use App\Services\StockService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -22,6 +21,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -46,19 +46,17 @@ class ConsumableResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Nama')->maxLength(255)->required(),
-            \App\Filament\Support\QuickAdd::category(Select::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'consumable')->pluck('name', 'id')), 'consumable'),
-            Select::make('unit')->label('Satuan')->options(fn () => Consumable::unitOptions())->default('pcs')->required()->searchable()
-                ->createOptionForm([TextInput::make('name')->label('Nama satuan')->required()->maxLength(30)->placeholder('mis. lembar, botol, set')])
-                ->createOptionUsing(fn (array $data) => Consumable::addUnit($data['name'])),
-            TextInput::make('compatible_with')->label('Kompatibel untuk')->maxLength(255)->helperText('Contoh: HP LaserJet P1102, M1132'),
-            \App\Filament\Support\StockEditAction::stockField(Consumable::class),
-            \App\Filament\Support\StockEditAction::reasonField(Consumable::class),
-            TextInput::make('min_qty')->label('Stok minimum')->numeric()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0),
-            \App\Filament\Support\QuickAdd::location(Select::make('location_id')->label('Lokasi')->options(fn () => Location::pluck('name', 'id'))),
-            TextInput::make('unit_price')->label(fn (string $operation) => $operation === 'edit' ? 'Harga terakhir' : 'Harga satuan (pembelian awal)')->numeric()->prefix('Rp')->default(0)->minValue(0)->maxValue(100000000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)
-                ->helperText('Diperbarui otomatis dari tiap pembelian (Stok Masuk); ubah di sini hanya untuk koreksi.'),
-            \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label(fn (string $operation) => $operation === 'edit' ? 'Vendor terakhir' : 'Vendor (pembelian awal)')->options(fn () => Vendor::pluck('name', 'id'))),
+            Section::make('Data barang')->columns(2)->columnSpanFull()->schema([
+                TextInput::make('name')->label('Nama')->maxLength(255)->required()->columnSpanFull(),
+                \App\Filament\Support\QuickAdd::category(Select::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'consumable')->pluck('name', 'id')), 'consumable'),
+                Select::make('unit')->label('Satuan')->options(fn () => Consumable::unitOptions())->default('pcs')->required()->searchable()
+                    ->createOptionForm([TextInput::make('name')->label('Nama satuan')->required()->maxLength(30)->placeholder('mis. lembar, botol, set')])
+                    ->createOptionUsing(fn (array $data) => Consumable::addUnit($data['name'])),
+                TextInput::make('compatible_with')->label('Kompatibel untuk')->maxLength(255)->placeholder('mis. HP LaserJet P1102, M1132')->columnSpanFull(),
+                \App\Filament\Support\QuickAdd::location(Select::make('location_id')->label('Lokasi')->options(fn () => Location::pluck('name', 'id')))->columnSpanFull(),
+            ]),
+            \App\Filament\Support\StockEditAction::stockSection(Consumable::class),
+            \App\Filament\Support\StockEditAction::purchaseSection(Consumable::class),
         ]);
     }
 
@@ -75,6 +73,8 @@ class ConsumableResource extends Resource
                 ->tooltip(fn ($state) => mb_strlen((string) $state) > 40 ? $state : null)->placeholder('—'),
             TextColumn::make('location.name')->label('Lokasi'),
             TextColumn::make('vendor.name')->label('Vendor terakhir')->toggleable(),
+            TextColumn::make('purchase_date')->label('Tanggal beli')->date('d/m/Y')->sortable()->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('reference_no')->label('No. PO')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('unit_price')->label('Harga terakhir')->money('IDR', locale: 'id')->toggleable(),
             TextColumn::make('average_price')->label('Harga rata-rata')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('stock_value')->label('Nilai stok')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),

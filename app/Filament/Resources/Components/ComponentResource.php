@@ -9,7 +9,6 @@ use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Component;
 use App\Models\Location;
-use App\Models\Vendor;
 use App\Services\ComponentService;
 use App\Services\StockService;
 use BackedEnum;
@@ -22,6 +21,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -51,21 +51,19 @@ class ComponentResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Nama')->maxLength(255)->required()->helperText('Jenis barang, mis. Mouse. Komponen dengan kategori yang sama dikelompokkan di daftar.'),
-            TextInput::make('brand')->label('Merek')->maxLength(255),
-            \App\Filament\Support\QuickAdd::category(Select::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'component')->pluck('name', 'id')), 'component'),
-            Textarea::make('specs')->label('Spesifikasi'),
-            TextInput::make('serial_number')->label('Serial number (opsional)')->maxLength(255)
-                ->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => new \App\Rules\UniqueSerialNumber($record))
-                ->helperText('Tidak boleh sama dengan aset atau komponen lain.'),
-            \App\Filament\Support\StockEditAction::stockField(Component::class),
-            \App\Filament\Support\StockEditAction::reasonField(Component::class),
-            TextInput::make('min_qty')->label('Stok minimum')->numeric()->integer()->default(0)->minValue(0)->maxValue(1000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0),
-            \App\Filament\Support\QuickAdd::location(Select::make('location_id')->label('Lokasi')->options(fn () => Location::pluck('name', 'id'))),
-            TextInput::make('price')->label(fn (string $operation) => $operation === 'edit' ? 'Harga terakhir' : 'Harga (pembelian awal)')->numeric()->prefix('Rp')->default(0)->minValue(0)->maxValue(100000000000)->dehydrateStateUsing(fn ($state) => filled($state) ? $state : 0)
-                ->helperText('Diperbarui otomatis dari tiap pembelian (Stok Masuk); ubah di sini hanya untuk koreksi.'),
-            \App\Filament\Support\QuickAdd::vendor(Select::make('vendor_id')->label(fn (string $operation) => $operation === 'edit' ? 'Vendor terakhir' : 'Vendor (pembelian awal)')->options(fn () => Vendor::pluck('name', 'id'))),
-            DatePicker::make('warranty_until')->label('Garansi sampai'),
+            Section::make('Data barang')->columns(2)->columnSpanFull()->schema([
+                TextInput::make('name')->label('Nama')->maxLength(255)->required()->columnSpanFull()->helperText('Jenis barang, mis. Mouse. Komponen dengan kategori yang sama dikelompokkan di daftar.'),
+                \App\Filament\Support\QuickAdd::category(Select::make('category_id')->label('Kategori')->options(fn () => Category::where('type', 'component')->pluck('name', 'id')), 'component'),
+                TextInput::make('brand')->label('Merek')->maxLength(255),
+                TextInput::make('serial_number')->label('Serial number (opsional)')->maxLength(255)
+                    ->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => new \App\Rules\UniqueSerialNumber($record))
+                    ->helperText('Tidak boleh sama dengan aset atau komponen lain.'),
+                DatePicker::make('warranty_until')->label('Garansi sampai'),
+                \App\Filament\Support\QuickAdd::location(Select::make('location_id')->label('Lokasi')->options(fn () => Location::pluck('name', 'id')))->columnSpanFull(),
+                Textarea::make('specs')->label('Spesifikasi')->columnSpanFull(),
+            ]),
+            \App\Filament\Support\StockEditAction::stockSection(Component::class),
+            \App\Filament\Support\StockEditAction::purchaseSection(Component::class),
         ]);
     }
 
@@ -82,6 +80,8 @@ class ComponentResource extends Resource
             TextColumn::make('min_qty')->label('Min'),
             TextColumn::make('location.name')->label('Lokasi'),
             TextColumn::make('vendor.name')->label('Vendor terakhir')->toggleable(),
+            TextColumn::make('purchase_date')->label('Tanggal beli')->date('d/m/Y')->sortable()->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('reference_no')->label('No. PO')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('price')->label('Harga terakhir')->money('IDR', locale: 'id')->toggleable(),
             TextColumn::make('average_price')->label('Harga rata-rata')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('stock_value')->label('Nilai stok')->money('IDR', locale: 'id')->toggleable(isToggledHiddenByDefault: true),
